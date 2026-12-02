@@ -328,6 +328,8 @@ Adding new features, modules, or packages is structured around workspaces:
 
 [Express route registration](apps/server/src/routes/index.ts) defines API families. Its child routers own HTTP methods, paths, authentication, validation, and controller handlers. [OpenAPI registration](apps/server/src/config/openapi.ts) describes the documented subset. Browser clients use relative API calls and the shared rewrite resolver. Web and admin API service modules own their typed calls. Cross-app schemas are maintained in [validations](packages/validations/src/) and response types in [types](packages/types/src/).
 
+The Web and Admin Axios clients use [`createFrontendHttpDefaults`](packages/shared/src/config/frontend-defaults.ts) for the 30-second timeout and JSON headers. Each client owns its authentication interceptors and credential settings.
+
 The [validation middleware](apps/server/src/middleware/validation.middleware.ts) and [route registrations](apps/server/src/routes/) define request validation. Controllers map responses and errors from services. Check middleware and route-specific tests before changing status codes or role requirements. Support active clients through the stated deprecation window in [Governance](GOVERNANCE.md#10-repository-change--deprecation-policy).
 
 The [booking and health OpenAPI registrations](apps/server/src/config/booking-health.openapi.ts) reuse the reserve-tickets and booking-reference validators. Booking creation documents `200` for reuse and `201` for a new booking. Booking lookup accepts the public booking reference and returns the booking, active tickets, and ticket readiness.

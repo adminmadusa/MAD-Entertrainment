@@ -1,18 +1,14 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
-import { STORAGE_KEYS } from '@mad/shared';
+import { createFrontendHttpDefaults, STORAGE_KEYS } from '@mad/shared';
 import { API_URL } from '@mad/shared/config/frontend';
 const BASE_URL = API_URL;
 
 // ─── Admin Axios Instance ──────────────────────────────────────
 
 export const adminApiClient: AxiosInstance = axios.create({
+  ...createFrontendHttpDefaults(),
   baseURL: BASE_URL,
-  timeout: 30000,
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
 });
 
 // ─── Request Interceptor — Attach Admin Token ─────────────────

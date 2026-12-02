@@ -28,6 +28,7 @@ Release procedures are defined in [Governance](GOVERNANCE.md#release-governance)
 *Planned or unreleased changes currently residing in the develop branch.*
 
 #### Changed
+- The Web and Admin API clients share their HTTP timeout and JSON header defaults.
 - Synchronous checkout and the booking worker share ticket count repair and ticket issuance.
 - The Web client and Express router share the booking download contract.
 

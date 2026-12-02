@@ -18,3 +18,13 @@ export function createFrontendQueryDefaults() {
     mutations: { retry: 0 },
   };
 }
+
+export function createFrontendHttpDefaults() {
+  return {
+    timeout: 30_000,
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+  };
+}
