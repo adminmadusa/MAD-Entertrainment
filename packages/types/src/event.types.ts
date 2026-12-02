@@ -222,3 +222,21 @@ export interface EventGallerySettings {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface AdminEventGalleryResponse {
+  items: EventGalleryItem[];
+  settings: EventGallerySettings | Pick<EventGallerySettings, 'eventId' | 'published'>;
+}
+
+export type PublicEventGalleryItem = Pick<EventGalleryItem,
+  'id' | 'mediaType' | 'url' | 'thumbnail' | 'caption' | 'sortOrder' | 'isCover'
+>;
+
+export type PublicEventGallerySettings = Pick<EventGallerySettings, 'heading' | 'thankYouMessage' | 'published'>;
+
+export interface PublicEventGalleryResponse {
+  event: { id: string; title: string };
+  settings: PublicEventGallerySettings;
+  items: PublicEventGalleryItem[];
+  gallery: PublicEventGalleryItem[];
+}

@@ -5,17 +5,15 @@ import Link from 'next/link';
 import React from 'react';
 
 import { ImageWrapper } from '@/components/common/ImageWrapper';
-import type { Event as EventData, EventGalleryItem, EventGallerySettings } from '@mad/types';
+import type { PublicEventGalleryData } from '@/lib/api/event-gallery-response';
+import type { Event as EventData } from '@mad/types';
 
 import { EventOverview } from './EventOverview';
 import { RecommendedUpcomingSection } from './RecommendedUpcomingSection';
 
 interface ExpiredEventViewProps {
   event: EventData;
-  galleryData?: {
-    items: EventGalleryItem[];
-    settings: EventGallerySettings | null;
-  };
+  galleryData?: PublicEventGalleryData;
 }
 
 export function ExpiredEventView({ event, galleryData }: ExpiredEventViewProps) {
@@ -66,26 +64,11 @@ export function ExpiredEventView({ event, galleryData }: ExpiredEventViewProps) 
           )}
         </div>
 
-        {/* Gallery Highlights & Message */}
-        {galleryData?.settings && (galleryData.settings.thankYouMessage || (galleryData.settings.highlights && galleryData.settings.highlights.length > 0)) && (
+        {galleryData?.settings?.thankYouMessage && (
           <div className="glass rounded-2xl border border-white/5 p-6 space-y-4">
-            {galleryData.settings.thankYouMessage && (
-              <p className="text-sm text-text-secondary leading-relaxed">
-                {galleryData.settings.thankYouMessage}
-              </p>
-            )}
-            {galleryData.settings.highlights && galleryData.settings.highlights.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-2">
-                {galleryData.settings.highlights.map((highlight, idx) => (
-                  <span
-                    key={idx}
-                    className="px-3 py-1 bg-accent-pink/10 border border-accent-pink/20 text-accent-pink text-xs font-medium rounded-full"
-                  >
-                    {highlight}
-                  </span>
-                ))}
-              </div>
-            )}
+            <p className="text-sm text-text-secondary leading-relaxed">
+              {galleryData.settings.thankYouMessage}
+            </p>
           </div>
         )}
 

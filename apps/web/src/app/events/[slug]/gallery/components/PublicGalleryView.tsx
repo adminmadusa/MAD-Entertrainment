@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React, { useState } from 'react';
 
-import type { Event, EventGalleryItem, EventGallerySettings } from '@mad/types';
+import type { Event, PublicEventGalleryResponse } from '@mad/types';
 
 import { RecommendedUpcomingSection } from '../../components/RecommendedUpcomingSection';
 import { Lightbox } from './Lightbox';
@@ -13,16 +13,11 @@ import { MobileGalleryCarousel } from './MobileGalleryCarousel';
 
 interface Props {
   event: Event;
-  gallery: {
-    items: EventGalleryItem[];
-    settings: EventGallerySettings;
-  };
+  gallery: Pick<PublicEventGalleryResponse, 'items' | 'settings'>;
 }
 
 export function PublicGalleryView({ event, gallery }: Props) {
-  const rawGallery = gallery as { items?: EventGalleryItem[]; gallery?: EventGalleryItem[] };
-  const items = rawGallery.items || rawGallery.gallery || [];
-  const settings = gallery.settings;
+  const { items, settings } = gallery;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const coverItem = items.find((item) => item.isCover) || items[0];
@@ -130,8 +125,7 @@ export function PublicGalleryView({ event, gallery }: Props) {
 
         {/* Gallery Content Area */}
         <div className="py-6 md:py-10 space-y-8">
-          {/* Gallery Highlights / Thank You Note */}
-          {(settings.heading || settings.thankYouMessage || (settings.highlights && settings.highlights.length > 0)) && (
+          {(settings.heading || settings.thankYouMessage) && (
             <div className="glass rounded-2xl border border-white/5 p-5 md:p-8 space-y-4 max-w-4xl">
               {settings.heading && (
                 <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -142,18 +136,6 @@ export function PublicGalleryView({ event, gallery }: Props) {
                 <p className="text-sm text-text-secondary leading-relaxed">
                   {settings.thankYouMessage}
                 </p>
-              )}
-              {settings.highlights && settings.highlights.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {settings.highlights.map((highlight, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3.5 py-1 bg-accent-purple/10 border border-accent-purple/20 text-accent-purple-light rounded-full text-xs font-medium"
-                    >
-                      {highlight}
-                    </span>
-                  ))}
-                </div>
               )}
             </div>
           )}

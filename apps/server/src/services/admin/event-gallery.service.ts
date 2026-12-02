@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 
 import { deriveEventCapabilities } from '@mad/shared';
-import { type EventGalleryItem, type EventGallerySettings } from '@mad/types';
+import type { AdminEventGalleryResponse, EventGalleryItem } from '@mad/types';
 import {
   AddGalleryItemsInput,
   ReorderGalleryItemsInput,
@@ -21,10 +21,7 @@ export class AdminEventGalleryService {
   /**
    * Retrieves the full gallery (items and settings) for an event.
    */
-  static async getGallery(eventId: string): Promise<{
-    items: EventGalleryItem[];
-    settings: EventGallerySettings | { eventId: string; published: boolean };
-  }> {
+  static async getGallery(eventId: string): Promise<AdminEventGalleryResponse> {
     const event = await Event.findById(eventId).select('_id').lean();
     if (!event) throw AppError.notFound('Event');
 

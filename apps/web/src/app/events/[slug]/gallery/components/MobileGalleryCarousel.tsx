@@ -4,10 +4,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 import React, { useRef, useState } from 'react';
 
-import type { EventGalleryItem } from '@mad/types';
+import type { PublicEventGalleryItem } from '@mad/types';
 
 export interface MobileGalleryCarouselProps {
-  items: EventGalleryItem[];
+  items: PublicEventGalleryItem[];
   onSelectPhoto: (index: number) => void;
 }
 

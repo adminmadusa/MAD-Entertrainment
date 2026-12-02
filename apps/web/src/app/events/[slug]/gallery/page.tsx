@@ -72,8 +72,7 @@ export default async function PublicGalleryPage({ params }: Props) {
     );
   }
 
-  const rawGallery = gallery as { items?: import('@mad/types').EventGalleryItem[]; gallery?: import('@mad/types').EventGalleryItem[] };
-  const items = rawGallery.items || rawGallery.gallery || [];
+  const { items, settings } = gallery;
 
   // Handle empty published gallery state
   if (items.length === 0) {
@@ -113,7 +112,7 @@ export default async function PublicGalleryPage({ params }: Props) {
         }}
       />
 
-      <PublicGalleryView event={event} gallery={{ ...gallery, items }} />
+      <PublicGalleryView event={event} gallery={{ items, settings }} />
     </>
   );
 }

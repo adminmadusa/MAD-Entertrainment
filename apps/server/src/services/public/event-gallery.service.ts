@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+import type { PublicEventGalleryResponse } from '@mad/types';
+
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
 import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
@@ -9,7 +11,7 @@ export class PublicEventGalleryService {
   /**
    * Retrieves public media from a published gallery for a visible event.
    */
-  static async getGallery(eventIdOrSlug: string) {
+  static async getGallery(eventIdOrSlug: string): Promise<PublicEventGalleryResponse> {
     const identifier = mongoose.Types.ObjectId.isValid(eventIdOrSlug)
       ? { _id: eventIdOrSlug }
       : { slug: eventIdOrSlug };

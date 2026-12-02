@@ -1,5 +1,7 @@
 import { API_URL } from '@mad/shared/config/frontend';
-import type { DJOperator, Event } from '@mad/types';
+import type { DJOperator, Event, PublicEventGalleryResponse } from '@mad/types';
+
+import { normalizeEventGallery, type PublicEventGalleryData } from './event-gallery-response';
 
 import 'server-only';
 
@@ -182,20 +184,17 @@ export async function serverGetDJs(): Promise<DJOperator[]> {
   return [];
 }
 
-export async function serverGetGallery(slug: string): Promise<{ items: import('@mad/types').EventGalleryItem[]; settings: import('@mad/types').EventGallerySettings | null }> {
-  const payload = await safeServerFetch<{ items?: import('@mad/types').EventGalleryItem[]; gallery?: import('@mad/types').EventGalleryItem[]; settings: import('@mad/types').EventGallerySettings | null }>(
+export async function serverGetGallery(slug: string): Promise<PublicEventGalleryData> {
+  const payload = await safeServerFetch<Partial<PublicEventGalleryResponse> | null>(
     `/events/${slug}/gallery`,
     {
-      fallback: { items: [], settings: null },
+      fallback: null,
       revalidate: 0,
       timeoutMs: 5000,
       retries: 1,
       label: 'Event Gallery',
     }
   );
-  return {
-    settings: payload?.settings ?? null,
-    items: payload?.items ?? payload?.gallery ?? [],
-  };
+  return normalizeEventGallery(payload);
 }
 

@@ -6,10 +6,10 @@ import Image from 'next/image';
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import type { EventGalleryItem } from '@mad/types';
+import type { PublicEventGalleryItem } from '@mad/types';
 
 interface LightboxProps {
-  items: EventGalleryItem[];
+  items: PublicEventGalleryItem[];
   currentIndex: number;
   onClose: () => void;
   onChange: (index: number) => void;

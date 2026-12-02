@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { EventGalleryItem } from '@mad/types';
+import { MediaType, type EventGalleryItem } from '@mad/types';
 import { Alert, Spinner } from '@mad/ui';
 
 import {
@@ -11,7 +11,7 @@ import {
   adminDeleteGalleryItem,
   adminGetGallery,
   adminSetCoverGalleryItem,
-  adminUpdateGallerySettings,
+  adminUpdateGallerySettings, type GalleryItemPayload,
 } from '@/lib/api/admin/event-gallery.service';
 import { adminApiClient } from '@/lib/api/client';
 
@@ -49,7 +49,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
   // Mutation to add items to gallery
   const addItemsMutation = useMutation({
-    mutationFn: (newItems: any[]) => adminAddGalleryItems(eventId, newItems),
+    mutationFn: (newItems: GalleryItemPayload[]) => adminAddGalleryItems(eventId, newItems),
     onSuccess: () => {
       setErrorMessage(null);
       queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
@@ -175,7 +175,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
       setIsUploading(true);
 
-      const uploadedAssets: { url: string; publicId: string; mediaType: string }[] = [];
+      const uploadedAssets: GalleryItemPayload[] = [];
 
       for (const file of filesToUpload) {
         try {
@@ -198,7 +198,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
             uploadedAssets.push({
               url: uploadRes.data.url,
               publicId: uploadRes.data.publicId,
-              mediaType: 'IMAGE',
+              mediaType: MediaType.IMAGE,
             });
           }
         } catch (err: any) {

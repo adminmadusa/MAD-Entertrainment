@@ -1,10 +1,11 @@
 import { STORAGE_KEYS, STORAGE_VERSION } from '@mad/shared';
-import type { Booking, DJOperator, Event, PaginatedDataResponse, PopupCampaign, Ticket } from '@mad/types';
+import type { Booking, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse, Ticket } from '@mad/types';
 import { isTokenExpired } from '@mad/utils';
 import { CheckoutDetailsInput, ReserveTicketsInput } from '@mad/validations';
 
 import type { AuthResponse, AuthUser, VerificationCodeRequestResponse, VerifyVerificationCodeOrOTPPayload } from '../../types/auth';
 import { apiClient } from './client';
+import { normalizeEventGallery, type PublicEventGalleryData } from './event-gallery-response';
 
 export interface VerifyPaymentPayload {
   razorpay_order_id?: string;
@@ -148,16 +149,12 @@ export async function publicGetEventBySlug(slug: string): Promise<Event> {
   return data.data;
 }
 
-export async function publicGetGallery(slug: string): Promise<{ items: import('@mad/types').EventGalleryItem[]; settings: import('@mad/types').EventGallerySettings | null }> {
+export async function publicGetGallery(slug: string): Promise<PublicEventGalleryData> {
   try {
-    const { data } = await apiClient.get<{ data: { items?: import('@mad/types').EventGalleryItem[]; gallery?: import('@mad/types').EventGalleryItem[]; settings: import('@mad/types').EventGallerySettings | null } }>(`/events/${slug}/gallery`);
-    const payload = data?.data;
-    return {
-      settings: payload?.settings ?? null,
-      items: payload?.items ?? payload?.gallery ?? [],
-    };
+    const { data } = await apiClient.get<{ data: Partial<PublicEventGalleryResponse> }>(`/events/${slug}/gallery`);
+    return normalizeEventGallery(data?.data);
   } catch {
-    return { settings: null, items: [] };
+    return normalizeEventGallery();
   }
 }
 
