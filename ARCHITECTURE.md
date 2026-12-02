@@ -200,7 +200,7 @@ Socket.IO handlers call `BookingAccessService` directly for booking room ownersh
 Services are deployed to separate cloud providers based on type:
 - **Client Applications**: `@mad/web` and `@mad/admin` are deployed to **Vercel** serverless runtimes.
 - **API Server**: `@mad/server` is deployed to **Render** as a Node.js web service.
-- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps resolve the rewrite destination from `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
+- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps use `resolveApiRewriteDestination` from `@mad/shared` to resolve `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
 
 *Evidence*:
 - `apps/web/next.config.ts` and `apps/admin/next.config.ts` define app-level rewrites. Root `vercel.json` also declares a production API rewrite.

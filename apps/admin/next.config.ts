@@ -2,6 +2,10 @@ import { execSync } from 'child_process';
 
 import type { NextConfig } from 'next';
 
+import { resolveApiRewriteDestination } from '@mad/shared';
+
+export { resolveApiRewriteDestination };
+
 const cacheVersion = (() => {
   try {
     return execSync('git rev-parse --short HEAD').toString().trim();
@@ -9,21 +13,6 @@ const cacheVersion = (() => {
     return String(Date.now());
   }
 })();
-
-/**
- * Resolves the destination URL for Next.js API proxy rewrites.
- * Guarantees that the destination always preserves the `/api` prefix, regardless
- * of whether `NEXT_PUBLIC_API_URL` is configured with `/api`, without `/api`,
- * with trailing slashes, or omitted entirely.
- */
-export function resolveApiRewriteDestination(
-  rawApiUrl: string | undefined = process.env.NEXT_PUBLIC_API_URL,
-  fallback = 'http://localhost:3001/api'
-): string {
-  const target = (rawApiUrl && rawApiUrl.trim()) || fallback;
-  const sanitizedBase = target.replace(/\/+$/, '').replace(/\/api$/, '');
-  return `${sanitizedBase}/api/:path*`;
-}
 
 const nextConfig: NextConfig = {
   // ─── Stable Build ID (prevents stale chunk mismatches) ─────

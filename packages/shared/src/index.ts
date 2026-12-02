@@ -1,4 +1,5 @@
 export * from './constants';
+export * from './config/frontend-defaults';
 export * from './utils/event-lifecycle';
 export * from './utils/booking-lifecycle';
 export * from './utils/map-link';
