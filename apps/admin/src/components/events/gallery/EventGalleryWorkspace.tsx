@@ -29,6 +29,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
   if (hasLoadError) {
     return (
       <ErrorState
+        className="[&>p]:text-text-secondary"
         title={galleryQuery.isPaused ? 'Gallery is offline' : 'Could not load the gallery'}
         description={galleryQuery.isPaused ? 'Reconnect to load the gallery.' : extractApiError(galleryQuery.error).message}
         action={
