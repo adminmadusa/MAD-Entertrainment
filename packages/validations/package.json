@@ -12,6 +12,7 @@
     "test": "echo 'No tests configured for validations library'"
   },
   "dependencies": {
+    "@mad/shared": "workspace:*",
     "zod": "^4.6.6",
     "@mad/types": "workspace:*"
   },

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { EventGallery, MediaType, MediaVisibility } from './event-gallery.schema';
+import { MediaType, MediaVisibility } from '@mad/shared';
+import { EventGallery } from './event-gallery.schema';
 
 describe('EventGallery Schema', () => {
   it('should validate a correct event gallery item', async () => {

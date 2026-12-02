@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MediaType } from '@mad/types';
+import { MediaType } from '@mad/shared';
 
 export const addGalleryItemsSchema = z.object({
   items: z.array(

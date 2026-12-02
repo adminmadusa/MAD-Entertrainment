@@ -34,8 +34,8 @@ vi.mock('../models/seat-layout.schema', () => ({
   SeatLayout: { findOne: vi.fn() },
 }));
 
-vi.mock('../services/public/booking.service', () => ({
-  PublicBookingService: { assertBookingAccess: vi.fn() },
+vi.mock('../services/public/booking/booking-access.service', () => ({
+  BookingAccessService: { assertBookingAccess: vi.fn() },
 }));
 
 vi.mock('../utils/logger', () => ({

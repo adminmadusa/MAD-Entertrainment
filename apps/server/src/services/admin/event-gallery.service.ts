@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 
-import { deriveEventCapabilities } from '@mad/shared';
-import { type EventGalleryItem, type EventGallerySettings } from '@mad/types';
+import { deriveEventCapabilities, MAX_EVENT_GALLERY_ITEMS, MediaVisibility } from '@mad/shared';
+import type { AdminEventGalleryResponse, EventGalleryItem } from '@mad/types';
 import {
   AddGalleryItemsInput,
   ReorderGalleryItemsInput,
@@ -11,20 +11,15 @@ import {
 
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings as EventGallerySettingsModel } from '../../models/event-gallery-settings.schema';
-import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
+import { EventGallery } from '../../models/event-gallery.schema';
 import { Event } from '../../models/event.schema';
 import { safeDeleteImages } from './media-cleanup.service';
-
-export const MAX_EVENT_GALLERY_ITEMS = 20;
 
 export class AdminEventGalleryService {
   /**
    * Retrieves the full gallery (items and settings) for an event.
    */
-  static async getGallery(eventId: string): Promise<{
-    items: EventGalleryItem[];
-    settings: EventGallerySettings | { eventId: string; published: boolean };
-  }> {
+  static async getGallery(eventId: string): Promise<AdminEventGalleryResponse> {
     const event = await Event.findById(eventId).select('_id').lean();
     if (!event) throw AppError.notFound('Event');
 

@@ -131,7 +131,7 @@ All package references must follow a strict top-down dependency direction:
 | `@mad/types` | Shared TypeScript contracts for auth, events, bookings, scanners, and admin features | `@mad/shared` |
 | `@mad/ui` | Reusable React primitives, composites, layouts, and design tokens | `@mad/types` |
 | `@mad/utils` | Date, image, and JWT utilities | `@mad/types` |
-| `@mad/validations` | Zod schemas and normalizers for shared inputs | `@mad/types` |
+| `@mad/validations` | Zod schemas and normalizers for shared inputs | `@mad/shared`, `@mad/types` |
 | `@esparex/governance-cli` | Developer commands for repository status, PRs, backlog, and releases | None |
 
 The workspace manifests under `packages/*/package.json` declare dependencies. The root `package.json` invokes the governance CLI for developer commands. Each application declares its workspace dependencies in its own manifest.
@@ -182,6 +182,8 @@ The runtime stack consists of:
 | Admin web | `apps/admin/src/app/layout.tsx`, `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/providers/AdminAuthProvider.tsx`, `apps/admin/src/lib/api/client.ts` | Admin session and page access, React Query, admin API calls. Express enforces authorization. |
 | Express API | `apps/server/src/server.ts`, `apps/server/src/app.ts`, `apps/server/src/routes/index.ts` | Bootstrap MongoDB, Redis, Socket.IO, and workers. Mount shared middleware and public/admin routers under `/api`. Route middleware applies authentication, authorization, and validation. Controllers delegate domain work to services and pass failures to the API error handler. |
 
+Socket.IO handlers call `BookingAccessService` directly for booking room ownership checks. Booking and reservation services publish updates through `apps/server/src/config/socket.ts`.
+
 ### Repository Standard
 - **Connection Isolation**: All connections to external infrastructure (MongoDB, Redis, Stripe) must be established at server startup in `server.ts`. The Express application configuration in `app.ts` must remain side-effect-free to facilitate isolated testing.
 - **Queue Separation**: Asynchronous work must be enqueued via `QueueService` rather than executed directly within HTTP request cycles.
@@ -198,7 +200,7 @@ The runtime stack consists of:
 Services are deployed to separate cloud providers based on type:
 - **Client Applications**: `@mad/web` and `@mad/admin` are deployed to **Vercel** serverless runtimes.
 - **API Server**: `@mad/server` is deployed to **Render** as a Node.js web service.
-- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps resolve the rewrite destination from `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
+- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps use `resolveApiRewriteDestination` from `@mad/shared` to resolve `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
 
 *Evidence*:
 - `apps/web/next.config.ts` and `apps/admin/next.config.ts` define app-level rewrites. Root `vercel.json` also declares a production API rewrite.
@@ -293,7 +295,7 @@ flowchart LR
 | Public | `apps/web/src/app/events/[slug]/gallery/page.tsx` → `serverGetGallery` → public event router and gallery controller → `PublicEventGalleryService` → `PublicGalleryView`. |
 | Data | `apps/server/src/models/event-gallery.schema.ts` stores media items per event. `apps/server/src/models/event-gallery-settings.schema.ts` stores publication settings per event. Both reference `Event` through `eventId`. |
 
-The admin API enforces roles and requires a closed booking state for upload and publication. The public service serves public items from published galleries. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
+The admin API enforces roles, gallery capacity, and a closed booking state for upload and publication. The server and admin UI use `MAX_EVENT_GALLERY_ITEMS` from `@mad/shared`. Gallery schemas and DTOs use media enums declared in the same package. The public service serves public items from published galleries on publicly visible events. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
 
 ---
 

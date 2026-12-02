@@ -5,6 +5,8 @@ import { MotionConfig } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
+import { createFrontendQueryDefaults } from '@mad/shared';
+
 import { AdminAuthProvider } from './AdminAuthProvider';
 
 const ReactQueryDevtools =
@@ -20,22 +22,7 @@ interface ProvidersProps {
 }
 
 export function Providers({ children }: ProvidersProps) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 1000 * 60 * 5, // 5 minutes
-            gcTime: 1000 * 60 * 30,   // 30 minutes
-            retry: 2,
-            refetchOnWindowFocus: false,
-          },
-          mutations: {
-            retry: 0,
-          },
-        },
-      })
-  );
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: createFrontendQueryDefaults() }));
 
   return (
     <MotionConfig reducedMotion="user">

@@ -1,14 +1,6 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
-export enum MediaType {
-  IMAGE = 'IMAGE',
-  VIDEO = 'VIDEO'
-}
-
-export enum MediaVisibility {
-  PUBLIC = 'PUBLIC',
-  PRIVATE = 'PRIVATE'
-}
+import { MediaType, MediaVisibility } from '@mad/shared';
 
 export interface IEventGallery extends Document {
   eventId: Types.ObjectId;

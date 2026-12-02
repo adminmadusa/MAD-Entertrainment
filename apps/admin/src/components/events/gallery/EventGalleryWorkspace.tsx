@@ -3,6 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
 import type { EventGalleryItem } from '@mad/types';
 import { Alert, Spinner } from '@mad/ui';
 
@@ -11,7 +12,7 @@ import {
   adminDeleteGalleryItem,
   adminGetGallery,
   adminSetCoverGalleryItem,
-  adminUpdateGallerySettings,
+  adminUpdateGallerySettings, type GalleryItemPayload,
 } from '@/lib/api/admin/event-gallery.service';
 import { adminApiClient } from '@/lib/api/client';
 
@@ -49,7 +50,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
   // Mutation to add items to gallery
   const addItemsMutation = useMutation({
-    mutationFn: (newItems: any[]) => adminAddGalleryItems(eventId, newItems),
+    mutationFn: (newItems: GalleryItemPayload[]) => adminAddGalleryItems(eventId, newItems),
     onSuccess: () => {
       setErrorMessage(null);
       queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
@@ -153,29 +154,28 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
     deleteItemMutation.mutate(itemId);
   }, [itemToDelete, deleteItemMutation]);
 
-  const MAX_GALLERY_PHOTOS = 20;
 
   // Upload handler for files dropped or selected from the + tile
   const handleUpload = useCallback(
     async (files: File[]) => {
       if (files.length === 0) return;
 
-      const remainingSlots = Math.max(0, MAX_GALLERY_PHOTOS - items.length);
+      const remainingSlots = Math.max(0, MAX_EVENT_GALLERY_ITEMS - items.length);
       if (remainingSlots <= 0) {
-        setErrorMessage(`Event gallery has reached the maximum limit of ${MAX_GALLERY_PHOTOS} photos.`);
+        setErrorMessage(`Event gallery has reached the maximum limit of ${MAX_EVENT_GALLERY_ITEMS} photos.`);
         return;
       }
 
       const filesToUpload = files.slice(0, remainingSlots);
       if (files.length > remainingSlots) {
-        setErrorMessage(`Only ${remainingSlots} photo(s) could be uploaded to stay within the ${MAX_GALLERY_PHOTOS}-photo limit.`);
+        setErrorMessage(`Only ${remainingSlots} photo(s) could be uploaded to stay within the ${MAX_EVENT_GALLERY_ITEMS}-photo limit.`);
       } else {
         setErrorMessage(null);
       }
 
       setIsUploading(true);
 
-      const uploadedAssets: { url: string; publicId: string; mediaType: string }[] = [];
+      const uploadedAssets: GalleryItemPayload[] = [];
 
       for (const file of filesToUpload) {
         try {
@@ -198,7 +198,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
             uploadedAssets.push({
               url: uploadRes.data.url,
               publicId: uploadRes.data.publicId,
-              mediaType: 'IMAGE',
+              mediaType: MediaType.IMAGE,
             });
           }
         } catch (err: any) {
@@ -229,7 +229,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
     );
   }
 
-  const canUpload = (capabilities ? capabilities.canUploadGallery : true) && items.length < MAX_GALLERY_PHOTOS;
+  const canUpload = (capabilities ? capabilities.canUploadGallery : true) && items.length < MAX_EVENT_GALLERY_ITEMS;
   const isMutating =
     deleteItemMutation.isPending || setCoverMutation.isPending;
 
@@ -252,7 +252,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
       <EventGalleryTopBar
         itemCount={items.length}
-        maxPhotos={MAX_GALLERY_PHOTOS}
+        maxPhotos={MAX_EVENT_GALLERY_ITEMS}
         isPublished={isPublished}
         isUpdating={updateSettingsMutation.isPending}
         onTogglePublish={handleTogglePublish}
