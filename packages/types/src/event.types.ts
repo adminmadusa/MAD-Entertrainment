@@ -1,6 +1,8 @@
-import type { BookingMode, EventCategory, EventStatus, TicketTier } from '@mad/shared';
+import type { BookingMode, EventCategory, EventStatus, MediaType, MediaVisibility, TicketTier } from '@mad/shared';
 
 import type { ImageAsset } from './common.types';
+
+export { MediaType, MediaVisibility } from '@mad/shared';
 
 export type TicketOfferRules = {
   discountType: 'percentage' | 'flat' | 'none';
@@ -181,16 +183,6 @@ export type SeatLayout = {
   eventId?: string;
   seats: Seat[];
 };
-
-export enum MediaType {
-  IMAGE = 'IMAGE',
-  VIDEO = 'VIDEO',
-}
-
-export enum MediaVisibility {
-  PUBLIC = 'PUBLIC',
-  PRIVATE = 'PRIVATE',
-}
 
 export interface EventGalleryItem {
   id: string;

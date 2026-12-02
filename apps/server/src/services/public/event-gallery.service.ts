@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
 
+import { MediaVisibility } from '@mad/shared';
 import type { PublicEventGalleryResponse } from '@mad/types';
 
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
-import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
+import { EventGallery } from '../../models/event-gallery.schema';
 import { Event, getPublicEventFilter } from '../../models/event.schema';
 
 export class PublicEventGalleryService {

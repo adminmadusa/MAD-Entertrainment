@@ -295,7 +295,7 @@ flowchart LR
 | Public | `apps/web/src/app/events/[slug]/gallery/page.tsx` → `serverGetGallery` → public event router and gallery controller → `PublicEventGalleryService` → `PublicGalleryView`. |
 | Data | `apps/server/src/models/event-gallery.schema.ts` stores media items per event. `apps/server/src/models/event-gallery-settings.schema.ts` stores publication settings per event. Both reference `Event` through `eventId`. |
 
-The admin API enforces roles and requires a closed booking state for upload and publication. The public service serves public items from published galleries. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
+The admin API enforces roles, gallery capacity, and a closed booking state for upload and publication. The server and admin UI use `MAX_EVENT_GALLERY_ITEMS` from `@mad/shared`. Gallery schemas and DTOs use media enums declared in the same package. The public service serves public items from published galleries on publicly visible events. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
 
 ---
 

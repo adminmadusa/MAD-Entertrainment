@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 
-import { EventStatus } from '@mad/shared';
+import { EventStatus, MediaVisibility } from '@mad/shared';
 
 import { PublicEventGalleryService } from './event-gallery.service';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
-import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
+import { EventGallery } from '../../models/event-gallery.schema';
 import { Event } from '../../models/event.schema';
 
 vi.mock('../../config/env', () => ({
