@@ -12,7 +12,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-001.md',
+    documentation: 'UI_UX_GOVERNANCE.md#20-overlay--modal-interaction-standard',
     remediation: 'Ensure modal overlays use the standardized backdrop filter tokens.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -20,7 +20,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'modal', 'style'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#modal-governance',
   },
   {
     id: 'VAL-UI-002',
@@ -32,7 +31,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-002.md',
+    documentation: 'UI_UX_GOVERNANCE.md#20-overlay--modal-interaction-standard',
     remediation: 'Use the shared Dialog or Modal components instead of direct HTML div dialog overlays.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -40,7 +39,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'modal', 'components'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#modal-governance',
   },
   {
     id: 'VAL-UI-004',
@@ -52,7 +50,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-004.md',
+    documentation: 'ARCHITECTURE.md#shared-contract-vs-internal-schema-boundary',
     remediation: 'Use Table components from @mad/ui instead of raw <table> tags.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -60,7 +58,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'table', 'components'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#shared-ownership-rule',
   },
   {
     id: 'VAL-UI-005',
@@ -72,7 +69,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-005.md',
+    documentation: 'UI_UX_GOVERNANCE.md#7-button-standards',
     remediation: 'Use standard Button components from @mad/ui.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -80,7 +77,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'button', 'components'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#buttons',
   },
   {
     id: 'VAL-UI-006',
@@ -92,7 +88,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-006.md',
+    documentation: 'ARCHITECTURE.md#shared-contract-vs-internal-schema-boundary',
     remediation: 'Wrap inputs in the standardized Field or FormRow components.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -100,7 +96,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'forms'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#shared-ownership-rule',
   },
   {
     id: 'VAL-UI-007',
@@ -112,7 +107,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-007.md',
+    documentation: 'docs/design-system/standards/THEME_CONTRACT.md',
     remediation: 'Replace hardcoded hex/rgb/named colors with standardized design token variables.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -120,7 +115,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'tokens', 'colors'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#design-tokens',
   },
   {
     id: 'VAL-UI-008',
@@ -132,7 +126,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-008.md',
+    documentation: 'UI_UX_GOVERNANCE.md#16-design-consistency',
     remediation: 'Adjust heading levels so they nest correctly without skipping levels.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -140,7 +134,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'seo', 'accessibility'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#typography',
   },
   {
     id: 'VAL-UI-010',
@@ -152,7 +145,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-010.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Replace raw button or table tags with Button or Table components.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -160,7 +153,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'components'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#component-reuse',
   },
   {
     id: 'VAL-UI-011',
@@ -172,7 +164,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'INFO_ONLY',
-    documentation: 'docs/governance/rules/VAL-UI-011.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Extract duplicate layouts into shared reusable components.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -180,7 +172,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'duplicate', 'hygiene'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#duplicate-code-prevention',
   },
   {
     id: 'VAL-UI-012',
@@ -192,7 +183,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'FAIL_BUILD',
-    documentation: 'docs/governance/rules/VAL-UI-012.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Remove the dead component file.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -200,7 +191,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-013',
@@ -212,7 +202,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'FAIL_BUILD',
-    documentation: 'docs/governance/rules/VAL-UI-013.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Remove the unused custom hook.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -220,7 +210,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-014',
@@ -232,7 +221,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'FAIL_BUILD',
-    documentation: 'docs/governance/rules/VAL-UI-014.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Remove the unused utility file.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -240,7 +229,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-015',
@@ -252,7 +240,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'FAIL_BUILD',
-    documentation: 'docs/governance/rules/VAL-UI-015.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Delete the unused image/icon asset file.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -260,7 +248,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code', 'assets'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-016',
@@ -272,7 +259,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'FAIL_BUILD',
-    documentation: 'docs/governance/rules/VAL-UI-016.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Remove the unused style file.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -280,7 +267,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code', 'styles'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-017',
@@ -292,7 +278,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'INFO_ONLY',
-    documentation: 'docs/governance/rules/VAL-UI-017.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Review safe-delete classification reports before removing files.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -300,7 +286,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-018',
@@ -312,7 +297,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'INFO_ONLY',
-    documentation: 'docs/governance/rules/VAL-UI-018.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Verify if the route is intended to be public, and add link references if needed.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -320,7 +305,6 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'dead-code', 'routing'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#dead-code-policy',
   },
   {
     id: 'VAL-UI-019',
@@ -332,7 +316,7 @@ export const uiRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'INFO_ONLY',
-    documentation: 'docs/governance/rules/VAL-UI-019.md',
+    documentation: 'UI_UX_GOVERNANCE.md#17-design-system-compliance-component-first-rule',
     remediation: 'Remove duplicate files and resolve references to a single source.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -340,13 +324,11 @@ export const uiRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ui', 'duplicate', 'hygiene'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#duplicate-code-prevention',
   },
 
   // ─── UI-001 Governance Rules (VAL-UI-020 → VAL-UI-025) ────────────────────
   // These rules enforce the MAD UI/UX Governance Standard (UI-001).
   // Source: UI_UX_GOVERNANCE.md
-  // Registry: docs/governance/REGISTRY.md
   // ──────────────────────────────────────────────────────────────────────────
 
   {
@@ -372,7 +354,6 @@ export const uiRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'UI_UX_GOVERNANCE.md#15-accessibility',
   },
   {
     id: 'VAL-UI-021',
@@ -397,7 +378,6 @@ export const uiRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'UI_UX_GOVERNANCE.md#18-performance',
   },
   {
     id: 'VAL-UI-022',
@@ -418,11 +398,10 @@ export const uiRules: RuleDefinition[] = [
     tags: ['ui', 'tokens', 'colors', 'design-system', 'ui-001', 'static-analysis'],
     governanceSource: {
       document: 'UI_UX_GOVERNANCE.md',
-      section: '17. Design System Compliance',
+      section: '17. Design System Compliance (Component-First Rule)',
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'DESIGN_SYSTEM.md#2-color-tokens',
   },
   {
     id: 'VAL-UI-023',
@@ -447,7 +426,6 @@ export const uiRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'RESPONSIVE_GUIDELINES.md#8-overflow-rules',
   },
   {
     id: 'VAL-UI-024',
@@ -472,7 +450,6 @@ export const uiRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'DESIGN_SYSTEM.md#4-spacing-scale',
   },
   {
     id: 'VAL-UI-025',
@@ -497,6 +474,5 @@ export const uiRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'UI_UX_GOVERNANCE.md#16-design-consistency',
   },
 ];

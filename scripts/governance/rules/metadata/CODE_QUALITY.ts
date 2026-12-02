@@ -13,7 +13,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-001.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Decompose monolithic component into smaller sub-components, custom hooks, and utility files.",
     supportsAutofix: false,
@@ -22,7 +22,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "components", "maintainability"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-002",
@@ -35,7 +34,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-002.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Split complex hook logic into smaller dedicated hooks or domain utility functions.",
     supportsAutofix: false,
@@ -44,7 +43,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "hooks", "react"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-003",
@@ -57,7 +55,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-003.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Decompose controller by sub-lifecycle or action domain (e.g. create, query, webhook, refund).",
     supportsAutofix: false,
@@ -66,7 +64,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "controllers", "backend"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-004",
@@ -79,7 +76,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-004.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Extract domain sub-services and business helpers into dedicated service files.",
     supportsAutofix: false,
@@ -88,7 +85,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "services", "backend"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-005",
@@ -101,7 +97,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-005.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Split complex nested schemas into sub-schemas or modular validation files.",
     supportsAutofix: false,
@@ -110,7 +106,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "schemas"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-006",
@@ -123,7 +118,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/rules/VAL-QUAL-006.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Split test suite by behavior or method (e.g. service.intent.test.ts, service.webhook.test.ts).",
     supportsAutofix: false,
@@ -132,7 +127,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "file-size", "testing"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#file-size-governance",
   },
   {
     id: "VAL-QUAL-007",
@@ -145,7 +139,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "WARN",
-    documentation: "docs/governance/rules/VAL-QUAL-007.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation:
       "Simplify branching logic, use lookup tables, or extract helper functions.",
     supportsAutofix: false,
@@ -154,7 +148,6 @@ export const codeQualityRules: RuleDefinition[] = [
     status: "ACTIVE",
     tags: ["code-quality", "complexity", "maintainability"],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#code-cleanliness",
   },
   {
     id: "VAL-QUAL-008",
@@ -167,7 +160,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "UI UX Guild",
     defaultStatus: "NEW",
     ciPolicy: "WARN",
-    documentation: "docs/governance/rules/VAL-QUAL-008.md",
+    documentation: "docs/governance/RULES.md#code-quality",
     remediation: "Consolidate component state into a custom hook or reducer.",
     supportsAutofix: false,
     version: "1.0.0",
@@ -180,6 +173,5 @@ export const codeQualityRules: RuleDefinition[] = [
       "single-responsibility",
     ],
     defaultLifecycle: "NEW",
-    documentationLink: "AGENTS.md#single-source-of-truth",
   },
 ];

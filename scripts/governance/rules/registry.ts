@@ -120,11 +120,6 @@ export class RuleRegistry {
         throw new Error(`Governance Registry Validation Error: Invalid Confidence range "${rule.confidence}" on Rule "${rule.id}". Must be between 0 and 1.`);
       }
 
-      // 9. Documentation Path Validation
-      if (!rule.documentation.startsWith('docs/governance/rules/')) {
-        throw new Error(`Governance Registry Validation Error: Invalid Documentation Path "${rule.documentation}" on Rule "${rule.id}". Must reside under docs/governance/rules/`);
-      }
-
       // Register backwards compatibility fields
       rule.defaultLifecycle = rule.defaultStatus;
       rule.documentationLink = rule.documentation;

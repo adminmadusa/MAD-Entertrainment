@@ -14,35 +14,9 @@
 
 ---
 
-## 🚦 PR Quality Gate Checklist
-Before merging, you must answer the following 11 questions from [AGENTS.md](../AGENTS.md):
+## Quality and evidence
 
-1. **Is there a single source of truth?**
-   - [ ] Yes | Explain/Reference:
-2. **Did we add duplicate logic?**
-   - [ ] No (If yes, reason/exception):
-3. **Did we add duplicate validation?**
-   - [ ] No (If yes, reason/exception):
-4. **Did we add duplicate UI?**
-   - [ ] No (If yes, reason/exception):
-5. **Did we create dead code?**
-   - [ ] No (If yes, reason/exception):
-6. **Did we create legacy code?**
-   - [ ] No (If yes, reason/exception):
-7. **Did we create orphan UI?**
-   - [ ] No (If yes, reason/exception):
-8. **Did we create orphan APIs?**
-   - [ ] No (If yes, reason/exception):
-9. **Are frontend and backend aligned?**
-   - [ ] Yes | Explain/Reference:
-10. **Are file size limits respected?**
-    - [ ] Yes | Explain/Reference:
-11. **Can a new developer understand this in ten minutes?**
-    - [ ] Yes | Explain/Reference:
-
-*Note: If any answer is NO or fails to satisfy the governance principles, this PR cannot be merged.*
-
----
+Record any exceptions or unresolved findings against the [PR quality gate](../REPOSITORY_GOVERNANCE.md#pr-quality-gate). For UI changes, include the [required UI evidence](../UI_UX_GOVERNANCE.md#ui-pull-request-evidence).
 
 ## Verification & Testing
 Provide terminal output or evidence that the following commands passed cleanly:

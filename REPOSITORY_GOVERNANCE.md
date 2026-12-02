@@ -42,18 +42,6 @@ Repository governance at MAD Entertrainment enforces consistency, correctness, s
 
 The repository maintains a strict hierarchy to isolate policies, system definitions, decisions, and procedures:
 
-```mermaid
-graph TD
-    README["README.md (Entrypoint & Monorepo Index)"] --> GOV["REPOSITORY_GOVERNANCE.md (Governance SSOT)"]
-    GOV --> ARCH["ARCHITECTURE.md (System Architecture SSOT)"]
-    GOV --> DEPL["DEPLOYMENT_MAP.md (Deployment & Infrastructure SSOT)"]
-    GOV --> API["API_CONTRACTS.md (API Contracts SSOT)"]
-    GOV --> ADR["docs/decisions/ (ADR System - Decision Rationale 'Why')"]
-    ARCH --> RUN["RUNBOOK.md (Operational Procedures)"]
-    DEPL --> RUN
-    API --> RUN
-    GOV --> AGENTS["AGENTS.MD (Operational Instructions for AI/Human Contributors)"]
-```
 
 | Document | Primary Focus | Role in Hierarchy |
 | :--- | :--- | :--- |
@@ -135,7 +123,7 @@ graph TD
 | **API_CONTRACTS.md** | API Owner | Ongoing |
 | **docs/decisions/** | Architecture Review Board | Ongoing |
 | **RUNBOOK.md** | Platform/Deployment Owner | Ongoing |
-| **AGENTS.MD** | Repository Governance Owner | Quarterly |
+| **AGENTS.md** | Repository Governance Owner | Quarterly |
 
 ---
 
@@ -302,6 +290,31 @@ No Pull Request may be merged without satisfying the following:
 - **Changelog Requirement**: All merged PRs that modify features, APIs, architecture, or deployments must include a corresponding entry in [CHANGELOG.md](CHANGELOG.md).
 
 ---
+
+### PR Quality Gate
+
+Before merging any PR, confirm:
+1. Is there a single source of truth?
+2. Did we avoid adding duplicate logic?
+3. Did we avoid adding duplicate validation?
+4. Did we avoid adding duplicate UI?
+5. Did we avoid creating dead code?
+6. Did we avoid creating legacy code?
+7. Did we avoid creating orphan UI?
+8. Did we avoid creating orphan APIs?
+9. Are frontend and backend aligned?
+10. Are file size limits respected?
+11. Can a new developer understand this in ten minutes?
+
+### Release Governance
+
+Before merging `develop` $\longrightarrow$ `live`:
+* Build Passes (`pnpm run build`)
+* Tests Pass (`pnpm run test`)
+* Lint Passes (`pnpm run lint`)
+* Governance Gating Passes (`pnpm run governance:docs`)
+* Deployment Parity Verified (Render backend + Vercel frontend)
+* Rollback Plan Documented
 
 ## 9. Documentation & Verification Standards
 
@@ -532,7 +545,7 @@ These files must always exist, be tracked under git, and never be deleted.
 | `turbo.json` | Configuration for Turborepo task pipeline | DevOps |
 | `package.json` (Root) | Root project dependencies and task scripts | DevOps |
 | `REPOSITORY_GOVERNANCE.md` | Core repository workflow governance policies | Architecture Board |
-| `AGENTS.MD` | Operations policy manual for human/AI developers | Governance Owner |
+| `AGENTS.md` | Operations policy manual for human/AI developers | Governance Owner |
 
 #### 2. Generated Artifacts
 Files or directories created by build processes, testing runs, or code generators.

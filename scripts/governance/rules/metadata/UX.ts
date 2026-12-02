@@ -5,7 +5,6 @@ import { RuleDefinition } from '../types';
 // These rules enforce behavioral experience standards from the MAD UI/UX
 // Governance Standard (UI-001) and INTERACTION_GUIDELINES.md.
 // Source: UI_UX_GOVERNANCE.md Sections 13 & 14
-// Registry: docs/governance/REGISTRY.md
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const uxRules: RuleDefinition[] = [
@@ -34,7 +33,6 @@ export const uxRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'UI_UX_GOVERNANCE.md#14-loading-experience',
   },
   {
     id: 'VAL-UX-002',
@@ -61,7 +59,6 @@ export const uxRules: RuleDefinition[] = [
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'UI_UX_GOVERNANCE.md#13-empty-states',
   },
   {
     id: 'VAL-UX-003',
@@ -84,10 +81,9 @@ export const uxRules: RuleDefinition[] = [
     tags: ['ux', 'error-state', 'states', 'ui-001', 'static-analysis'],
     governanceSource: {
       document: 'UI_UX_GOVERNANCE.md',
-      section: '22. Merge Gate',
+      section: 'Data states',
       standard: 'UI-001',
     },
     defaultLifecycle: 'NEW',
-    documentationLink: 'INTERACTION_GUIDELINES.md#4-error-handling',
   },
 ];

@@ -1,12 +1,32 @@
 // scripts/governance/validators/link_validator.ts
 
-import { readFileSync, existsSync } from 'fs';
-import { resolve, dirname } from 'path';
+import { readFileSync, existsSync, readdirSync } from 'fs';
+import { resolve, dirname, basename, sep } from 'path';
 import { GovernanceValidator } from '../core/validator';
 import { ValidationResult, ValidationError } from '../core/types';
-import { resolveRelativePath } from '../core/metadata';
+import { parseLinksFromLine, checkPathCasing, resolveRelativePath } from '../core/markdown_utils';
+import { RuleRegistry } from '../rules/registry';
+import { legalDocuments } from '../../../apps/web/src/content/legalDocuments';
 
 const workspaceRoot = resolve(__dirname, '../../..');
+const legalContentDir = 'apps/web/src/content/legal/';
+
+function publicPageRoutes(): Set<string> {
+  const files = readdirSync(resolve(workspaceRoot, 'apps/web/src/app'), { recursive: true, encoding: 'utf8' });
+  const routes = new Set<string>();
+  for (const file of files) {
+    if (basename(file) !== 'page.tsx') continue;
+    const segments = file.split(sep).slice(0, -1);
+    if (segments.some(segment => segment.startsWith('[') || segment.startsWith('@') || segment.startsWith('_'))) continue;
+    routes.add('/' + segments.filter(segment => !/^\([^)]*\)$/.test(segment)).join('/'));
+  }
+  if (existsSync(resolve(workspaceRoot, 'apps/web/src/app/legal/[doc]/page.tsx'))) {
+    for (const { slug } of legalDocuments) {
+      if (existsSync(resolve(workspaceRoot, legalContentDir, slug + '.md'))) routes.add('/legal/' + slug);
+    }
+  }
+  return routes;
+}
 
 /**
  * Standard GitHub slugification for internal anchors.
@@ -27,6 +47,7 @@ export class LinkValidator implements GovernanceValidator {
     const warnings: ValidationError[] = [];
     const startTime = Date.now();
     let filesProcessed = 0;
+    const routes = files.some(file => file.startsWith(legalContentDir)) ? publicPageRoutes() : new Set<string>();
 
     // Cache of file contents and their available heading anchors
     const fileAnchorCache = new Map<string, Set<string>>();
@@ -72,6 +93,15 @@ export class LinkValidator implements GovernanceValidator {
       getFileAnchors(file);
     }
 
+    for (const rule of RuleRegistry.getAllRules()) {
+      const registryPath = 'scripts/governance/rules/registry.ts';
+      this.validateLinkTarget(registryPath, workspaceRoot, rule.documentation, 1, rule.id, getFileAnchors, errors);
+      if (rule.governanceSource) {
+        const { document, section } = rule.governanceSource;
+        this.validateLinkTarget(registryPath, workspaceRoot, `${document}#${slugify(section)}`, 1, rule.id, getFileAnchors, errors);
+      }
+    }
+
     for (const relPath of files) {
       const fullPath = resolve(workspaceRoot, relPath);
       if (!existsSync(fullPath)) {
@@ -109,10 +139,10 @@ export class LinkValidator implements GovernanceValidator {
         }
 
         // Parse links using stateful parser to handle balanced parentheses/brackets (e.g. Next.js router groups)
-        const parsedLinks = this.parseLinksFromLine(line);
+        const parsedLinks = parseLinksFromLine(line);
         for (const pl of parsedLinks) {
           if (pl.type === 'inline') {
-            this.validateLinkTarget(relPath, fileDir, pl.urlOrRef, lineNum, line.trim(), getFileAnchors, errors);
+            this.validateLinkTarget(relPath, fileDir, pl.urlOrRef, lineNum, line.trim(), getFileAnchors, errors, routes);
           } else {
             const targetUrl = refMap.get(pl.urlOrRef.toLowerCase());
             if (!targetUrl) {
@@ -128,7 +158,7 @@ export class LinkValidator implements GovernanceValidator {
                 });
               }
             } else {
-              this.validateLinkTarget(relPath, fileDir, targetUrl, lineNum, line.trim(), getFileAnchors, errors);
+              this.validateLinkTarget(relPath, fileDir, targetUrl, lineNum, line.trim(), getFileAnchors, errors, routes);
             }
           }
         }
@@ -145,64 +175,6 @@ export class LinkValidator implements GovernanceValidator {
     };
   }
 
-  /**
-   * Stateful parser for markdown links to support nested brackets and parentheses.
-   */
-  private parseLinksFromLine(line: string): { type: 'inline' | 'reference'; label: string; urlOrRef: string }[] {
-    const links: { type: 'inline' | 'reference'; label: string; urlOrRef: string }[] = [];
-    let i = 0;
-    while (i < line.length) {
-      if (line[i] === '[') {
-        let bracketDepth = 1;
-        let j = i + 1;
-        while (j < line.length && bracketDepth > 0) {
-          if (line[j] === '[') bracketDepth++;
-          else if (line[j] === ']') bracketDepth--;
-          j++;
-        }
-        if (bracketDepth === 0) {
-          const label = line.substring(i + 1, j - 1);
-          // 1. Check if followed by '(' (inline link)
-          if (line[j] === '(') {
-            let parenDepth = 1;
-            let k = j + 1;
-            while (k < line.length && parenDepth > 0) {
-              if (line[k] === '(') parenDepth++;
-              else if (line[k] === ')') parenDepth--;
-              k++;
-            }
-            if (parenDepth === 0) {
-              const url = line.substring(j + 1, k - 1);
-              links.push({ type: 'inline', label, urlOrRef: url });
-              i = k;
-              continue;
-            }
-          }
-          // 2. Check if followed by '[' (reference link with explicit ref)
-          if (line[j] === '[') {
-            let refDepth = 1;
-            let k = j + 1;
-            while (k < line.length && refDepth > 0) {
-              if (line[k] === '[') refDepth++;
-              else if (line[k] === ']') refDepth--;
-              k++;
-            }
-            if (refDepth === 0) {
-              const ref = line.substring(j + 1, k - 1);
-              links.push({ type: 'reference', label, urlOrRef: ref || label });
-              i = k;
-              continue;
-            }
-          }
-          // 3. Otherwise, it could be a shorthand reference link [label]
-          links.push({ type: 'reference', label, urlOrRef: label });
-        }
-      }
-      i++;
-    }
-    return links;
-  }
-
   private validateLinkTarget(
     containingFile: string,
     containingDir: string,
@@ -210,7 +182,8 @@ export class LinkValidator implements GovernanceValidator {
     lineNum: number,
     snippet: string,
     getFileAnchors: (relPath: string) => Set<string> | null,
-    errors: ValidationError[]
+    errors: ValidationError[],
+    routes?: ReadonlySet<string>
   ) {
     // Skip external http/https/mailto links
     if (/^(https?|mailto|ftp):/i.test(url)) {
@@ -219,16 +192,31 @@ export class LinkValidator implements GovernanceValidator {
 
     // Split URL and Anchor
     const hashIdx = url.indexOf('#');
-    let linkPath = hashIdx !== -1 ? url.substring(0, hashIdx) : url;
+    const linkPath = hashIdx !== -1 ? url.substring(0, hashIdx) : url;
     const anchor = hashIdx !== -1 ? url.substring(hashIdx + 1) : null;
+
+    if (containingFile.startsWith(legalContentDir) && linkPath.startsWith('/') && !linkPath.startsWith('//')) {
+      const pathname = linkPath.split('?')[0].replace(/\/$/, '') || '/';
+      if (!routes?.has(pathname)) {
+        errors.push({
+          file: containingFile,
+          line: lineNum,
+          rule: 'Broken Link Target',
+          severity: 'ERROR',
+          snippet,
+          message: `Public page not found: "${pathname}"`,
+        });
+      }
+      return;
+    }
 
     let targetFileRel = containingFile;
 
     if (linkPath) {
       const resolvedRel = resolveRelativePath(linkPath, containingDir);
-      const targetFullPath = resolve(workspaceRoot, resolvedRel);
+      const { status, canonicalPath } = checkPathCasing(workspaceRoot, resolvedRel);
 
-      if (!existsSync(targetFullPath)) {
+      if (status !== 'FOUND') {
         // Skip links explicitly annotated as deleted/superseded
         if (snippet.toLowerCase().includes('(deleted)') || snippet.toLowerCase().includes('(superseded)')) {
           return;
@@ -239,7 +227,9 @@ export class LinkValidator implements GovernanceValidator {
           rule: 'Broken Link Target',
           severity: 'ERROR',
           snippet,
-          message: `Referenced file does not exist: "${linkPath}" (resolved as: "${resolvedRel}")`,
+          message: status === 'CASE_MISMATCH'
+            ? `Referenced path has incorrect casing: "${resolvedRel}" (expected "${canonicalPath}")`
+            : `Referenced file does not exist: "${linkPath}" (resolved as: "${resolvedRel}")`,
         });
         return; // File doesn't exist, so no point checking anchor
       }

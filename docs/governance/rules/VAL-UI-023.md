@@ -10,12 +10,6 @@ Detects overflow-x: hidden on root-level containers, which masks horizontal scro
 
 ---
 
-## Description
-
-This rule enforces repository consistency and compliance in the UI domain. It performs static validation checks to maintain quality standards across all modules.
-
----
-
 ## Why This Rule Exists
 
 Applying overflow-x: hidden to root containers hides the symptom of horizontal overflow rather than fixing the cause. It also breaks sticky positioning and scroll-linked animations.
@@ -25,34 +19,6 @@ Applying overflow-x: hidden to root containers hides the symptom of horizontal o
 ## Detection Logic
 
 Scans CSS, Tailwind, and styled-components for overflow-x: hidden applied to html, body, or elements with class names suggesting a root page wrapper.
-
----
-
-## Severity
-
-**HIGH**
-
-This severity was assigned to ensure appropriate action based on the risk level. Higher severity rules indicate potential blocker risks to build or deployment stability.
-
----
-
-## CI Policy
-
-**WARN**
-
-Violations are logged as warnings and must be reviewed before final merge.
-
----
-
-## Owner
-
-UI UX Guild
-
----
-
-## Category
-
-UI
 
 ---
 
@@ -105,12 +71,4 @@ Remove overflow-x: hidden from root containers. Identify and fix the element cau
 
 ## Related Rules
 
-Refer to the main [REGISTRY.md](../REGISTRY.md) for related rules in the UI category.
-
----
-
-## Version History
-
-| Version | Date | Summary of changes |
-| :--- | :--- | :--- |
-| 1.0.0 | 2026-07-07 | Rule registered — UI-001 governance alignment |
+Refer to the main [rule catalog](../RULES.md) for related rules in the UI category.

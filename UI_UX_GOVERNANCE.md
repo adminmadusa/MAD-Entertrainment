@@ -331,6 +331,10 @@ Avoid rendering extremely long lists without navigation aids.
 
 ---
 
+## Data states
+
+For data-driven views, handle loading, empty, error, offline, unauthorized, and success where the state can occur. Use shared state components where available. Show actionable errors and allow retry when the operation is safe to repeat. Use the application’s authentication flow for unauthorized requests.
+
 ## 13. Empty States
 
 > **Enforced by**: [`VAL-UX-002`](docs/governance/rules/VAL-UX-002.md) — Missing Empty State
@@ -553,38 +557,6 @@ A duplicated sticky-table implementation instead of a shared one is a governance
 
 ---
 
-## 23. Mandatory UI Audit Phases
-
-Before implementation, the following ten phases are mandatory. No code may be written until all phases are complete.
-
-```
-1.  UI Audit            — Audit existing page/feature for compliance gaps
-      ↓
-2.  Wireframe           — Produce layout proposal (mobile-first); get approval
-      ↓
-3.  Mobile Review       — Verify wireframe at 320px–375px before coding
-      ↓
-4.  Navigation Review   — Confirm tabs over deep menus; bottom nav on mobile
-      ↓
-5.  Accessibility Review — WCAG AA contrast, ARIA, keyboard, 44px targets
-      ↓
-6.  Component Search    — Search packages/ui; justify any new components
-      ↓
-7.  Performance Review  — Lazy-load, virtualization, CLS budget, re-render check
-      ↓
-8.  Responsive Validation — Test at 320px, 375px, 768px, 1024px, 1440px; spot-check 360px, 390px, 430px
-      ↓
-9.  Cross-Browser Review — Chrome, Safari (macOS + iOS), Firefox, Edge where required by Section 21
-      ↓
-10. Screenshot Evidence — Capture and attach desktop + tablet + mobile shots
-      ↓
-11. Approval            — Receive sign-off before proceeding
-      ↓
-12. Implementation      — Build against the approved wireframe
-```
-
----
-
 ## 24. Required Audit Evidence
 
 Every UI audit must produce photographic evidence at the required breakpoints.
@@ -599,44 +571,6 @@ Every UI audit must produce photographic evidence at the required breakpoints.
 | Mobile S Screenshot | 320px  |
 
 Screenshots must be attached to the GitHub issue and the pull request before review begins.
-
----
-
-## 25. UI Governance Scorecard
-
-Every UI audit must score the implementation against these targets and produce an overall PASS or FAIL decision.
-
-### Category Scores
-
-| Category | Target | Score (0–100) | Status |
-|----------|--------|---------------|--------|
-| Mobile Friendliness | 100 | — | — |
-| Accessibility (WCAG AA) | ≥90 | — | — |
-| Navigation Clarity | ≥90 | — | — |
-| Responsiveness | 100 | — | — |
-| Visual Consistency | ≥90 | — | — |
-| Component Reuse | ≥85 | — | — |
-| Performance (CLS/Re-renders) | ≥85 | — | — |
-
-### Overall Verdict
-
-```
-UI Governance Score: [TOTAL / 700]
-
-Result: PASS   (all categories at or above target)
-     or FAIL   (any category below target)
-```
-
-A **FAIL** verdict blocks merge regardless of other checklist items.
-
-A **PASS** verdict does not bypass the merge gate — all merge gate conditions must still be individually cleared.
-
-### Scoring Guidance
-
-- **100**: Fully compliant, no findings.
-- **90–99**: Minor findings, none merge-blocking.
-- **70–89**: Moderate findings; document remediation plan.
-- **<70**: Critical findings; merge blocked until remediated.
 
 ---
 
@@ -677,82 +611,9 @@ All checkboxes must be cleared before merge is permitted.
 
 ---
 
-## 27. UI Pull Request Checklist
+## UI pull request evidence
 
-Every UI pull request must include this checklist in its description:
-
-```
-UI-001 Pull Request Checklist
-
-[ ] Mobile-first layout implemented
-[ ] Responsive at all required breakpoints (320px, 375px, 768px, 1024px, 1440px)
-[ ] Tabs used instead of deep menus where appropriate
-[ ] Buttons aligned consistently
-[ ] Consistent spacing applied
-[ ] No horizontal scrolling
-[ ] Loading state implemented
-[ ] Empty state implemented
-[ ] Error state implemented
-[ ] Accessibility verified (WCAG AA)
-[ ] Shared components reused (packages/ui searched first)
-[ ] Desktop screenshot attached
-[ ] Tablet screenshot attached
-[ ] Mobile screenshot attached
-[ ] Extended-width spot check (360px, 390px, 430px) performed
-[ ] Cross-browser check performed (Chrome, Safari macOS, Safari iOS, Firefox, Edge) where required by Section 21
-[ ] prefers-reduced-motion respected; no essential info conveyed by animation alone
-[ ] All new colors/spacing/radii/sizes resolve to shared design tokens (no ad hoc tokens)
-[ ] Performance budgets met (CLS < 0.1, image dimensions declared)
-[ ] Sticky table requirements met (if applicable)
-[ ] All UI-001 merge gate conditions cleared
-```
-
----
-
-## 28. AI Execution Rules
-
-Every AI agent implementing or auditing UI must follow this sequence without exception:
-
-```
-UI Audit
-  ↓
-Mobile Review
-  ↓
-Navigation Review
-  ↓
-Accessibility Review
-  ↓
-Component Search (packages/ui)
-  ↓
-Performance Review
-  ↓
-Responsive Validation (320px → 1440px, spot-check 360/390/430px)
-  ↓
-Cross-Browser Review (Chrome, Safari macOS + iOS, Firefox, Edge)
-  ↓
-Screenshot Evidence
-  ↓
-Approval
-  ↓
-Implementation
-```
-
-No code before completing these steps.
-
-No merge before clearing the merge gate.
-
----
-
-## 29. Related Standards
-
-This document is the authoritative UI/UX policy. The following documents provide detailed implementation guidance for specific sub-domains. Each is subordinate to this document.
-
-| Document | Scope | Status |
-|----------|-------|--------|
-
-If any sub-document conflicts with this document, this document takes precedence.
-
----
+In the pull request, link the approved design when required, attach the screenshots from the audit evidence section, and record applicable browser and viewport checks against the merge gate.
 
 ## Change Log
 

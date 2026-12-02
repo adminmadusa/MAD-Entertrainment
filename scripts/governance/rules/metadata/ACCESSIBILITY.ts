@@ -12,7 +12,7 @@ export const accessibilityRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-003.md',
+    documentation: 'UI_UX_GOVERNANCE.md#15-accessibility',
     remediation: 'Ensure the Modal/Dialog containers have appropriate role and aria attribute properties.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -20,7 +20,6 @@ export const accessibilityRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['accessibility', 'modal', 'semantics'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#accessibility-governance',
   },
   {
     id: 'VAL-UI-009',
@@ -32,7 +31,7 @@ export const accessibilityRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UI-009.md',
+    documentation: 'UI_UX_GOVERNANCE.md#15-accessibility',
     remediation: 'Ensure buttons and links have a minimum clickable area of 44px by 44px.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -40,6 +39,5 @@ export const accessibilityRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['accessibility', 'touch-target'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#accessibility',
   },
 ];

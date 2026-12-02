@@ -22,23 +22,6 @@ Related Documents:
 
 ---
 
-## Repository Documentation Hierarchy
-
-Below is the core documentation structure and relationships for MAD Entertrainment:
-
-```text
-README.md
-│
-├── REPOSITORY_GOVERNANCE.md     ← Governance SSOT
-├── ARCHITECTURE.md              ← System architecture SSOT
-├── DEPLOYMENT_MAP.md            ← Infrastructure & deployment SSOT
-├── API_CONTRACTS.md             ← API contract SSOT
-├── docs/decisions/README.md     ← Architecture Decision Records (ADRs)
-└── RUNBOOK.md                   ← Operational procedures
-```
-
----
-
 ## Document Governance
 
 ### Architecture Change Policy
@@ -115,10 +98,6 @@ All package references must follow a strict top-down dependency direction:
 - **Packages** are allowed to import from packages lower in the dependency graph (e.g. `@mad/utils` imports from `@mad/types`), but must **never** import from `apps/` or create circular references.
 - All workspace package imports must be declared in package manifests using `workspace:*` dependencies.
 
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 1: "Package Modularization & Monorepo Tooling Migration (e.g., Migrate to Nx)" for proposals regarding package modularization.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 3. Package Responsibilities
@@ -153,10 +132,6 @@ To preserve clean package boundaries and prevent unnecessary abstraction churn, 
 - **Consolidation Principle**:
   Do not forcibly move internal models into shared packages. Only consolidate when a business rule truly overlaps across client and server boundaries. Before consolidating, verify that normalization behavior (trimming, case sensitivity, default values, error messages) is 100% identical.
 
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 2: "Centralized Service Contracts (`@mad/contracts`)" for proposals regarding validation contracts.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 4. Runtime Architecture
@@ -188,10 +163,6 @@ Socket.IO handlers call `BookingAccessService` directly for booking room ownersh
 - **Connection Isolation**: All connections to external infrastructure (MongoDB, Redis, Stripe) must be established at server startup in `server.ts`. The Express application configuration in `app.ts` must remain side-effect-free to facilitate isolated testing.
 - **Queue Separation**: Asynchronous work must be enqueued via `QueueService` rather than executed directly within HTTP request cycles.
 
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 3: "Microservice Decoupling of BullMQ Workers" and Proposal 4: "Message Broker Architecture" for backend worker and message queue scalability proposals.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 5. Deployment Architecture
@@ -219,10 +190,6 @@ graph TD
 ### Repository Standard
 - **Auto-Deployments**: Deployments are automated. Render compiles and deploys code when changes are pushed to the `live` branch. Vercel deploys public and admin frontend builds on pushes to the `live` branch.
 - **Staging Sharing**: Staging/testing frontends deploy on pushes to `develop` but share the production Render API endpoint.
-
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 5: "Dedicated Staging Backend API" and Proposal 6: "Multi-Region Deployment" for deployment decoupling and scaling proposals.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -316,10 +283,6 @@ The project build graph requires shared libraries under `packages/*` to be compi
   ```
 - **Isolated Compiles**: Never run recursive build scripts (`pnpm -r build`) in backend server environments. Build commands must always filter targeting to prevent Next.js frontend compilation.
 
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 1: "Package Modularization & Monorepo Tooling Migration (e.g., Migrate to Nx)" for proposals regarding build tool migrations.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 8. Ownership Matrix
@@ -330,16 +293,12 @@ System responsibilities are segregated between frontend (UI Presentation/State) 
 - **Client Owns**: Local UI rendering states, React Query cache, local redirection flows, and form validations.
 
 *Evidence*:
-- `AGENTS.md` §SSOT matrix defines the ownership boundaries.
 - Database access and Mongoose schemas reside exclusively under `apps/server/src/models/`.
 - [ADR-001: Booking Ownership](docs/decisions/ADR-001-booking-ownership.md) documents the decision details and consequences.
 
 ### Repository Standard
 - Frontends must never duplicate backend decisions, calculate ticket pricing, or enforce security role controls locally. The client must query the server and reflect returned data.
 - Duplicate business validations are strictly prohibited. The frontend uses `@mad/validations` zod schemas for form feedback, but the server remains the final validation authority.
-
-### Future Recommendations
-- Omitted (No active proposals exist for the ownership matrix).
 
 ---
 
@@ -358,7 +317,7 @@ The repository enforces code standards at three levels:
 
 ### Repository Standard
 - **Axios Isolation**: Components and pages must never import Axios directly. All HTTP requests must be made via a dedicated service layer file (except files inside `/lib/api/` or service wrapper modules).
-- **Render States**: Silent UI fallbacks are forbidden. Skeletons, error overlays, offline notifications, unauthorized blocks, and empty-state placeholders must be rendered to handle the six required UX states (Loading, Empty, Error, Offline, Unauthorized, Success) from `AGENTS.md`.
+- **Render States**: Follow the [UI state requirements](UI_UX_GOVERNANCE.md#data-states) for applicable states and fallbacks.
 - **Middleware Rate-Limiters**: Eager rate limiters using Redis stores must be declared as lazy wrappers, initialized inside `server.ts` after Redis is ready.
 - **Placeholder Routes**: Backend routes returning `501 Not Implemented` are strictly prohibited in the production branch. Every route registered in Express must have a complete, tested controller implementation or be omitted entirely until ready.
 - **No Fake Success & Production Fallback Policy**: Production code must never mask unrecoverable errors with synthetic success payloads or swallow fatal exceptions silently.
@@ -369,10 +328,6 @@ The repository enforces code standards at three levels:
   2. *Client Compatibility Window*: Verify no active in-flight mobile or browser client versions depend on the contract.
   3. *Deprecation Notice Cycle*: Log structured deprecation notices prior to physical deletion.
 - **Static Tooling Baseline**: The repository relies on a lean, established CI verification suite (strict TypeScript, ESLint, Vitest, Turbo build, TruffleHog, and the 300-line code quality validator). Experimental or noisy dead-code/duplicate analyzer tooling must not be introduced prematurely without an established baseline and empirical evidence of an unaddressed gap.
-
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 7: "Automated Client API Code Generation" for client-side service generation proposals.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -394,10 +349,6 @@ High-risk systems are located in isolated directories:
 - **Secret Hardening**: All JWT secret parameters and cryptographic keys must be defined in `apps/server/src/config/env.ts` with strict Zod validation requiring a minimum length of 32 characters (`z.string().min(32)`) to block weak credentials.
 - **Secret Masking**: The audit system and logger must filter out environment variable values containing security keywords (e.g. `SECRET`, `KEY`, `PASSWORD`, `TOKEN`). Raw secret values must never be written to logs or reports.
 
-### Future Recommendations
-- See *Appendix: Future Architecture Considerations* — Proposal 8: "Multi-Factor Authentication (MFA)" for proposals regarding multi-factor authentication.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 11. Extension Guidelines
@@ -412,101 +363,4 @@ Adding new features, modules, or packages is structured around workspaces:
 
 ### Repository Standard
 - **Circular Imports**: When adding packages, developers must run the compliance audit to confirm no circular imports are created.
-- **Validation Schema Alignment**: Any API payload validation must be defined in `@mad/validations` so that both the server and client share the exact Zod contract (see the canonical [API_CONTRACTS.md](API_CONTRACTS.md)).
-
-### Future Recommendations
-- Omitted (No active proposals exist for extension guidelines).
-
----
-
-## 12. Appendix: Future Architecture Considerations
-
-The following proposals represent potential future enhancements. They are not approved for implementation and serve as informational reference points only to prevent undocumented roadmaps.
-
-### Proposal 1: Package Modularization & Monorepo Tooling Migration (e.g., Migrate to Nx)
-- **Description**: Migrate monorepo orchestration from Turborepo to Nx.
-- **Business Motivation**: Support advanced caching, remote execution, and fine-grained dependency graph visualization as the count of internal packages grows.
-- **Technical Benefit**: Faster build times via distributed computation caching and native workspace graph analysis.
-- **Dependencies**: Rewrite of root configuration, build pipelines, and CI steps.
-- **Risks**: Increased developer complexity, compilation configuration overhead during initial adoption.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 2: Centralized Service Contracts (`@mad/contracts`)
-- **Description**: Introduce `@mad/contracts` package to define API endpoints, query schemas, and response types in a shared workspace project.
-- **Business Motivation**: Eliminate manual type syncing between frontend services and backend Express routes.
-- **Technical Benefit**: Guarantee API contract alignment at compilation time across the monorepo.
-- **Dependencies**: Refactoring all Express routes and React Query hooks to import types and schemas from `@mad/contracts`.
-- **Risks**: Compilation overhead, tight coupling of frontend and backend deployment timelines.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 3: Microservice Decoupling of BullMQ Workers
-- **Description**: Decouple BullMQ queue processors from the primary Express API node and run them as independent container services.
-- **Business Motivation**: Isolate CPU-heavy operations (PDF generation, bulk mail runs) from HTTP api threads to maintain API performance.
-- **Technical Benefit**: Independent scalability of APIs and background workers.
-- **Dependencies**: Setup of a shared build target and separate Render Docker services.
-- **Risks**: Deployment orchestration and monitoring complexity.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 4: Message Broker Architecture
-- **Description**: Replace Redis-backed BullMQ with a dedicated message broker such as RabbitMQ or Apache Kafka.
-- **Business Motivation**: Support persistent, durable event streaming and high-volume message partitioning across decoupled services.
-- **Technical Benefit**: Partitioned message delivery, historical event replay, and stronger delivery guarantees.
-- **Dependencies**: Provisioning messaging cluster, rewriting QueueService and worker bootstrap logic.
-- **Risks**: Operational overhead of managing a Kafka cluster or messaging infrastructure.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 5: Dedicated Staging Backend API
-- **Description**: Spin up a separate staging Render Node API instance connecting to a staging MongoDB cluster.
-- **Business Motivation**: Prevent staging/testing frontends from contaminating production databases and Redis queues.
-- **Technical Benefit**: Complete staging data isolation and risk-free testing.
-- **Dependencies**: Setup of new environment parameters and database configurations.
-- **Risks**: Increased infrastructure overhead and monthly costs.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 6: Multi-Region Deployment
-- **Description**: Deploy redundant instances of the API and databases across multiple geographic regions.
-- **Business Motivation**: Reduce latency for global users and protect against regional cloud service provider outages.
-- **Technical Benefit**: High availability and failover resilience.
-- **Dependencies**: Multi-region MongoDB Atlas replica sets, global load balancing, and active-active Redis replication.
-- **Risks**: Massive increase in cloud infrastructure spend, data replication conflicts, and transaction serialization complexity.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 7: Automated Client API Code Generation
-- **Description**: Configure `@mad/validations` or `@mad/server` to output Swagger/OpenAPI specifications, and compile client-side fetchers automatically.
-- **Business Motivation**: Eliminate manual service layer creation in frontends.
-- **Technical Benefit**: Compile-time safety for API endpoints across the monorepo.
-- **Dependencies**: Integration of Swagger annotations and code-generation tooling in CI.
-- **Risks**: Tooling bloat and build time overhead.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 8: Multi-Factor Authentication (MFA)
-- **Description**: Add Time-based One-time Password (TOTP) or hardware key verification for administrative accounts.
-- **Business Motivation**: Protect high-risk systems and customer data from credential compromise.
-- **Technical Benefit**: Multi-layered authentication security.
-- **Dependencies**: Integration with authenticator app API, UI development for registration and challenge verification flow.
-- **Risks**: Increased friction for administrator workflows, recovery flow management overhead.
-- **Approval Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related Issue**: None
-- **Tracking Status**: Untracked
+- **Validation Schema Alignment**: Follow the [contract boundary](#shared-contract-vs-internal-schema-boundary) when adding a schema and document the affected API in [API_CONTRACTS.md](API_CONTRACTS.md).

@@ -28,34 +28,6 @@ Scans TSX/JSX files for `<img` elements that do not include an `alt=` attribute.
 
 ---
 
-## Severity
-
-**CRITICAL**
-
-Missing alt text is a WCAG Level A violation — the most fundamental accessibility requirement. It is a merge-blocking defect.
-
----
-
-## CI Policy
-
-**FAIL_BUILD**
-
-Violations fail the build immediately. No UI PR may be merged with missing alt attributes.
-
----
-
-## Owner
-
-UI UX Guild
-
----
-
-## Category
-
-UI
-
----
-
 ## Governance Source
 
 | Field | Value |
@@ -112,13 +84,5 @@ Add `alt="[description]"` to informative images describing what the image shows 
 ## Related Rules
 
 - VAL-UI-021 — Image Missing Dimensions (CLS Risk)
-- Refer to [REGISTRY.md](../REGISTRY.md) for all UI category rules.
+- Refer to [rule catalog](../RULES.md) for all UI category rules.
 - Refer to [UI_UX_GOVERNANCE.md](../../../UI_UX_GOVERNANCE.md) for full accessibility guidance.
-
----
-
-## Version History
-
-| Version | Date | Summary of changes |
-| :--- | :--- | :--- |
-| 1.0.0 | 2026-07-07 | Rule registered — UI-001 governance alignment |

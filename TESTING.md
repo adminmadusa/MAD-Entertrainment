@@ -154,51 +154,10 @@ Verify affected endpoints manually.
 
 ---
 
-## Mobile Verification Checklist
+## Mobile verification
 
-For mobile UI work verify:
+Use the [UI/UX standard](UI_UX_GOVERNANCE.md#2-responsive-design) for required viewports and evidence. For ticketing changes, verify QR readability and ticket access at mobile widths.
 
-* No horizontal scrolling
-* Primary CTA visible
-* Forms usable
-* Tables readable
-* Navigation functional
-* Buttons accessible
-* Ticket QR codes visible
-* No layout clipping
+## PR verification summary
 
-Recommended widths:
-
-* 375px
-* 390px
-* 430px
-
----
-
-## PR Verification Summary
-
-Before opening a PR document:
-
-* Commands executed
-* Results
-* Manual verification performed
-* Known limitations
-* Rollback plan
-
----
-
-## Governance
-
-Do not ignore:
-
-* Build failures
-* Type errors
-* Lint failures
-
-Do not merge code that has not been verified.
-
-Refer to:
-
-* README.md
-* AGENTS.md
-* REPOSITORY_GOVERNANCE.md
+Record the commands and their results, manual checks, limitations, and rollback in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).

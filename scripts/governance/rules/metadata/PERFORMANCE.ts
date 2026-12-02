@@ -12,7 +12,7 @@ export const performanceRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-PFM-001.md',
+    documentation: 'UI_UX_GOVERNANCE.md#18-performance',
     remediation: 'Configure font-display and preloading for local fonts.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -20,7 +20,6 @@ export const performanceRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['performance', 'fonts', 'layout-shift'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#code-quality-rules',
   },
   {
     id: 'VAL-PFM-002',
@@ -32,7 +31,7 @@ export const performanceRules: RuleDefinition[] = [
     owner: 'Platform Team',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-PFM-002.md',
+    documentation: 'UI_UX_GOVERNANCE.md#18-performance',
     remediation: 'Add defer or async attributes to script elements, and load non-critical resources asynchronously.',
     supportsAutofix: false,
     version: '1.0.0',
@@ -40,6 +39,5 @@ export const performanceRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['performance', 'imports'],
     defaultLifecycle: 'NEW',
-    documentationLink: 'AGENTS.md#code-quality-rules',
   },
 ];

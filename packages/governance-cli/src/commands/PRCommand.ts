@@ -78,10 +78,7 @@ ${walkthroughSummary}
 ${commits ? commitsListMd : '- No commits on current task branch'}
 
 ## Quality Gate Verification
-- [ ] Is there a single source of truth?
-- [ ] Did we avoid duplicate validation/logic?
-- [ ] Are frontend and backend contracts aligned?
-- [ ] Did we clean up the branch usingRULE-GIT-001?
+Record verification and exceptions against the repository policies referenced in the pull request template.
 `;
 
     const prOutputPath = join(context.repoRoot, context.config.pullRequests.targetPath, `pr-${safeBranch}.md`);

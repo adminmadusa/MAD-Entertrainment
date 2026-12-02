@@ -43,7 +43,7 @@ const config: GovernanceConfig = {
     root: 'docs/',
   },
   pullRequests: {
-    template: '.github/pull_request_template.md',
+    template: '.github/PULL_REQUEST_TEMPLATE.md',
     targetPath: 'docs/pull-requests/',
   },
   branches: {
