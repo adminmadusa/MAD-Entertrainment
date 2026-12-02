@@ -24,7 +24,7 @@ export interface GuestBookingSession {
 
 const guestSessionIdKey = `mad_checkout_session_${STORAGE_VERSION}`;
 const guestSessionTokenKey = `mad_checkout_session_token_${STORAGE_VERSION}`;
-function getGuestSessionHeaders(sessionToken?: string): Record<string, string> {
+export function getGuestSessionHeaders(sessionToken?: string): Record<string, string> {
   if (typeof window !== 'undefined') {
     const userToken = localStorage.getItem(STORAGE_KEYS.USER_TOKEN);
     if (userToken) {
