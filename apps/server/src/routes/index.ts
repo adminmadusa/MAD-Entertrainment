@@ -1,5 +1,7 @@
 import { Router } from 'express';
 
+import { PUBLIC_BOOKING_ROUTE_PREFIX } from '@mad/shared';
+
 import adminAnalyticsRoutes from './admin/analytics.routes';
 import adminAuthRoutes from './admin/auth.routes';
 import adminBookingRoutes from './admin/booking.routes';
@@ -44,7 +46,7 @@ if (process.env.NODE_ENV !== 'production') {
 // ─── Public routes ───────────────────────────────────────────
 router.use('/auth', publicAuthRoutes);
 router.use('/events', publicEventRoutes);
-router.use('/bookings', publicBookingRoutes);
+router.use(PUBLIC_BOOKING_ROUTE_PREFIX, publicBookingRoutes);
 router.use('/payments', publicPaymentRoutes);
 router.use('/dj-operators', publicDJOperatorRoutes);
 router.use('/categories', publicCategoryRoutes);

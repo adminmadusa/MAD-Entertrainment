@@ -1,3 +1,5 @@
+import { PUBLIC_BOOKING_ROUTE_PREFIX } from './booking-download.constants';
+
 // ============================================================
 // MAD Entertrainment — Application & Operational Constants
 // ============================================================
@@ -52,7 +54,7 @@ export const HTTP_STATUS = {
 export const API_ROUTES = {
   HEALTH: '/api/health',
   EVENTS: '/api/events',
-  BOOKINGS: '/api/bookings',
+  BOOKINGS: `/api${PUBLIC_BOOKING_ROUTE_PREFIX}`,
   PAYMENTS: '/api/payments',
   USERS: '/api/users',
   AUTH: '/api/auth',

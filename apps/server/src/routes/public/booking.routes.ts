@@ -1,5 +1,7 @@
 import { Router } from 'express';
 
+import { BOOKING_DOWNLOAD_ROUTES } from '@mad/shared';
+
 import {
     createBooking,
     getBooking,
@@ -79,15 +81,14 @@ router.get(
 );
 
 router.post(
-    '/:bookingId/download-token',
+    BOOKING_DOWNLOAD_ROUTES.token.path,
     optionalAuth,
     validateParams(bookingReferenceParamSchema),
     generateDownloadToken
-
 );
 
 router.get(
-    '/:bookingId/download',
+    BOOKING_DOWNLOAD_ROUTES.pdf.path,
     optionalAuth,
     validateParams(bookingReferenceParamSchema),
     downloadBookingPDF
