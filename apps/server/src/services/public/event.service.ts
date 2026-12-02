@@ -1,38 +1,13 @@
-import jwt from 'jsonwebtoken';
 import { type FilterQuery, Types } from 'mongoose';
 
 import { EventStatus, SeatStatus, deriveEventCapabilities } from '@mad/shared';
 
-import { getEnv } from '../../config/env';
 import { getRedis } from '../../config/redis';
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
 import { EventGallery } from '../../models/event-gallery.schema';
 import { Event, getPublicEventFilter, IEvent } from '../../models/event.schema';
 import { SeatLayout, ISeatLayout } from '../../models/seat-layout.schema';
-export function verifyPreviewToken(token: string): {
-  valid: boolean;
-  eventId?: string;
-  adminId?: string;
-  expiresAt?: number;
-} {
-  try {
-    const env = getEnv();
-    const decoded = jwt.verify(token, env.JWT_ADMIN_SECRET) as any;
-    if (decoded && decoded.eventId && decoded.adminId) {
-      return {
-        valid: true,
-        eventId: decoded.eventId,
-        adminId: decoded.adminId,
-        expiresAt: decoded.exp ? decoded.exp * 1000 : undefined,
-      };
-    }
-  } catch (_err) {
-    // Suppress token verification errors and return invalid
-  }
-  return { valid: false };
-}
-
 
 export class PublicEventService {
   static async listEvents(filters: {

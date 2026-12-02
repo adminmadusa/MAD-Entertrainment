@@ -135,5 +135,3 @@ export enum MediaVisibility {
 
 export const DEFAULT_EVENT_DURATION_HOURS = 4;
 export const MAX_EVENT_GALLERY_ITEMS = 20;
-export const DEFAULT_MEMORIES_GALLERY_LIMIT = 30;
-export const MAX_MEMORIES_GALLERY_LIMIT = 50;
