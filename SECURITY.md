@@ -21,15 +21,15 @@ to responsibly disclose a vulnerability.
 
 ## Supported Deployments
 
-Only the **current production deployment** receives active security patches. No legacy
-versions or staging environments are in scope for support.
+Active security patches apply to the current production deployment. See the
+[Operations environment matrix](OPERATIONS.md#2-environment-matrix) for active domains.
 
-| Service | URL | Actively Maintained |
-| --- | --- | --- |
-| Public Web | https://www.madentertainments.net | ✅ Yes |
-| REST API | https://api.madentertainments.net/api | ✅ Yes |
-| Admin Panel | https://www.admin.madentertainments.net | ✅ Yes |
-| Staging / Preview | Vercel preview URLs | ❌ No |
+| Service | Actively Maintained |
+| --- | --- |
+| Public Web | ✅ Yes |
+| REST API | ✅ Yes |
+| Admin Panel | ✅ Yes |
+| Vercel Preview deployments | ❌ No |
 
 ---
 
