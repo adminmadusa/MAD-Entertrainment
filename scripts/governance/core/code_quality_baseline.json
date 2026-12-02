@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Tracked baseline of pre-existing legacy files on develop exceeding the 249-line limit (including scripts/governance).",
-  "updatedAt": "2026-12-02T08:12:01.674Z",
+  "updatedAt": "2026-12-02T09:39:22.269Z",
   "entries": {
     "apps/admin/src/app/dj-operators/page.tsx": {
       "ruleId": "VAL-QUAL-001",
@@ -22,10 +22,6 @@
     "apps/admin/src/components/events/EventTicketingCard.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 282
-    },
-    "apps/admin/src/components/events/gallery/EventGalleryWorkspace.tsx": {
-      "ruleId": "VAL-QUAL-001",
-      "lineCount": 285
     },
     "apps/admin/src/components/popups/PopupForm.tsx": {
       "ruleId": "VAL-QUAL-001",

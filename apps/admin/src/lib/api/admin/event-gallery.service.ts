@@ -1,14 +1,7 @@
-import type { AdminEventGalleryResponse, EventGalleryItem, EventGallerySettings, MediaType } from '@mad/types';
+import type { AdminEventGalleryResponse, AdminEventGallerySettingsPatchResponse, EventGalleryItem } from '@mad/types';
+import type { AddGalleryItemsRequest, UpdateGallerySettingsInput } from '@mad/validations';
 
 import { adminApiClient } from '../client';
-
-export interface GalleryItemPayload {
-  mediaType?: MediaType;
-  url: string;
-  publicId: string;
-  assetProvider?: string;
-  thumbnail?: string;
-}
 
 export const adminGetGallery = async (
   eventId: string
@@ -21,7 +14,7 @@ export const adminGetGallery = async (
 
 export const adminAddGalleryItems = async (
   eventId: string,
-  items: GalleryItemPayload[]
+  items: AddGalleryItemsRequest['items']
 ): Promise<EventGalleryItem[]> => {
   const { data } = await adminApiClient.post<{ data: EventGalleryItem[] }>(
     `/admin/events/${eventId}/gallery/items`,
@@ -30,11 +23,26 @@ export const adminAddGalleryItems = async (
   return data.data;
 };
 
+export async function adminUploadGalleryImage(file: File) {
+  const formData = new FormData();
+  formData.append('image', file);
+  const sessionId = `session_${crypto.randomUUID().slice(0, 8)}`;
+  const { data } = await adminApiClient.post<{ data: { url: string; publicId: string } }>(
+    `/admin/uploads/image?folder=events&sessionId=${sessionId}`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
+    }
+  );
+  return data?.data;
+}
+
 export const adminUpdateGallerySettings = async (
   eventId: string,
-  payload: { published?: boolean }
-): Promise<EventGallerySettings> => {
-  const { data } = await adminApiClient.patch<{ data: EventGallerySettings }>(
+  payload: UpdateGallerySettingsInput
+): Promise<AdminEventGallerySettingsPatchResponse> => {
+  const { data } = await adminApiClient.patch<{ data: AdminEventGallerySettingsPatchResponse }>(
     `/admin/events/${eventId}/gallery/settings`,
     payload
   );

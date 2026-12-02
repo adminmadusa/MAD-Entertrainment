@@ -1,227 +1,52 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React from 'react';
 
-import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
-import type { EventGalleryItem } from '@mad/types';
-import { Alert, Spinner } from '@mad/ui';
-
-import {
-  adminAddGalleryItems,
-  adminDeleteGalleryItem,
-  adminGetGallery,
-  adminSetCoverGalleryItem,
-  adminUpdateGallerySettings, type GalleryItemPayload,
-} from '@/lib/api/admin/event-gallery.service';
-import { adminApiClient } from '@/lib/api/client';
+import { MAX_EVENT_GALLERY_ITEMS, type EventCapabilitiesOutput } from '@mad/shared';
+import { Alert, Button, ErrorState, Spinner } from '@mad/ui';
+import { extractApiError } from '@mad/utils';
 
 import { EventGalleryDeleteModal } from './EventGalleryDeleteModal';
 import { EventGalleryGrid } from './EventGalleryGrid';
 import { EventGalleryTopBar } from './EventGalleryTopBar';
+import { useEventGallery } from './useEventGallery';
 
 export interface EventGalleryWorkspaceProps {
   eventId: string;
-  capabilities?: {
-    canBook: boolean;
-    canViewGallery: boolean;
-    canUploadGallery: boolean;
-    canPublishGallery: boolean;
-  };
+  capabilities?: EventCapabilitiesOutput['capabilities'];
 }
 
 export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
   eventId,
   capabilities,
 }: EventGalleryWorkspaceProps) {
-  const queryClient = useQueryClient();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<EventGalleryItem | null>(null);
+  const {
+    galleryQuery, isLoadingGallery, hasLoadError, items, isPublished, errorMessage, setErrorMessage,
+    itemToDelete, isUploading, isUpdating, isMutating, isDeleting,
+    handleTogglePublish, handleSetCover, handleDeleteRequest, handleConfirmDelete, closeDeleteModal, handleUpload,
+  } = useEventGallery(eventId, capabilities?.canPublishGallery);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-gallery', eventId],
-    queryFn: () => adminGetGallery(eventId),
-  });
-
-  const items = data?.items || [];
-  const settings = data?.settings || null;
-  const isPublished = settings?.published ?? false;
-
-  // Mutation to add items to gallery
-  const addItemsMutation = useMutation({
-    mutationFn: (newItems: GalleryItemPayload[]) => adminAddGalleryItems(eventId, newItems),
-    onSuccess: () => {
-      setErrorMessage(null);
-      queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
-      queryClient.invalidateQueries({ queryKey: ['admin-event', eventId] });
-    },
-    onError: (err: any) => {
-      const message =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        'Failed to add image to gallery';
-      setErrorMessage(typeof message === 'string' ? message : JSON.stringify(message));
-    },
-  });
-
-  // Mutation to delete a gallery item
-  const deleteItemMutation = useMutation({
-    mutationFn: (itemId: string) => adminDeleteGalleryItem(eventId, itemId),
-    onSuccess: () => {
-      setErrorMessage(null);
-      setItemToDelete(null);
-      queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
-      queryClient.invalidateQueries({ queryKey: ['admin-event', eventId] });
-    },
-    onError: (err: any) => {
-      const message =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        'Failed to delete image from gallery';
-      setErrorMessage(typeof message === 'string' ? message : JSON.stringify(message));
-    },
-  });
-
-  // Mutation to set cover image
-  const setCoverMutation = useMutation({
-    mutationFn: (itemId: string) => adminSetCoverGalleryItem(eventId, itemId),
-    onSuccess: () => {
-      setErrorMessage(null);
-      queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
-      queryClient.invalidateQueries({ queryKey: ['admin-event', eventId] });
-    },
-    onError: (err: any) => {
-      const message =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        'Failed to set cover photo';
-      setErrorMessage(typeof message === 'string' ? message : JSON.stringify(message));
-    },
-  });
-
-  // Mutation to toggle published status
-  const updateSettingsMutation = useMutation({
-    mutationFn: (payload: { published: boolean }) =>
-      adminUpdateGallerySettings(eventId, payload),
-    onSuccess: (updatedSettings) => {
-      queryClient.setQueryData(['admin-gallery', eventId], (old: any) => ({
-        ...old,
-        settings: updatedSettings,
-      }));
-      queryClient.invalidateQueries({ queryKey: ['admin-event', eventId] });
-    },
-    onError: (err: any) => {
-      const message =
-        err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        'Failed to update gallery settings';
-      setErrorMessage(typeof message === 'string' ? message : JSON.stringify(message));
-    },
-  });
-
-  const handleTogglePublish = () => {
-    if (updateSettingsMutation.isPending) return;
-    if (capabilities && !capabilities.canPublishGallery) {
-      setErrorMessage('Galleries can only be published once the event is completed.');
-      return;
-    }
-    updateSettingsMutation.mutate({ published: !isPublished });
-  };
-
-  const handleSetCover = useCallback(
-    (item: EventGalleryItem) => {
-      if (setCoverMutation.isPending) return;
-      const itemId = item.id || item.publicId;
-      if (!itemId) return;
-      setCoverMutation.mutate(itemId);
-    },
-    [setCoverMutation]
-  );
-
-  const handleDeleteRequest = useCallback((item: EventGalleryItem) => {
-    setItemToDelete(item);
-  }, []);
-
-  const handleConfirmDelete = useCallback(() => {
-    if (!itemToDelete) return;
-    const itemId = itemToDelete.id || itemToDelete.publicId;
-    if (!itemId) return;
-    deleteItemMutation.mutate(itemId);
-  }, [itemToDelete, deleteItemMutation]);
-
-
-  // Upload handler for files dropped or selected from the + tile
-  const handleUpload = useCallback(
-    async (files: File[]) => {
-      if (files.length === 0) return;
-
-      const remainingSlots = Math.max(0, MAX_EVENT_GALLERY_ITEMS - items.length);
-      if (remainingSlots <= 0) {
-        setErrorMessage(`Event gallery has reached the maximum limit of ${MAX_EVENT_GALLERY_ITEMS} photos.`);
-        return;
-      }
-
-      const filesToUpload = files.slice(0, remainingSlots);
-      if (files.length > remainingSlots) {
-        setErrorMessage(`Only ${remainingSlots} photo(s) could be uploaded to stay within the ${MAX_EVENT_GALLERY_ITEMS}-photo limit.`);
-      } else {
-        setErrorMessage(null);
-      }
-
-      setIsUploading(true);
-
-      const uploadedAssets: GalleryItemPayload[] = [];
-
-      for (const file of filesToUpload) {
-        try {
-          const formData = new FormData();
-          formData.append('image', file);
-          const sessionId = 'session_' + crypto.randomUUID().slice(0, 8);
-
-          const { data: uploadRes } = await adminApiClient.post<{
-            data: { url: string; publicId: string; hash: string };
-          }>(
-            `/admin/uploads/image?folder=events&sessionId=${sessionId}`,
-            formData,
-            {
-              headers: { 'Content-Type': 'multipart/form-data' },
-              timeout: 300000,
-            }
-          );
-
-          if (uploadRes?.data?.url) {
-            uploadedAssets.push({
-              url: uploadRes.data.url,
-              publicId: uploadRes.data.publicId,
-              mediaType: MediaType.IMAGE,
-            });
-          }
-        } catch (err: any) {
-          console.error('[EventGalleryWorkspace] Upload error:', err);
-          const msg =
-            err?.response?.data?.message ||
-            err?.response?.data?.error ||
-            err?.message ||
-            `Failed to upload ${file.name}`;
-          setErrorMessage(typeof msg === 'string' ? msg : 'Upload failed');
+  if (hasLoadError) {
+    return (
+      <ErrorState
+        className="[&>p]:text-text-secondary"
+        title={galleryQuery.isPaused ? 'Gallery is offline' : 'Could not load the gallery'}
+        description={galleryQuery.isPaused ? 'Reconnect to load the gallery.' : extractApiError(galleryQuery.error).message}
+        action={
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => void galleryQuery.refetch()}
+            disabled={galleryQuery.isFetching || galleryQuery.isPaused}
+          >
+            Retry
+          </Button>
         }
-      }
+      />
+    );
+  }
 
-      setIsUploading(false);
-
-      if (uploadedAssets.length > 0) {
-        addItemsMutation.mutate(uploadedAssets);
-      }
-    },
-    [addItemsMutation, items.length]
-  );
-
-  if (isLoading) {
+  if (isLoadingGallery) {
     return (
       <div className="py-12 flex justify-center items-center">
         <Spinner size="lg" className="text-accent-purple" aria-label="Loading gallery" />
@@ -230,8 +55,6 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
   }
 
   const canUpload = (capabilities ? capabilities.canUploadGallery : true) && items.length < MAX_EVENT_GALLERY_ITEMS;
-  const isMutating =
-    deleteItemMutation.isPending || setCoverMutation.isPending;
 
   return (
     <div className="space-y-6">
@@ -239,13 +62,14 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
         <Alert variant="danger" className="animate-in fade-in duration-300" role="alert">
           <div className="flex items-center justify-between">
             <span>{errorMessage}</span>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setErrorMessage(null)}
-              className="text-xs font-semibold underline ml-4 hover:opacity-80"
-              type="button"
+              className="ml-4 min-h-11 shrink-0 font-semibold underline"
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         </Alert>
       )}
@@ -254,7 +78,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
         itemCount={items.length}
         maxPhotos={MAX_EVENT_GALLERY_ITEMS}
         isPublished={isPublished}
-        isUpdating={updateSettingsMutation.isPending}
+        isUpdating={isUpdating}
         onTogglePublish={handleTogglePublish}
       />
 
@@ -265,7 +89,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
           onUpload={handleUpload}
           onSetCover={handleSetCover}
           onDelete={handleDeleteRequest}
-          isUploading={isUploading || addItemsMutation.isPending}
+          isUploading={isUploading}
           isMutating={isMutating}
           canUpload={canUpload}
         />
@@ -274,8 +98,8 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
       {itemToDelete && (
         <EventGalleryDeleteModal
           item={itemToDelete}
-          isDeleting={deleteItemMutation.isPending}
-          onClose={() => setItemToDelete(null)}
+          isDeleting={isDeleting}
+          onClose={closeDeleteModal}
           onConfirm={handleConfirmDelete}
         />
       )}

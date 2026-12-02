@@ -97,6 +97,7 @@ Every release must satisfy the following checklist before merge:
 
 #### Fixed
 - Public Event Gallery now returns `404` for soft-deleted or non-public events and checks visibility on fresh requests.
+- Admin Event Gallery shows a retry action when loading fails, has a larger publish target, and refreshes canonical settings after publication changes.
 
 ---
 
