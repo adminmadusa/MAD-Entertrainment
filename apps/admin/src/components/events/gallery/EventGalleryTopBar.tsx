@@ -2,6 +2,8 @@
 
 import React from 'react';
 
+import { Button } from '@mad/ui';
+
 export interface EventGalleryTopBarProps {
   itemCount: number;
   maxPhotos: number;
@@ -51,21 +53,26 @@ export const EventGalleryTopBar = React.memo(function EventGalleryTopBar({
           </div>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onTogglePublish}
           disabled={isUpdating}
           aria-label={isPublished ? 'Unpublish gallery' : 'Publish gallery'}
-          className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-accent-purple ${
-            isPublished ? 'bg-accent-purple' : 'bg-surface-elevated'
-          } ${isUpdating ? 'opacity-50 cursor-wait' : ''}`}
+          className="h-11 w-12 shrink-0 rounded-full p-0 hover:bg-transparent focus-visible:ring-accent-purple focus-visible:ring-offset-0"
         >
           <span
-            className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              isPublished ? 'translate-x-5' : 'translate-x-0'
+            aria-hidden="true"
+            className={`pointer-events-none inline-flex h-7 w-full rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+              isPublished ? 'bg-accent-purple' : 'bg-surface-elevated'
             }`}
-          />
-        </button>
+          >
+            <span
+              className={`h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ease-in-out ${
+                isPublished ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </Button>
       </div>
     </div>
   );

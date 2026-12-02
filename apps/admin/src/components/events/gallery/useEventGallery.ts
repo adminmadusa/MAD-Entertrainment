@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 
 import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
 import type { AdminEventGalleryResponse, EventGalleryItem } from '@mad/types';
@@ -130,6 +130,8 @@ export function useEventGallery(eventId: string, canPublish?: boolean) {
 
   return {
     galleryQuery, items, isPublished, errorMessage, setErrorMessage, itemToDelete,
+    isLoadingGallery: galleryQuery.isPending,
+    hasLoadError: !galleryQuery.data && (galleryQuery.isError || galleryQuery.isPaused),
     isUploading: isUploading || isAddingItems,
     isUpdating, isMutating: isDeleting || isSettingCover, isDeleting,
     handleTogglePublish, handleSetCover, handleUpload, handleConfirmDelete,

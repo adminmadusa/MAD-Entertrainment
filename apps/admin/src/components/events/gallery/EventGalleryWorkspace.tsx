@@ -2,10 +2,9 @@
 
 import React from 'react';
 
-import { MAX_EVENT_GALLERY_ITEMS } from '@mad/shared';
+import { MAX_EVENT_GALLERY_ITEMS, type EventCapabilitiesOutput } from '@mad/shared';
 import { Alert, Button, ErrorState, Spinner } from '@mad/ui';
-
-import { extractApiError } from '@/lib/api/client';
+import { extractApiError } from '@mad/utils';
 
 import { EventGalleryDeleteModal } from './EventGalleryDeleteModal';
 import { EventGalleryGrid } from './EventGalleryGrid';
@@ -14,12 +13,7 @@ import { useEventGallery } from './useEventGallery';
 
 export interface EventGalleryWorkspaceProps {
   eventId: string;
-  capabilities?: {
-    canBook: boolean;
-    canViewGallery: boolean;
-    canUploadGallery: boolean;
-    canPublishGallery: boolean;
-  };
+  capabilities?: EventCapabilitiesOutput['capabilities'];
 }
 
 export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
@@ -27,12 +21,12 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
   capabilities,
 }: EventGalleryWorkspaceProps) {
   const {
-    galleryQuery, items, isPublished, errorMessage, setErrorMessage,
+    galleryQuery, isLoadingGallery, hasLoadError, items, isPublished, errorMessage, setErrorMessage,
     itemToDelete, isUploading, isUpdating, isMutating, isDeleting,
     handleTogglePublish, handleSetCover, handleDeleteRequest, handleConfirmDelete, closeDeleteModal, handleUpload,
   } = useEventGallery(eventId, capabilities?.canPublishGallery);
 
-  if (!galleryQuery.data && (galleryQuery.isError || galleryQuery.isPaused)) {
+  if (hasLoadError) {
     return (
       <ErrorState
         title={galleryQuery.isPaused ? 'Gallery is offline' : 'Could not load the gallery'}
@@ -51,7 +45,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
     );
   }
 
-  if (galleryQuery.isPending) {
+  if (isLoadingGallery) {
     return (
       <div className="py-12 flex justify-center items-center">
         <Spinner size="lg" className="text-accent-purple" aria-label="Loading gallery" />
@@ -67,13 +61,14 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
         <Alert variant="danger" className="animate-in fade-in duration-300" role="alert">
           <div className="flex items-center justify-between">
             <span>{errorMessage}</span>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setErrorMessage(null)}
-              className="min-h-11 text-xs font-semibold underline ml-4 hover:opacity-80"
-              type="button"
+              className="ml-4 min-h-11 shrink-0 font-semibold underline"
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         </Alert>
       )}
