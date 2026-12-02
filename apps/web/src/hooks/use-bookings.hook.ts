@@ -3,7 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { apiClient, extractApiError } from '@/lib/api/client';
+import { getBookingDownloadUrl } from '@/lib/api/booking-download.service';
+import { extractApiError } from '@/lib/api/client';
 import { publicGetMyBookings, publicResendTicketEmail } from '@/lib/api/public.service';
 import { useAuth } from '@/providers/AuthProvider';
 import { BookingStatus, QUERY_KEYS, getBookingLifecycle, type BookingForLifecycle } from '@mad/shared';
@@ -79,22 +80,7 @@ export function useBookings() {
       setInfoMsg('');
       setDownloadingId(bookingId);
 
-      const headers: Record<string, string> = {};
-      if (sessionToken) {
-        headers.Authorization = `Bearer ${sessionToken}`;
-      }
-
-      const { data } = await apiClient.post<{ data: { downloadToken: string } }>(
-        `/bookings/${bookingId}/download-token`,
-        {},
-        { headers }
-      );
-      const token = data?.data?.downloadToken;
-      if (!token) {
-        throw new Error('Failed to generate download token');
-      }
-
-      const downloadUrl = `${apiClient.defaults.baseURL || ''}/bookings/${bookingId}/download?token=${token}`;
+      const downloadUrl = await getBookingDownloadUrl(bookingId, sessionToken);
       window.open(downloadUrl, '_blank');
     } catch (err) {
       const apiErr = extractApiError(err);

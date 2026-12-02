@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 import { ImageWrapper } from '@/components/common/ImageWrapper';
-import { apiClient } from '@/lib/api/client';
+import { getBookingDownloadUrl } from '@/lib/api/booking-download.service';
 import { getStoredGuestBookingSession } from '@/lib/api/public.service';
 import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -64,16 +64,12 @@ export function CheckoutConfirmationView({
   const handleDownload = async () => {
     setDownloading(true);
     try {
-      const guestSession = getStoredGuestBookingSession();
-      const headers: Record<string, string> = {};
-      if (guestSession?.token) {
-        headers['x-guest-session'] = guestSession.token;
+      const downloadUrl = await getBookingDownloadUrl(booking.bookingId, getStoredGuestBookingSession()?.token);
+      const response = await fetch(downloadUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to download ticket PDF (${response.status})`);
       }
-      const response = await apiClient.get(`/public/bookings/${booking.bookingId}/download`, {
-        responseType: 'blob',
-        headers,
-      });
-      const blob = new Blob([response.data as BlobPart], { type: 'application/pdf' });
+      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
