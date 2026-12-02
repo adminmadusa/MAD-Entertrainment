@@ -327,6 +327,8 @@ Adding new features, modules, or packages is structured around workspaces:
 
 The [validation middleware](apps/server/src/middleware/validation.middleware.ts) and [route registrations](apps/server/src/routes/) define request validation. Controllers map responses and errors from services. Check middleware and route-specific tests before changing status codes or role requirements. Support active clients through the stated deprecation window in [Governance](GOVERNANCE.md#10-repository-change--deprecation-policy).
 
+The [booking and health OpenAPI registrations](apps/server/src/config/booking-health.openapi.ts) reuse the reserve-tickets and booking-reference validators. Booking creation documents `200` for reuse and `201` for a new booking. Booking lookup accepts the public booking reference and returns the booking, active tickets, and ticket readiness.
+
 ### Health response
 
 [GET /api/health](apps/server/src/routes/health.routes.ts) reports dependency status and a timestamp. HTTP 200 means `healthy` or email-only `degraded`. A database or Redis failure returns HTTP 503 and `unhealthy`.
