@@ -28,6 +28,7 @@ Release procedures are defined in [Governance](GOVERNANCE.md#release-governance)
 *Planned or unreleased changes currently residing in the develop branch.*
 
 #### Fixed
+- OpenAPI now reflects the live booking creation, booking lookup, and health contracts.
 - Checkout confirmation downloads ticket PDFs through the same authorized booking flow as ticket history.
 - Public Event Gallery now returns `404` for soft-deleted or non-public events and checks visibility on fresh requests.
 - Admin Event Gallery shows a retry action when loading fails, has a larger publish target, and refreshes canonical settings after publication changes.

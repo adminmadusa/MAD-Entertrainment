@@ -11,45 +11,20 @@ import {
   updateGallerySettingsSchema,
 } from '@mad/validations';
 
+import { registerBookingHealthOpenApi } from './booking-health.openapi';
 import { registerPaymentVerificationOpenApi } from './payment-verification.openapi';
 
 export const registry = new OpenAPIRegistry();
 
 // ─── Register Shared Schemas ─────────────────────────────────
-const checkoutModel = registry.register('CheckoutInput', checkoutSchema);
+registry.register('CheckoutInput', checkoutSchema);
 registry.register('AdminDlqRetryInput', adminDlqRetrySchema);
 registry.register('AddGalleryItemsInput', addGalleryItemsSchema);
 registry.register('UpdateGallerySettingsInput', updateGallerySettingsSchema);
 
 // ─── Register REST API Routes ────────────────────────────────
 
-// 1. Health Probe
-registry.registerPath({
-  method: 'get',
-  path: '/api/health',
-  summary: 'System health probe',
-  description: 'Kubernetes/Docker liveness probe auditing MongoDB status, Redis latency, and memory utilization.',
-  responses: {
-    200: {
-      description: 'System is fully operational and healthy',
-      content: {
-        'application/json': {
-          schema: z.object({
-            success: z.boolean(),
-            timestamp: z.string(),
-            database: z.string(),
-            redis: z.string(),
-            uptime: z.number(),
-            memory: z.object({
-              heapUsed: z.number(),
-              rss: z.number(),
-            }),
-          }),
-        },
-      },
-    },
-  },
-});
+registerBookingHealthOpenApi(registry);
 
 // 2. Booking Session
 registry.registerPath({
@@ -72,70 +47,6 @@ registry.registerPath({
         },
       },
     },
-  },
-});
-
-// 3. Create Checkout Booking
-registry.registerPath({
-  method: 'post',
-  path: '/api/bookings',
-  summary: 'Initiate a checkout ticket booking',
-  description: 'Checks seat/general capacity, lock ownership constraints, calculates pricing and coupon discounts, and creates a pending transaction.',
-  request: {
-    headers: z.object({
-      'x-session-id': z.string().describe('Cryptographically signed JWT session token'),
-    }),
-    body: {
-      content: {
-        'application/json': {
-          schema: checkoutModel,
-        },
-      },
-    },
-  },
-  responses: {
-    201: {
-      description: 'Pending booking transaction generated successfully',
-      content: {
-        'application/json': {
-          schema: z.object({
-            success: z.boolean(),
-            message: z.string(),
-            data: z.object({
-              _id: z.string(),
-              bookingId: z.string(),
-              totalAmount: z.number(),
-              status: z.string(),
-            }),
-          }),
-        },
-      },
-    },
-    400: { description: 'Invalid event capacity, inactive coupon, or locking constraints violated' },
-    429: { description: 'Abuse protection limit exceeded' },
-  },
-});
-
-// 4. Retrieve Booking Identity
-registry.registerPath({
-  method: 'get',
-  path: '/api/bookings/{bookingId}',
-  summary: 'Retrieve booking and scan-ready tickets details',
-  description: 'Returns the payment details and ticketholder QR codes if confirmed. Access is strictly authorized to the session/user owner.',
-  request: {
-    params: z.object({
-      bookingId: z.string().describe('Mongoose ObjectId or human-readable Booking ID (e.g. MAD-2026-ABCDE)'),
-    }),
-    headers: z.object({
-      'x-session-id': z.string().optional().describe('JWT session token to prove transient ownership'),
-    }),
-  },
-  responses: {
-    200: {
-      description: 'Booking details fetched successfully',
-    },
-    403: { description: 'Forbidden — Client is not the owner of this booking session' },
-    404: { description: 'Booking reference not found' },
   },
 });
 
