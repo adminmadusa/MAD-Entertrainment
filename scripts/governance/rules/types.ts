@@ -62,8 +62,7 @@ export interface RuleDefinition {
    * Enables the chain: CI result → VAL-ID → governanceSource → standard → policy.
    * Required for all UI-001 rules. Optional for legacy rules.
    *
-   * Rich content (examples, references, rationale) lives exclusively in the
-   * per-rule markdown file at the `documentation` path above.
+   * The documentation path points to the rule guide or owning policy.
    */
   governanceSource?: GovernanceSource;
 
@@ -71,4 +70,3 @@ export interface RuleDefinition {
   defaultLifecycle?: string;
   documentationLink?: string;
 }
-

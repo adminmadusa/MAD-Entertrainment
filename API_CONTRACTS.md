@@ -21,23 +21,6 @@ Related Documents:
 
 ---
 
-## Repository Documentation Hierarchy
-
-Below is the core documentation structure and relationships for MAD Entertrainment:
-
-```text
-README.md
-│
-├── REPOSITORY_GOVERNANCE.md     ← Governance SSOT
-├── ARCHITECTURE.md              ← System architecture SSOT
-├── DEPLOYMENT_MAP.md            ← Infrastructure & deployment SSOT
-├── API_CONTRACTS.md             ← API contract SSOT
-├── docs/decisions/README.md     ← Architecture Decision Records (ADRs)
-└── RUNBOOK.md                   ← Operational procedures
-```
-
----
-
 ## Document Governance
 
 ### API Change Policy
@@ -135,7 +118,7 @@ Each active route namespace is classified according to its operational state:
 ## 2. API Inventory & Routes
 
 ### Current Implementation
-The table below logs all active endpoints compiled from Express router maps and verified against `audit_data.json` and server source code:
+The [Express route registrations](apps/server/src/routes/index.ts) and their child routers define the live methods, paths, middleware, and access rules. The table summarizes commonly used endpoints. The [OpenAPI registrations](apps/server/src/config/openapi.ts) document the endpoints available through Swagger at `/api/docs`.
 
 | Method | Path | Visibility | Lifecycle | Auth Required | Role Constraint | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -258,7 +241,6 @@ The table below logs all active endpoints compiled from Express router maps and 
 | **PATCH** | `/api/admin/team/:id` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` | Edit admin name or email address. |
 | **PATCH** | `/api/admin/team/:id/role` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` | Update role permissions of administrative staff account. |
 | **POST** | `/api/admin/team/:id/reset-password` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` | Force override of admin account password credentials. |
-| **GET** | `/api/admin/scanner/lookup/:reference` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` up to `scanner` | Lookup ticket by scanner QR reference. |
 | **POST** | `/api/admin/scanner/scan` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` up to `scanner` | Verify scanner reference and mark ticket as checked in. |
 | **GET** | `/api/admin/users` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` up to `scanner` | Search registered customers and guest checkout records. |
 | **GET** | `/api/admin/users/guest/:email` | Internal (Admin) | Stable | Yes (Admin) | `super_admin` up to `scanner` | Retrieve guest booking history details by email. |
@@ -271,11 +253,11 @@ The table below logs all active endpoints compiled from Express router maps and 
 - Endpoint mappings must strictly respect domain boundaries matching their underlying service schema.
 - Custom parameter routes (e.g. `:id`) must validate parameter structures (Zod `objectIdSchema`) immediately.
 
-### Future Recommendations
-- See *Appendix — Future API Considerations* — Proposal 3: "JSON API Standardized Pagination & Query Envelopes" for proposals on structuring standard response formats.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
+
+### Health response
+
+[`GET /api/health`](apps/server/src/routes/health.routes.ts) returns `status`, `database`, `redis`, `email`, and an ISO `timestamp`. Each dependency reports `up` or `down`. The API returns HTTP 200 with `healthy` when all are up, HTTP 200 with `degraded` when only email is down, and HTTP 503 with `unhealthy` when MongoDB or Redis is down.
 
 ## 3. Authentication & Authorization
 
@@ -304,10 +286,6 @@ Access is authorized via the `requireAdmin` middleware and role checks:
 ### Repository Standard
 - Secret scopes must remain strictly isolated: `JWT_SECRET` (customers), `JWT_ADMIN_SECRET` (admin staff), and `JWT_SESSION_SECRET` (guest checkouts) must utilize different cryptographic keys.
 - Deactivated admin accounts (`isActive: false`) must have their tokens rejected on the next incoming request by loading the model in auth middleware.
-
-### Future Recommendations
-- See *Appendix — Future API Considerations* — Proposal 2: "Centralized JWT Blacklist & Token Revocation Store" for blacklisting strategies.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -393,10 +371,6 @@ Enforces audit safety rules. When `manualOverride` is `true`, `overrideReason` m
 - All payload Zod schemas must enforce strict validation properties via `.strict()` to reject undeclared JSON parameters.
 - Phone numbers must be verified against E.164 formats (`/^\+[1-9]\d{1,14}$/`) to guarantee SMS gateway compliance.
 
-### Future Recommendations
-- See *Appendix — Future API Considerations* — Proposal 1: "Centralized Service Contracts (`@mad/contracts`)" for sharing validation logic.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 5. Response Contracts
@@ -427,7 +401,11 @@ Returned when Zod validations fail under `validateBody`, `validateQuery`, or `va
 }
 ```
 
-#### 3. Authentication & Authorization Failure (HTTP 401/403)
+##### Health response
+
+[`GET /api/health`](apps/server/src/routes/health.routes.ts) returns `status`, `database`, `redis`, `email`, and an ISO `timestamp`. Each dependency reports `up` or `down`. The API returns HTTP 200 with `healthy` when all are up, HTTP 200 with `degraded` when only email is down, and HTTP 503 with `unhealthy` when MongoDB or Redis is down.
+
+## 3. Authentication & Authorization Failure (HTTP 401/403)
 Returned when authorization is missing or insufficient:
 ```json
 {
@@ -452,10 +430,6 @@ Used when database constraints or processing rules fail (e.g. duplicate key, mon
 - Success messages must be clear and descriptive.
 - All non-production environments may attach stack trace strings under the `stack` parameter, but this must be explicitly omitted in production builds.
 
-### Future Recommendations
-- Standardize all REST payload responses to conform to the JSON:API specifications.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 6. Validation Standards
@@ -476,10 +450,6 @@ Validations use Zod schemas and normalizers to sanitize and format input data:
 ### Repository Standard
 - Normalizer operations must run prior to Zod schema parsing.
 - Model-level validations (Mongoose hooks) must act as a secondary fallback, not the primary validation layer.
-
-### Future Recommendations
-- Implement schema validation checks on API response payloads to prevent data leakage.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -503,10 +473,6 @@ Exceptions are caught by global Express middlewares (`notFoundHandler`, `errorHa
 - Database errors (e.g. duplicate key errors, Mongoose validations) must be intercepted by the error handling middleware and mapped to appropriate HTTP status codes (e.g., 409 Conflict, 422 Unprocessable Entity) instead of returning a 500 error.
 - Standard 500 errors must hide system details from the client in production.
 
-### Future Recommendations
-- Implement a structured error classification schema mapping errors to centralized error codes.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 8. API Security
@@ -521,10 +487,6 @@ The API secures endpoints using several security controls:
 ### Repository Standard
 - Rate limiters must fail-open to memory stores if Redis experiences connection drops to maintain availability.
 - All Webhook endpoints must consume raw bodies for HMAC validations instead of parsed JSON strings.
-
-### Future Recommendations
-- See *Appendix — Future API Considerations* — Proposal 4: "OpenID Connect & OAuth2 Integration" for delegated authentication.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -566,10 +528,6 @@ sequenceDiagram
 - Payments must never rely on frontend success callbacks to update database records. The webhook is the Single Source of Truth for transaction status.
 - Seat release logic must run inside a database transaction to prevent double bookings.
 
-### Future Recommendations
-- Implement automatic webhook reconcilers to sync missing payment states after prolonged outages.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 10. Webhook Contracts
@@ -593,10 +551,6 @@ The server exposes two webhook endpoints to handle async payment notifications:
 ### Repository Standard
 - Webhook routes must bypass body-parser middleware to expose the raw request body buffer on `req.rawBody` for signature validation.
 - All webhook handlers must return an HTTP 200 OK immediately if a duplicate webhook event ID is detected.
-
-### Future Recommendations
-- Implement a dead letter queue (DLQ) retry mechanic for failed webhook processing.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -623,10 +577,6 @@ Rate limit windows and thresholds are configured by the `initRateLimiters` boots
 - Rate limit keys must be generated using the client IP, booking reference, or authenticated user ID depending on context.
 - Limiters must log warnings if Redis connections drop.
 
-### Future Recommendations
-- Configure dynamic rate limits based on client API keys or IP reputations.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 12. Versioning & Lifecycle
@@ -639,10 +589,6 @@ Rate limit windows and thresholds are configured by the `initRateLimiters` boots
 ### Repository Standard
 - API modifications must maintain backward compatibility for active clients for at least one release cycle.
 - Deprecation schedules must be documented in release notes.
-
-### Future Recommendations
-- See *Appendix — Future API Considerations* — Proposal 3: "JSON API Standardized Pagination & Query Envelopes" for response design updates.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -685,57 +631,3 @@ The table below logs the security risk classifications and controls across the p
 | **Bookings** | High | Seating race conditions, double reservations | Mongoose sessions, seat locks with TTL |
 | **Admin Panel** | High | Privilege escalation, account takeover | RBAC checks, active account checks in database |
 | **Public APIs** | Medium | Request flooding, data scraping | `generalLimiter`, CDN Caching, validation constraints |
-
----
-
-## Appendix — Future API Considerations
-
-The following speculative enhancements are tracked for potential future development:
-
-> Possible Future Enhancement (Not Approved)
->
-> ### Proposal 1: Centralized Service Contracts (`@mad/contracts`)
-> - **Business Motivation**: Share validation schemas and typescript routes across the client and server projects to ensure compile-time API safety.
-> - **Technical Benefit**: Replaces manually duplicated types and Zod schemas with a single contract boundary package, enabling automatic client generation.
-> - **Dependencies**: Requires moving Zod validations into a centralized workspace package.
-> - **Risks**: Increases monorepo build coordination complexity.
-> - **Status**: Possible Future Enhancement (Not Approved)
-> - **Related ADR**: None
-> - **Related GitHub Issue**: None
-> - **Tracking Status**: Untracked
-
-> Possible Future Enhancement (Not Approved)
->
-> ### Proposal 2: Centralized JWT Blacklist & Token Revocation Store
-> - **Business Motivation**: Enable immediate logout and account suspension across all API instances.
-> - **Technical Benefit**: Replaces the stateless access token validation with a fast Redis-backed token blacklist check.
-> - **Dependencies**: Redis cluster connectivity.
-> - **Risks**: Introduce dependency on Redis for every API request, causing latencies if Redis is degraded.
-> - **Status**: Possible Future Enhancement (Not Approved)
-> - **Related ADR**: None
-> - **Related GitHub Issue**: None
-> - **Tracking Status**: Untracked
-
-> Possible Future Enhancement (Not Approved)
->
-> ### Proposal 3: JSON API Standardized Pagination & Query Envelopes
-> - **Business Motivation**: Align and standardize frontend queries, sorting, and pagination responses.
-> - **Technical Benefit**: Standardizes list response shapes to return `{ data, meta: { page, limit, total } }` formats across all domains.
-> - **Dependencies**: Refactoring pagination controllers.
-> - **Risks**: Minor breaking changes to the frontend state-mapping.
-> - **Status**: Possible Future Enhancement (Not Approved)
-> - **Related ADR**: None
-> - **Related GitHub Issue**: None
-> - **Tracking Status**: Untracked
-
-> Possible Future Enhancement (Not Approved)
->
-> ### Proposal 4: OpenID Connect & OAuth2 Integration
-> - **Business Motivation**: Support alternative sign-in options (Apple, Facebook) and SSO.
-> - **Technical Benefit**: Decouples the proprietary Google Auth routing to a standardized federated OAuth2 token validation.
-> - **Dependencies**: Shared user identity migration.
-> - **Risks**: High integration complexity and external identity sync failure risks.
-> - **Status**: Possible Future Enhancement (Not Approved)
-> - **Related ADR**: None
-> - **Related GitHub Issue**: None
-> - **Tracking Status**: Untracked

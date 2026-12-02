@@ -21,23 +21,6 @@ Related Documents:
 
 ---
 
-## Repository Documentation Hierarchy
-
-Below is the core documentation structure and relationships for MAD Entertrainment:
-
-```text
-README.md
-│
-├── REPOSITORY_GOVERNANCE.md     ← Governance SSOT
-├── ARCHITECTURE.md              ← System architecture SSOT
-├── DEPLOYMENT_MAP.md            ← Infrastructure & deployment SSOT
-├── API_CONTRACTS.md             ← API contract SSOT
-├── docs/decisions/README.md     ← Architecture Decision Records (ADRs)
-└── RUNBOOK.md                   ← Operational procedures
-```
-
----
-
 ## Document Governance
 
 ### Deployment Change Policy
@@ -134,10 +117,6 @@ The table below assesses the operational risk level based on the configuration o
 - Database auto-indexing must be disabled in production (`autoIndex: false` Mongoose settings) to prevent locks during releases.
 - Deployment configurations must accurately document shared or isolated database cluster boundaries.
 
-### Future Recommendations
-- See *Appendix: Future Deployment Considerations* — Proposal 1: "Dedicated Staging Backend API" for proposals to isolate staging backends on Render.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 3. Infrastructure Topology
@@ -176,10 +155,6 @@ graph TD
 - Live connections to databases, Redis, and payment clients must be established in `server.ts` after env validation.
 - All HTTP calls from Vercel frontends must route through the `/api/*` proxy rewrite to avoid CORS preflight latency.
 
-### Future Recommendations
-- See *Appendix: Future Deployment Considerations* — Proposal 2: "Microservice Decoupling of BullMQ Workers" for worker isolation.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 4. Git Branch Strategy & Promotion
@@ -208,9 +183,6 @@ Live Branch (live)        ──► Auto-deploys Vercel Production & Render API 
 - **Direct Commit Prohibition**: Committing directly to `develop` or `live` is blocked. All changes must be promoted via pull requests.
 - **Branch Lifecycle Rules**: Task branches must be deleted locally and remotely immediately after merging. Stale branches (> 30 commits behind `develop`) must be rebased or closed.
 - **Parity Checking**: Deployment parity checks must verify branches, environment setups, and compilation logs before audit checks or merges are executed.
-
-### Future Recommendations
-- Omitted (No active branch promotion proposals exist).
 
 ---
 
@@ -253,10 +225,6 @@ sequenceDiagram
 - **Zero Failures**: CI checks must pass completely before merging code. Ignored test failures or lint overrides are forbidden.
 - **Build Isolation**: Build commands in backend environments must use target filters (`pnpm --filter @mad/server... build`) to prevent compiling Next.js frontends on stateful Render API nodes.
 
-### Future Recommendations
-- See *Appendix: Future Deployment Considerations* — Proposal 3: "Automated Client API Code Generation" for build integrations.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 6. Environment Variables
@@ -279,9 +247,6 @@ Environment configurations are loaded strictly at runtime. Credentials are set v
 - **Key Hardening**: All cryptographic keys and JWT secret values must require a minimum length of 32 characters (`z.string().min(32)`).
 - **Log Masking**: Server logs and audit files must mask variables containing keywords like `SECRET`, `KEY`, `PASSWORD`, or `TOKEN`.
 - **Payment Sandbox Safeguard**: `MOCK_PAYMENTS` must be set to `false` in staging/testing and production environments to prevent payment bypass vulnerabilities.
-
-### Future Recommendations
-- Omitted (No active variables proposals exist).
 
 ---
 
@@ -308,10 +273,6 @@ The platform integrates with several third-party software and cloud service prov
 ### Repository Standard
 - Safe fallback paths and user-friendly error handlers must be implemented for all external service interfaces. Uptime checkers must alert operations when service endpoints fail.
 
-### Future Recommendations
-- See *Appendix: Future Deployment Considerations* — Proposal 4: "Message Broker Architecture" for queue brokers.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
-
 ---
 
 ## 8. Operational Responsibilities
@@ -334,9 +295,6 @@ Operational controls are mapped to functional engineering teams:
 ### Repository Standard
 - Any modifications to environment parameters or external service connections require joint approvals from Security, DevOps, and Backend leads.
 
-### Future Recommendations
-- Omitted.
-
 ---
 
 ## 9. Security Policies
@@ -354,10 +312,6 @@ The repository enforces security policies at compile, code, and hosting levels:
 ### Repository Standard
 - **Environment Isolation**: BullMQ queue names must be prefixed with their environment namespace (`production_`, `staging_`, `local_`) to prevent staging code from pulling production messages.
 - **Continuous Audits**: Pushes and PRs must run TruffleHog secrets scanning. Dependency audits must block critical/high vulnerabilities unless excepted.
-
-### Future Recommendations
-- See *Appendix: Future Deployment Considerations* — Proposal 5: "Multi-Factor Authentication (MFA)" for administrative security.
-  *Status*: Possible Future Enhancement (Not Approved) · Untracked
 
 ---
 
@@ -380,15 +334,13 @@ Rollback steps are executed manually from provider consoles:
 - Rollback validation must verify health checks immediately after deployment:
   ```bash
   curl https://api.madentertainments.net/api/health
-  # Expected response: {"status":"ok","services":{"mongo":"ok","redis":"ok"}}
   ```
-
-### Future Recommendations
-- Omitted (No active rollback automation proposals exist).
 
 ---
 
 ## 11. Monitoring & Health Checks
+
+See the [health response contract](API_CONTRACTS.md#health-response) for status codes and dependency fields.
 
 ### Current Implementation
 Observability is mapped to three targets:
@@ -403,67 +355,3 @@ Observability is mapped to three targets:
 ### Repository Standard
 - Silent failures are prohibited. Background workers must report delivery failures to Sentry.
 - Uptime checkers must poll endpoints at least once every 60 seconds.
-
-### Future Recommendations
-- Omitted.
-
----
-
-## 12. Appendix: Future Deployment Considerations
-
-The proposals listed below outline potential future deployment enhancements. They are not approved for active work and are included strictly for informational context to keep future roadmap paths documented.
-
-### Proposal 1: Dedicated Staging Backend API
-- **Description**: Spin up a staging Render Node API instance connecting to a dedicated staging MongoDB cluster.
-- **Business Motivation**: Prevent staging/testing frontends (on Vercel Test) from sharing the production Render API backend.
-- **Technical Benefit**: Complete environment and data isolation.
-- **Dependencies**: Extra Render service provisioning.
-- **Risks**: Monthly hosting overhead increases.
-- **Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related GitHub Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 2: Microservice Decoupling of BullMQ Workers
-- **Description**: Decouple BullMQ queue processors from the primary Express API node and run them as independent container services.
-- **Business Motivation**: Isolate CPU-heavy operations (PDF generation, bulk mail runs) from HTTP api threads to maintain API performance.
-- **Technical Benefit**: Independent scalability of APIs and background workers.
-- **Dependencies**: Setup of a shared build target and separate Render Docker services.
-- **Risks**: Deployment orchestration and monitoring complexity.
-- **Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related GitHub Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 3: Automated Client API Code Generation
-- **Description**: Configure `@mad/validations` or `@mad/server` to output Swagger/OpenAPI specifications, and compile client-side fetchers automatically.
-- **Business Motivation**: Eliminate manual service layer creation in frontends.
-- **Technical Benefit**: Compile-time safety for API endpoints across the monorepo.
-- **Dependencies**: Integration of Swagger annotations and code-generation tooling in CI.
-- **Risks**: Tooling bloat and build time overhead.
-- **Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related GitHub Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 4: Message Broker Architecture
-- **Description**: Replace Redis-backed BullMQ with a dedicated message broker such as RabbitMQ or Apache Kafka.
-- **Business Motivation**: Support persistent, durable event streaming and high-volume message partitioning across decoupled services.
-- **Technical Benefit**: Partitioned message delivery, historical event replay, and stronger delivery guarantees.
-- **Dependencies**: Provisioning messaging cluster, rewriting QueueService and worker bootstrap logic.
-- **Risks**: Operational overhead of managing a Kafka cluster or messaging infrastructure.
-- **Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related GitHub Issue**: None
-- **Tracking Status**: Untracked
-
-### Proposal 5: Multi-Factor Authentication (MFA)
-- **Description**: Add Time-based One-time Password (TOTP) or hardware key verification for administrative accounts.
-- **Business Motivation**: Protect high-risk systems and customer data from credential compromise.
-- **Technical Benefit**: Multi-layered authentication security.
-- **Dependencies**: Integration with authenticator app API, UI development for registration and challenge verification flow.
-- **Risks**: Increased friction for administrator workflows, recovery flow management overhead.
-- **Status**: Proposed (Possible Future Enhancement - Not Approved)
-- **Related ADR**: None
-- **Related GitHub Issue**: None
-- **Tracking Status**: Untracked

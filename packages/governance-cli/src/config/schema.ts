@@ -70,7 +70,7 @@ export const getDefaults = (): GovernanceConfig => ({
     plans: process.env.GOVERNANCE_PLANS_PATH ?? 'implementation_plan.md',
   },
   pullRequests: {
-    template: process.env.GOVERNANCE_PR_TEMPLATE ?? '.github/pull_request_template.md',
+    template: process.env.GOVERNANCE_PR_TEMPLATE ?? '.github/PULL_REQUEST_TEMPLATE.md',
     targetPath: process.env.GOVERNANCE_PR_TARGET_PATH ?? 'docs/pull-requests/',
   },
   branches: {

@@ -204,32 +204,6 @@ describe('RuleRegistry (Governance Rules Central Registry)', () => {
     }).toThrow('Invalid Confidence');
   });
 
-  it('should validate documentation path format', () => {
-    const mockRule: RuleDefinition = {
-      id: 'VAL-TEST-001',
-      name: 'Test Name',
-      description: 'Test',
-      category: 'UI',
-      severity: 'WARNING',
-      confidence: 1.0,
-      owner: 'UI UX Guild',
-      defaultStatus: 'NEW',
-      ciPolicy: 'WARN',
-      documentation: 'invalid/path/file.md', // invalid
-      remediation: 'Test',
-      supportsAutofix: false,
-      version: '1.0.0',
-      introducedVersion: '1.0.0',
-      status: 'ACTIVE',
-      tags: [],
-    };
-
-    expect(() => {
-      if (!mockRule.documentation.startsWith('docs/governance/rules/')) {
-        throw new Error('Invalid Documentation Path');
-      }
-    }).toThrow('Invalid Documentation Path');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -381,4 +355,3 @@ describe('UI-001 Governance Rules — documentation file existence', () => {
     }
   });
 });
-

@@ -10,12 +10,6 @@ Detects hardcoded hex, rgb(), or hsl() color values in JSX style props that bypa
 
 ---
 
-## Description
-
-This rule enforces repository consistency and compliance in the UI domain. It performs static validation checks to maintain quality standards across all modules.
-
----
-
 ## Why This Rule Exists
 
 Hardcoded colors create visual inconsistency, break dark mode and theming support, and make design-wide color changes require searching every file instead of updating one token.
@@ -25,34 +19,6 @@ Hardcoded colors create visual inconsistency, break dark mode and theming suppor
 ## Detection Logic
 
 Scans TSX/JSX files for style={{ ... }} props containing hex (#rrggbb), rgb(), rgba(), or hsl() color values.
-
----
-
-## Severity
-
-**MEDIUM**
-
-Moderate — must be resolved before release. Design consistency is a core quality requirement.
-
----
-
-## CI Policy
-
-**WARN**
-
-Violations are logged as warnings and must be reviewed before final merge.
-
----
-
-## Owner
-
-UI UX Guild
-
----
-
-## Category
-
-UI
 
 ---
 
@@ -105,12 +71,4 @@ Replace hardcoded color values with Tailwind token classes (e.g., text-feedback-
 
 ## Related Rules
 
-Refer to the main [REGISTRY.md](../REGISTRY.md) for related rules in the UI category.
-
----
-
-## Version History
-
-| Version | Date | Summary of changes |
-| :--- | :--- | :--- |
-| 1.0.0 | 2026-07-07 | Rule registered — UI-001 governance alignment |
+Refer to the main [rule catalog](../RULES.md) for related rules in the UI category.

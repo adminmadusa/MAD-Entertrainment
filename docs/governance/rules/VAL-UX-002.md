@@ -10,12 +10,6 @@ Detects list and table components that render an empty container instead of a pr
 
 ---
 
-## Description
-
-This rule enforces repository consistency and compliance in the UX domain. It performs static validation checks to maintain quality standards across all modules.
-
----
-
 ## Why This Rule Exists
 
 A blank container when data is empty provides no context, explanation, or path forward. Users cannot tell whether the page failed, the data is genuinely empty, or an action is required.
@@ -25,34 +19,6 @@ A blank container when data is empty provides no context, explanation, or path f
 ## Detection Logic
 
 Scans list and table render paths for a length === 0 or items.length === 0 conditional that does not render a named EmptyState component or return an element with aria-label indicating empty.
-
----
-
-## Severity
-
-**HIGH**
-
-This severity was assigned to ensure appropriate action based on the risk level. Higher severity rules indicate potential blocker risks to build or deployment stability.
-
----
-
-## CI Policy
-
-**WARN**
-
-Violations are logged as warnings and must be reviewed before final merge.
-
----
-
-## Owner
-
-UI UX Guild
-
----
-
-## Category
-
-UX
 
 ---
 
@@ -107,12 +73,4 @@ Implement an EmptyState component with a contextual icon, explanatory heading, s
 
 ## Related Rules
 
-Refer to the main [REGISTRY.md](../REGISTRY.md) for related rules in the UX category.
-
----
-
-## Version History
-
-| Version | Date | Summary of changes |
-| :--- | :--- | :--- |
-| 1.0.0 | 2026-07-07 | Rule registered — UI-001 governance alignment |
+Refer to the main [rule catalog](../RULES.md) for related rules in the UX category.

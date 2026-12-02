@@ -114,11 +114,9 @@ export const governanceConfig = {
     exemptEntrypoints: [
       "README.md",
       "REPOSITORY_GOVERNANCE.md",
-      ".agents/AGENTS.md",
       "docs/decisions/README.md",
       "docs/decisions/ADR_INDEX.md",
       "docs/decisions/ADR_TEMPLATE.md",
-      "docs/governance/REGISTRY.md",
     ],
     duplicateThreshold: {
       error: 95,

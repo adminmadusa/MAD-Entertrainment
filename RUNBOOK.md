@@ -37,35 +37,7 @@
 
 ## 1. Architecture Overview
 
-> [!NOTE]
-> For detailed monorepo package boundaries and code patterns, see the canonical [ARCHITECTURE.md](ARCHITECTURE.md). For infrastructure topology, environments, and CI/CD pipelines, see the canonical [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md). For public and administrative Express route definitions, Zod schemas, validation specifications, and HTTP error codes, see the canonical [API_CONTRACTS.md](API_CONTRACTS.md). For historical architectural decisions and their technical rationale, see the canonical [Architecture Decision Records (ADRs)](docs/decisions/README.md). For repository branching, PR review, and verification policies, see the canonical [REPOSITORY_GOVERNANCE.md](REPOSITORY_GOVERNANCE.md). For chronological release history and version-specific operational changes, see the [CHANGELOG.md](CHANGELOG.md).
-
-```
-Customer Browser
-  └─▶ Vercel  (web:   https://mad.esparex.in)
-        └─▶ Next.js rewrites /api/* ─▶ Render API
-
-Admin Browser
-  └─▶ Vercel  (admin: https://madmin.esparex.in)
-        └─▶ Next.js rewrites /api/* ─▶ Render API
-
-Render API    (server: https://api.madentertainments.net)
-  ├─▶ MongoDB Atlas   (primary datastore)
-  ├─▶ Redis           (rate-limiting, session, pub/sub)
-  ├─▶ Cloudinary      (image storage)
-  ├─▶ Razorpay        (payment gateway)
-  └─▶ SMTP            (transactional email)
-```
-
-**Key URLs:**
-
-| Service            | URL                                           |
-| ------------------ | --------------------------------------------- |
-| Web (public)       | https://www.madentertainments.net             |
-| Admin              | https://www.admin.madentertainments.net       |
-| API                | https://api.madentertainments.net/api        |
-| Health Check       | https://api.madentertainments.net/api/health |
-| API Docs (Swagger) | https://api.madentertainments.net/api/docs   |
+Use the [deployment environment matrix](DEPLOYMENT_MAP.md#2-environment-matrix) for current service URLs and the [architecture guide](ARCHITECTURE.md#6-system-data-flows) to trace request and worker flows. Use the [API guide](API_CONTRACTS.md) for endpoint behavior.
 
 ---
 
@@ -129,7 +101,6 @@ Complete this checklist before deploying to staging or production.
 3. Confirm the health check passes:
    ```bash
    curl https://api.madentertainments.net/api/health
-   # Expected: {"status":"ok","services":{"mongo":"ok","redis":"ok"},...}
    ```
 4. If `status` is `degraded`, check which service is `down` in the response.
 
@@ -247,32 +218,7 @@ If `scripts/ensure-indexes.ts` doesn't exist yet, create it to call
 
 ### Health endpoint
 
-```bash
-GET https://api.madentertainments.net/api/health
-```
-
-**Healthy response (HTTP 200):**
-
-```json
-{
-  "status": "ok",
-  "services": { "mongo": "ok", "redis": "ok" },
-  "uptime": 3842,
-  "version": "1.0.0",
-  "environment": "production",
-  "timestamp": "2026-05-28T10:00:00.000Z"
-}
-```
-
-**Degraded response (HTTP 503):**
-
-```json
-{
-  "status": "degraded",
-  "services": { "mongo": "down", "redis": "ok" },
-  ...
-}
-```
+Run `curl -fsS https://api.madentertainments.net/api/health` and compare the status and dependency fields with the [health response contract](API_CONTRACTS.md#health-response).
 
 ### Render health check
 
@@ -301,7 +247,7 @@ or Render's built-in monitoring to ping `/api/health` every 60 seconds.
 1. Go to **Render Dashboard → mad-server → Deploys**.
 2. Find the last known-good deploy.
 3. Click **Redeploy** on that version.
-4. Monitor `/api/health` until it returns `"status": "ok"`.
+4. Monitor `/api/health` until it reports `healthy`.
 
 ### Web/Admin rollback (Vercel)
 
@@ -311,15 +257,7 @@ or Render's built-in monitoring to ping `/api/health` every 60 seconds.
 
 ### Git rollback (emergency)
 
-```bash
-# Revert the last commit and push
-git revert HEAD --no-edit
-git push origin main
-
-# Or reset to a specific commit (use with caution — rewrites history)
-git reset --hard <commit-sha>
-git push --force-with-lease origin main
-```
+Use the platform rollback above to restore service first. Prepare a revert commit on a task branch and follow the [release and branch policy](REPOSITORY_GOVERNANCE.md#8-branch--pr-governance) to publish the source fix.
 
 ---
 

@@ -10,7 +10,7 @@ dotenv.config({ path: path.join(__dirname, '../../../.env') });
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/mad-entertrainment';
 
 async function runMigration() {
-  console.log('Connecting to database:', MONGODB_URI);
+  console.log('Connecting to MongoDB');
   await mongoose.connect(MONGODB_URI);
   console.log('Connected to MongoDB');
 

@@ -10,12 +10,6 @@ Detects async components that do not handle the error case.
 
 ---
 
-## Description
-
-This rule enforces repository consistency and compliance in the UX domain. It performs static validation checks to maintain quality standards across all modules.
-
----
-
 ## Why This Rule Exists
 
 When errors are silently ignored, users see a blank or stale UI with no indication of what went wrong and no way to recover. Unhandled errors are invisible bugs from the user's perspective.
@@ -25,34 +19,6 @@ When errors are silently ignored, users see a blank or stale UI with no indicati
 ## Detection Logic
 
 Scans TSX components using useQuery, useSWR, or useEffect+fetch patterns for the absence of an isError conditional rendering branch.
-
----
-
-## Severity
-
-**HIGH**
-
-This severity was assigned to ensure appropriate action based on the risk level. Higher severity rules indicate potential blocker risks to build or deployment stability.
-
----
-
-## CI Policy
-
-**WARN**
-
-Violations are logged as warnings and must be reviewed before final merge.
-
----
-
-## Owner
-
-UI UX Guild
-
----
-
-## Category
-
-UX
 
 ---
 
@@ -106,12 +72,4 @@ Add an error state branch that renders a user-friendly error message and a Retry
 
 ## Related Rules
 
-Refer to the main [REGISTRY.md](../REGISTRY.md) for related rules in the UX category.
-
----
-
-## Version History
-
-| Version | Date | Summary of changes |
-| :--- | :--- | :--- |
-| 1.0.0 | 2026-07-07 | Rule registered — UI-001 governance alignment |
+Refer to the main [rule catalog](../RULES.md) for related rules in the UX category.
