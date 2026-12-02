@@ -220,6 +220,11 @@ export interface AdminEventGalleryResponse {
   settings: EventGallerySettings | Pick<EventGallerySettings, 'eventId' | 'published'>;
 }
 
+export type AdminEventGallerySettingsPatchResponse = Omit<EventGallerySettings, 'id'> & {
+  _id: string;
+  __v?: number;
+};
+
 export type PublicEventGalleryItem = Pick<EventGalleryItem,
   'id' | 'mediaType' | 'url' | 'thumbnail' | 'caption' | 'sortOrder' | 'isCover'
 >;

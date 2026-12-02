@@ -6,13 +6,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
 import type { EventGalleryItem } from '@mad/types';
 import { Alert, Spinner } from '@mad/ui';
+import type { AddGalleryItemsRequest } from '@mad/validations';
 
 import {
   adminAddGalleryItems,
   adminDeleteGalleryItem,
   adminGetGallery,
   adminSetCoverGalleryItem,
-  adminUpdateGallerySettings, type GalleryItemPayload,
+  adminUpdateGallerySettings,
 } from '@/lib/api/admin/event-gallery.service';
 import { adminApiClient } from '@/lib/api/client';
 
@@ -50,7 +51,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
   // Mutation to add items to gallery
   const addItemsMutation = useMutation({
-    mutationFn: (newItems: GalleryItemPayload[]) => adminAddGalleryItems(eventId, newItems),
+    mutationFn: (newItems: AddGalleryItemsRequest['items']) => adminAddGalleryItems(eventId, newItems),
     onSuccess: () => {
       setErrorMessage(null);
       queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
@@ -107,11 +108,8 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
   const updateSettingsMutation = useMutation({
     mutationFn: (payload: { published: boolean }) =>
       adminUpdateGallerySettings(eventId, payload),
-    onSuccess: (updatedSettings) => {
-      queryClient.setQueryData(['admin-gallery', eventId], (old: any) => ({
-        ...old,
-        settings: updatedSettings,
-      }));
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-gallery', eventId] });
       queryClient.invalidateQueries({ queryKey: ['admin-event', eventId] });
     },
     onError: (err: any) => {
@@ -175,7 +173,7 @@ export const EventGalleryWorkspace = React.memo(function EventGalleryWorkspace({
 
       setIsUploading(true);
 
-      const uploadedAssets: GalleryItemPayload[] = [];
+      const uploadedAssets: AddGalleryItemsRequest['items'] = [];
 
       for (const file of filesToUpload) {
         try {

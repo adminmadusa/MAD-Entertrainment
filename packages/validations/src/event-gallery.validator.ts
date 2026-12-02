@@ -27,6 +27,7 @@ export const reorderGalleryItemsSchema = z.object({
   itemIds: z.array(z.string().min(1)).min(1, 'At least one item ID is required'),
 });
 
+export type AddGalleryItemsRequest = z.input<typeof addGalleryItemsSchema>;
 export type AddGalleryItemsInput = z.infer<typeof addGalleryItemsSchema>;
 export type UpdateGallerySettingsInput = z.infer<typeof updateGallerySettingsSchema>;
 export type UpdateGalleryItemInput = z.infer<typeof updateGalleryItemSchema>;

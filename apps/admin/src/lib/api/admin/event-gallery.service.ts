@@ -1,14 +1,7 @@
-import type { AdminEventGalleryResponse, EventGalleryItem, EventGallerySettings, MediaType } from '@mad/types';
+import type { AdminEventGalleryResponse, AdminEventGallerySettingsPatchResponse, EventGalleryItem } from '@mad/types';
+import type { AddGalleryItemsRequest, UpdateGallerySettingsInput } from '@mad/validations';
 
 import { adminApiClient } from '../client';
-
-export interface GalleryItemPayload {
-  mediaType?: MediaType;
-  url: string;
-  publicId: string;
-  assetProvider?: string;
-  thumbnail?: string;
-}
 
 export const adminGetGallery = async (
   eventId: string
@@ -21,7 +14,7 @@ export const adminGetGallery = async (
 
 export const adminAddGalleryItems = async (
   eventId: string,
-  items: GalleryItemPayload[]
+  items: AddGalleryItemsRequest['items']
 ): Promise<EventGalleryItem[]> => {
   const { data } = await adminApiClient.post<{ data: EventGalleryItem[] }>(
     `/admin/events/${eventId}/gallery/items`,
@@ -32,9 +25,9 @@ export const adminAddGalleryItems = async (
 
 export const adminUpdateGallerySettings = async (
   eventId: string,
-  payload: { published?: boolean }
-): Promise<EventGallerySettings> => {
-  const { data } = await adminApiClient.patch<{ data: EventGallerySettings }>(
+  payload: UpdateGallerySettingsInput
+): Promise<AdminEventGallerySettingsPatchResponse> => {
+  const { data } = await adminApiClient.patch<{ data: AdminEventGallerySettingsPatchResponse }>(
     `/admin/events/${eventId}/gallery/settings`,
     payload
   );
