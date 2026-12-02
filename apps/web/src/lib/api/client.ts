@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
-import { STORAGE_KEYS } from '@mad/shared';
+import { createFrontendHttpDefaults, STORAGE_KEYS } from '@mad/shared';
 import { API_URL } from '@mad/shared/config/frontend';
 import { isTokenExpired } from '@mad/utils';
 const BASE_URL = API_URL;
@@ -13,16 +13,12 @@ interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
 // ─── Create Axios Instance ────────────────────────────────────
 
 export const apiClient: AxiosInstance = axios.create({
+  ...createFrontendHttpDefaults(),
   baseURL: BASE_URL,
-  timeout: 30000,
   withCredentials: true,
   withXSRFToken: true, // Enables automatic X-XSRF-TOKEN header for cross-origin requests (Axios >=1.6)
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
 });
 
 // ─── Request Interceptor — Attach Token ───────────────────────
