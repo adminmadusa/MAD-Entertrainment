@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -14,11 +14,8 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/providers/AuthProvider', () => ({
-  useAuth: () => ({
-    isAuthenticated: false,
-  }),
-}));
+const auth = vi.hoisted(() => ({ isAuthenticated: false, isLoading: false }));
+vi.mock('@/providers/AuthProvider', () => ({ useAuth: () => auth }));
 
 const mockEvent: EventData = {
   _id: 'event-123',
@@ -46,12 +43,16 @@ function renderWithQueryClient(ui: React.ReactElement) {
       mutations: { retry: false },
     },
   });
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return render(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+  });
 }
 
 describe('TicketSelectionContent - Session Initialization & Error Handling', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.restoreAllMocks();
+    auth.isAuthenticated = false;
+    auth.isLoading = false;
   });
 
   it('TC-TSC-001: initializes guest session successfully on mount', async () => {
@@ -118,5 +119,59 @@ describe('TicketSelectionContent - Session Initialization & Error Handling', () 
     await waitFor(() => {
       expect(screen.getByText('Too many requests. Please wait a moment before trying again.')).toBeInTheDocument();
     });
+  });
+
+  it('waits for auth and submits signed-in checkout once without a guest session', async () => {
+    auth.isLoading = true;
+    const guest = vi.spyOn(publicService, 'ensureGuestBookingSession');
+    const booking = vi.spyOn(publicService, 'publicCreateBooking')
+      .mockRejectedValueOnce(new Error('Booking failed'));
+    const checkoutTriggerRef = { current: null as (() => void) | null };
+    const renderSelection = () => (
+      <TicketSelectionContent event={mockEvent} checkoutTriggerRef={checkoutTriggerRef} />
+    );
+    const view = renderWithQueryClient(renderSelection());
+    fireEvent.click(screen.getByRole('button', { name: 'Increase General Admission tickets' }));
+    act(() => checkoutTriggerRef.current?.());
+    expect(guest).not.toHaveBeenCalled();
+    expect(booking).not.toHaveBeenCalled();
+
+    auth.isLoading = false;
+    auth.isAuthenticated = true;
+    view.rerender(renderSelection());
+    act(() => {
+      checkoutTriggerRef.current?.();
+      checkoutTriggerRef.current?.();
+    });
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(guest).not.toHaveBeenCalled();
+    expect(booking).toHaveBeenCalledExactlyOnceWith({
+      eventId: mockEvent._id,
+      tickets: [{ tier: 'ga', quantity: 1 }],
+      couponCode: undefined,
+    }, undefined);
+  });
+
+  it('submits guest checkout using the recovered guest session after retry', async () => {
+    vi.spyOn(publicService, 'ensureGuestBookingSession')
+      .mockRejectedValueOnce(new Error('Connection failed'))
+      .mockResolvedValueOnce({ sessionId: 'guest', token: 'signed-guest-token' });
+    const booking = vi.spyOn(publicService, 'publicCreateBooking')
+      .mockRejectedValueOnce(new Error('Booking failed'));
+    const checkoutTriggerRef = { current: null as (() => void) | null };
+    renderWithQueryClient(
+      <TicketSelectionContent event={mockEvent} checkoutTriggerRef={checkoutTriggerRef} />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try Again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Increase General Admission tickets' }));
+    act(() => checkoutTriggerRef.current?.());
+    await waitFor(() => expect(booking).toHaveBeenCalledExactlyOnceWith({
+      eventId: mockEvent._id,
+      tickets: [{ tier: 'ga', quantity: 1 }],
+      couponCode: undefined,
+    }, 'signed-guest-token'));
   });
 });
