@@ -9,36 +9,30 @@
 Related Documents:
 - [ARCHITECTURE.md](ARCHITECTURE.md)
 - [GOVERNANCE.md](GOVERNANCE.md)
+- [SECURITY.md](SECURITY.md#supported-deployments)
 
 ## 2. Environment Matrix
 
 ### Current Implementation
-The platform manages four distinct deployment environments.
+This matrix is the canonical reference for active deployment domains.
 
-| Parameter | Local Development | Preview Deployments | Staging/Testing | Production |
-| :--- | :--- | :--- | :--- | :--- |
-| **Purpose** | Sandbox coding | PR validation | Integration testing | Live customer traffic |
-| **Branch** | Local workspace | Pull Request | `develop` | `live` |
-| **Hosting** | Local machine | Vercel Serverless | Vercel Serverless | Vercel Serverless (Web/Admin), Render Node Container (API) |
-| **URL** | `http://localhost:3000` (Web)<br>`http://localhost:3002` (Admin) | Vercel Preview URL | `https://testmad.esparex.in` (Web)<br>`https://testmadmin.esparex.in` (Admin) | `https://www.madentertainments.net` (Web)<br>`https://www.admin.madentertainments.net` (Admin)<br>`https://api.madentertainments.net/api` (API) |
-| **Database** | Local MongoDB | MongoDB Atlas Sandbox | MongoDB Atlas Shared | MongoDB Atlas Prod |
-| **Redis** | Local Redis | Mock / None | Redis Cloud Shared | Redis Cloud Prod |
-| **Storage** | Local FS / Mock | Cloudinary Sandbox | Cloudinary Sandbox | Cloudinary Production |
-| **Payments** | Mock Payments | Sandbox Gateways | Sandbox Gateways | Stripe/Razorpay Live |
-| **Email** | Mock SMTP | SMTP Sandbox | SMTP Sandbox | ZeptoMail Gateway |
-| **Monitoring** | Console Logging | None | Sentry Alerts | Sentry & Better Uptime |
-| **Deployment Trigger** | Manual launch | PR open/synchronize | Git push to `develop` | Git push/merge to `live` |
+| Parameter | Local Development | Preview Deployments | Production |
+| :--- | :--- | :--- | :--- |
+| **Purpose** | Sandbox coding | Read-only deployment verification until backend isolation is confirmed | Live customer traffic |
+| **Branch** | Local workspace | Pull request branches and `develop` | `live` for both Vercel projects |
+| **Hosting** | Local machine | Vercel Serverless (Web/Admin), Render API connectivity observed | Vercel Serverless (Web/Admin), Render Node Container (API) |
+| **URL** | `http://localhost:3000` (Web)<br>`http://localhost:3002` (Admin) | Use the Web and Admin URLs for the commit in [GitHub deployment records](https://github.com/adminmadusa/MAD-Entertrainment/deployments) | `https://www.madentertainments.net` (Web)<br>`https://admin.madentertainments.net` (Admin)<br>`https://api.madentertainments.net` (API origin, HTTP API under `/api`) |
+| **Database** | Local MongoDB | Isolation unverified | MongoDB Atlas Prod |
+| **Redis** | Local Redis | Isolation unverified | Redis Cloud Prod |
+| **Storage** | Local FS / Mock | Isolation unverified | Cloudinary Production |
+| **Payments** | Mock Payments | Sandbox credentials unverified | Stripe/Razorpay Live |
+| **Email** | Mock SMTP | Isolation unverified | ZeptoMail Gateway |
+| **Monitoring** | Console Logging | Configuration unverified | Sentry & Better Uptime |
+| **Deployment Trigger** | Manual launch | PR open/synchronize or push to `develop` | Push to `live` for both Vercel projects |
 
-*Evidence*:
-- Environment checklists in `RUNBOOK.md` §2 define variable scopes for local, staging, and production.
-- Render config `render.yaml` defines the web service deployment building from root and targeting `live` branch commits.
+Production and sampled Preview requests to `/api/health` reached Render through both frontends. Render connectivity alone cannot establish which backend resources Preview uses. Confirm an isolated backend and sandbox credentials before running booking, payment, or other write tests in Preview.
 
-#### Current Deployment Constraint (Shared Backend Setup)
-Our staging/testing environment operates under a shared-backend constraint:
-- **Topology**: The Vercel Test frontend (`testmad.esparex.in`, built from the `develop` branch) routes its requests to the production Render API backend (`api.madentertainments.net`, built from the `live` branch).
-- **Operational Impact**:
-  - Test activity performed on the staging URL (e.g. testing booking flows, database updates) directly modifies the production database cluster and enqueues jobs in the production Redis instance.
-  - Environment-specific behavior and data differences must be understood before testing. Testing operators must coordinate actions to prevent contamination of production metrics.
+Vercel project roots, the effective deployed rewrite source, and the configured Production and Preview API destinations are pending provider-side verification. [Tracking issue #874](https://github.com/adminmadusa/MAD-Entertrainment/issues/874).
 
 #### Environment Risk Matrix
 The table below assesses the operational risk level based on the configuration of each environment:
@@ -46,8 +40,7 @@ The table below assesses the operational risk level based on the configuration o
 | Environment | Frontend | Backend | Database | Risk Level | Operational Implications |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Local** | Local Machine | Local Machine | Local / Dev DB | Low | Isolated sandbox. Changes do not affect other environments or production data. |
-| **Test** | Vercel Test | Production Render | Production DB | High | Shared backend constraint. Testing actions interact with live production data. |
-| **Preview** | Vercel Preview | Production Render | Production DB | Medium | Ephemeral UI validation. Poses risk of database mutation during PR validation cycles. |
+| **Preview** | Vercel Preview | Render | Isolation unverified | High for write tests | Use read-only verification until backend isolation is confirmed. |
 | **Production** | Vercel Production | Production Render | Production DB | Critical | Live client traffic. Requires strict change control and approvals. |
 
 ### Repository Standard
@@ -67,11 +60,10 @@ The infrastructure composition is built on split serverless frontends and a cont
 - **Cache & Redis queue broker**: Redis Cloud instance backing BullMQ workers.
 - **Background Workers**: BullMQ async workers (PDF, Email, booking-timeout lifecycle) run as concurrent processes on the API Render node.
 - **Payment gateways**: Stripe (international card processing) and Razorpay (domestic UPI/netbanking card processing).
-- **DNS Route mapping**: Reverse proxy pathing maps `/api/*` requests on Vercel directly to Render.
+- **API routing**: Requests to `/api/*` on deployed Web and Admin frontends reach Render. See [Deployment Architecture](ARCHITECTURE.md#5-deployment-architecture) for the repository rewrite definitions.
 
 *Evidence*:
-- `vercel.json` rewrites path configurations.
-- `render.yaml` web service definition.
+- `render.yaml` defines the `mad-server` web service build and start commands from the repository root.
 - `apps/server/src/server.ts` connection registrations.
 
 ```mermaid
@@ -93,7 +85,7 @@ graph TD
 
 ## 2. Environment Checklist
 
-Complete this checklist before deploying to staging or production.
+Complete the applicable checklist before deploying each service.
 
 ### Server (Render)
 
@@ -124,9 +116,9 @@ Complete this checklist before deploying to staging or production.
 
 | Variable                      | Required | Notes                                      |
 | ----------------------------- | -------- | ------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`         | ✅       | `https://api.madentertainments.net/api`   |
-| `NEXT_PUBLIC_SOCKET_URL`      | ✅       | `https://api.madentertainments.net`       |
-| `NEXT_PUBLIC_APP_URL`         | ✅       | `https://www.madentertainments.net`       |
+| `NEXT_PUBLIC_API_URL`         | ✅       | Production API origin from the [environment matrix](#2-environment-matrix), with `/api`. Verify the Preview target in Vercel. |
+| `NEXT_PUBLIC_SOCKET_URL`      | ✅       | Production API origin from the [environment matrix](#2-environment-matrix). |
+| `NEXT_PUBLIC_APP_URL`         | —        | If set, use the Web origin from the [environment matrix](#2-environment-matrix). |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | ✅       | Must match server's `RAZORPAY_KEY_ID`      |
 | `NEXT_PUBLIC_SENTRY_DSN`      | ⚠️       | Optional — enables frontend error tracking |
 
@@ -134,27 +126,26 @@ Complete this checklist before deploying to staging or production.
 
 | Variable                    | Required | Notes                                      |
 | --------------------------- | -------- | ------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`       | ✅       | `https://api.madentertainments.net/api`   |
-| `NEXT_PUBLIC_SOCKET_URL`    | ✅       | `https://api.madentertainments.net`       |
-| `NEXT_PUBLIC_APP_URL`       | ✅       | `https://www.admin.madentertainments.net` |
+| `NEXT_PUBLIC_API_URL`       | ✅       | Production API origin from the [environment matrix](#2-environment-matrix), with `/api`. Verify the Preview target in Vercel. |
+| `NEXT_PUBLIC_SOCKET_URL`    | ✅       | Production API origin from the [environment matrix](#2-environment-matrix). |
+| `NEXT_PUBLIC_APP_URL`       | —        | If set, use the Admin origin from the [environment matrix](#2-environment-matrix). |
 | `NEXT_PUBLIC_CACHE_VERSION` | —        | Default: `prod`                            |
 | `NEXT_PUBLIC_SENTRY_DSN`    | ⚠️       | Optional — enables admin error tracking    |
 
 ---
 
-## 3. First-Time Staging Deployment
+## 3. First-Time Deployment
 
 ### Step 1 — Deploy the server (Render)
 
-1. Push to `live` — Render auto-deploys on push.
+1. Verify the deployment branch and auto-deploy setting in the Render dashboard before deploying.
 2. Verify the build log in the Render dashboard for any missing env var errors.
-3. Confirm the health check passes:
-   ```bash
-   curl https://api.madentertainments.net/api/health
-   ```
+3. Open `/api/health` on the API origin in the [environment matrix](#2-environment-matrix) and confirm a healthy response.
 4. If `status` is `degraded`, check which service is `down` in the response.
 
 ### Step 2 — Deploy the web app (Vercel)
+
+The root directories below are setup instructions. Verify the existing project roots in Vercel before changing either project.
 
 1. Connect the `apps/web` directory to a Vercel project.
 2. Set all web env vars from the checklist above.
@@ -172,9 +163,9 @@ Complete this checklist before deploying to staging or production.
 
 If the web or admin app receives CORS errors, confirm that:
 
-- `ALLOWED_ORIGINS` on the server includes the exact Vercel deployment URLs.
+- `ALLOWED_ORIGINS` on the server includes the exact Web and Admin origins authorized to call the backend directly. See the [environment matrix](#2-environment-matrix) for the production domains.
 - URLs have no trailing slash.
-- The `vercel.json` rewrite destination matches the server URL.
+- The deployed `/api/*` proxy reaches the intended API for that environment.
 
 ### Step 5 — Seed initial data (if needed)
 
@@ -198,7 +189,7 @@ The server auto-seeds the admin user and default categories/tiers on first boot
 ### Configure the webhook
 
 1. In Razorpay Dashboard → Webhooks → Add webhook.
-2. URL: `https://api.madentertainments.net/api/payments/webhook/razorpay`
+2. Use `/api/payments/webhook/razorpay` on the API origin for the deployment under test.
 3. Events: `payment.authorized`, `payment.failed`
 4. Copy the webhook secret and set `RAZORPAY_WEBHOOK_SECRET` on the server.
 
@@ -256,7 +247,7 @@ Review the affected model indexes and the actual maintenance commands before rol
 
 ### Health endpoint
 
-Run `curl -fsS https://api.madentertainments.net/api/health` and compare the status and dependency fields with the [health response contract](ARCHITECTURE.md#health-response).
+Request `/api/health` on the API origin from the [environment matrix](#2-environment-matrix) and compare the status and dependency fields with the [health response contract](ARCHITECTURE.md#health-response).
 
 ### Render health check
 
@@ -355,7 +346,7 @@ Before the first live event, perform this dry run with the venue scanner operato
 
 ## 10. Real Booking Flow Test Script
 
-Run through this script end-to-end on staging before going live:
+Run this script end to end against an isolated non-production backend with sandbox payment credentials before going live.
 
 ```
 1. Home page loads without errors

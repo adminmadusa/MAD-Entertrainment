@@ -127,10 +127,11 @@ Socket.IO handlers call `BookingAccessService` directly for booking room ownersh
 Services are deployed to separate cloud providers based on type:
 - **Client Applications**: `@mad/web` and `@mad/admin` are deployed to **Vercel** serverless runtimes.
 - **API Server**: `@mad/server` is deployed to **Render** as a Node.js web service.
-- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps use `resolveApiRewriteDestination` from `@mad/shared` to resolve `NEXT_PUBLIC_API_URL` or the local API fallback. See [OPERATIONS.md](OPERATIONS.md#2-environment-matrix) for hosting and environment details.
+- **API proxy**: Browser clients use relative `/api/*` URLs. The app-level rewrite resolver, `resolveApiRewriteDestination` in `@mad/shared`, uses `NEXT_PUBLIC_API_URL` or the local API fallback. See the [Operations environment matrix](OPERATIONS.md#2-environment-matrix) for active domains and Preview limitations.
 
 *Evidence*:
-- `apps/web/next.config.ts` and `apps/admin/next.config.ts` define app-level rewrites. Root `vercel.json` also declares a production API rewrite.
+- `apps/web/next.config.ts` and `apps/admin/next.config.ts` call the shared resolver. Root `vercel.json` separately declares a fixed API rewrite.
+- Both frontends reached Render on Production and sampled Preview deployments. The Vercel project roots and the effective deployed rewrite source are pending provider-side verification.
 - Root `render.yaml` defines the web service deployment for `mad-server` built from the repository root.
 
 ```mermaid
@@ -144,8 +145,7 @@ graph TD
 ```
 
 ### Repository Standard
-- **Auto-Deployments**: Deployments are automated. Render compiles and deploys code when changes are pushed to the `live` branch. Vercel deploys public and admin frontend builds on pushes to the `live` branch.
-- **Staging Sharing**: Staging/testing frontends deploy on pushes to `develop` but share the production Render API endpoint.
+- Web and Admin production deployments use `live`. The [Operations environment matrix](OPERATIONS.md#2-environment-matrix) records the observed Vercel deployment branches and environments.
 
 ---
 
