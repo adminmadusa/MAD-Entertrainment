@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
-import type { AdminEventGalleryResponse, EventGalleryItem } from '@mad/types';
-import type { AddGalleryItemsRequest } from '@mad/validations';
-
 import {
   adminAddGalleryItems,
   adminDeleteGalleryItem,
@@ -14,6 +10,9 @@ import {
   adminUploadGalleryImage,
 } from '@/lib/api/admin/event-gallery.service';
 import { extractApiError } from '@/lib/api/client';
+import { MAX_EVENT_GALLERY_ITEMS, MediaType } from '@mad/shared';
+import type { AdminEventGalleryResponse, EventGalleryItem } from '@mad/types';
+import type { AddGalleryItemsRequest } from '@mad/validations';
 
 const emptyItems: EventGalleryItem[] = [];
 
