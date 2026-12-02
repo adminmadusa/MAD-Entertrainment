@@ -37,6 +37,7 @@ export const governanceConfig = {
    *     These are website content files served at runtime, not repository documentation.
    */
   scanScope: {
+    startupConfigModules: ['apps/server/src/config/env.ts'],
     excludedPaths: [
       "scripts/governance",
       ".agents",

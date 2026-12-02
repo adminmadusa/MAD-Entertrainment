@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { validateEnv, getPublicWebUrl, _resetEnvForTesting } from './env';
 
-describe('getPublicWebUrl', () => {
+describe('server environment', () => {
   const originalEnv = process.env;
 
   const baseEnv = {
@@ -19,8 +19,25 @@ describe('getPublicWebUrl', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     _resetEnvForTesting();
     process.env = originalEnv;
+  });
+
+  it.each(['NODE_ENV', 'APP_ENV'])('rejects mock payments when %s marks production', (productionFlag) => {
+    Object.assign(process.env, {
+      APP_ENV: 'local',
+      DLQ_ENCRYPTION_KEY: 'a_production_secret_key_32_chars!',
+      MOCK_PAYMENTS: 'true',
+      [productionFlag]: 'production',
+    });
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(validateEnv).toThrow('MOCK_PAYMENTS_PRODUCTION_BLOCKED');
+    expect(report).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('MOCK_PAYMENTS_PRODUCTION_BLOCKED'));
+
+    process.env.MOCK_PAYMENTS = 'false';
+    expect(validateEnv().MOCK_PAYMENTS).toBe(false);
   });
 
   it('should return PUBLIC_WEB_URL if explicitly configured', () => {

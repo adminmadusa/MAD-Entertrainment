@@ -172,14 +172,14 @@ export class DependencyAnalyzer {
   /**
    * Extract all local relative imports from a source file.
    */
-  public static analyzeImports(filePath: string): string[] {
-    return this.analyzeFileDetailed(filePath).dependencies;
+  public static analyzeImports(filePath: string, runtimeOnly = false): string[] {
+    return this.analyzeFileDetailed(filePath, runtimeOnly).dependencies;
   }
 
   /**
    * Performs a comprehensive AST-based or lightweight scan of a file.
    */
-  public static analyzeFileDetailed(filePath: string): AnalysisResult {
+  public static analyzeFileDetailed(filePath: string, runtimeOnly = false): AnalysisResult {
     const resolvedPath = resolve(this.workspaceRoot, filePath);
     const result: AnalysisResult = {
       dependencies: [],
@@ -288,28 +288,19 @@ export class DependencyAnalyzer {
         const sourceFile = ts.createSourceFile(resolvedPath, content, ts.ScriptTarget.Latest, true);
 
         const walk = (node: ts.Node) => {
-          // A. Static imports
-          if (ts.isImportDeclaration(node)) {
-            if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-              const source = node.moduleSpecifier.text;
-              const resolved = this.resolveImport(source, filePath);
-              if (resolved) {
-                result.dependencies.push(resolved);
-              }
+          if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+            const importClause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+            const exportClause = ts.isExportDeclaration(node) ? node.exportClause : undefined;
+            const bindings = importClause?.namedBindings ?? exportClause;
+            const typeOnly = importClause?.isTypeOnly || (ts.isExportDeclaration(node) && node.isTypeOnly)
+              || (!importClause?.name && bindings && (ts.isNamedImports(bindings) || ts.isNamedExports(bindings))
+                && bindings.elements.length > 0 && bindings.elements.every(binding => binding.isTypeOnly));
+            if ((!runtimeOnly || !typeOnly) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+              const resolved = this.resolveImport(node.moduleSpecifier.text, filePath);
+              if (resolved) result.dependencies.push(resolved);
             }
-          }
-          // B. Static exports / barrel re-exports
-          else if (ts.isExportDeclaration(node)) {
-            if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-              const source = node.moduleSpecifier.text;
-              const resolved = this.resolveImport(source, filePath);
-              if (resolved) {
-                result.dependencies.push(resolved);
-              }
-            }
-            // Parse named exports: export { x, y }
-            if (node.exportClause && ts.isNamedExports(node.exportClause)) {
-              for (const element of node.exportClause.elements) {
+            if (exportClause && ts.isNamedExports(exportClause)) {
+              for (const element of exportClause.elements) {
                 result.exports.push(element.name.text);
               }
             }
@@ -366,7 +357,7 @@ export class DependencyAnalyzer {
             }
           }
           // E. Scan string literals for asset references
-          else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+          else if (!runtimeOnly && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))) {
             const text = node.text;
             if (/\.(png|jpg|jpeg|svg|webp|css|scss)$/i.test(text)) {
               result.assetReferences.push(text);
