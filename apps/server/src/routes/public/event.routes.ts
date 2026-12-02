@@ -10,7 +10,7 @@ const router: Router = Router();
 
 router.get('/', validateQuery(listEventsQuerySchema), cdnCache(60, 300), listEvents);
 router.get('/:slug', cdnCache(60, 600), getEventBySlug);
-router.get('/:slug/gallery', cdnCache(60, 600), getGallery);
+router.get('/:slug/gallery', getGallery);
 router.get('/:eventId/seats', validateParams(getEventSeatLayoutParamSchema), getEventSeatLayout);
 
 export default router;

@@ -421,7 +421,7 @@ Use **Manage Gallery** to publish event photos. The gallery API requires a manag
 
 ### Unpublish a gallery
 
-Turn off the publish toggle in **Manage Gallery** to hide the gallery while retaining its uploaded items. Confirm that the workspace shows **Hidden from Website**. The public endpoint returns `404` for an unpublished gallery. Allow previously cached public responses to expire when checking the public page.
+Turn off the publish toggle in **Manage Gallery** to hide the gallery while retaining its uploaded items. Confirm that the workspace shows **Hidden from Website**. The public endpoint returns `404` for unpublished galleries and for events that are soft-deleted or outside public statuses.
 
 ### Troubleshooting
 
@@ -430,7 +430,7 @@ Turn off the publish toggle in **Manage Gallery** to hide the gallery while reta
 | Gallery access is denied | Confirm the signed-in account has a gallery role and the event is accessible in the admin panel. |
 | Publish toggle is disabled | Check whether the event’s booking state is closed. |
 | Upload fails | Check the admin upload response and the [Cloudinary configuration](DEPLOYMENT_MAP.md#7-external-services). |
-| Public gallery shows unavailable | Check the event slug and published status. If the change was recent, allow the public cache to expire and retry. |
+| Public gallery shows unavailable | Check the event slug, the event's public visibility, and the gallery's publication status. |
 
 See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for routes and response details.
 

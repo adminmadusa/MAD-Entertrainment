@@ -95,6 +95,9 @@ Every release must satisfy the following checklist before merge:
 ### [Unreleased]
 *Planned or unreleased changes currently residing in the develop branch.*
 
+#### Fixed
+- Public Event Gallery now returns `404` for soft-deleted or non-public events and checks visibility on fresh requests.
+
 ---
 
 ### [@mad/ui v1.4.0] — Phase 2.5: Adoption & Component Promotion — 2026-07-06

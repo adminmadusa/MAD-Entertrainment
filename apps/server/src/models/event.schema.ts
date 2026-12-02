@@ -1,6 +1,6 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model, Document, Types, type FilterQuery } from 'mongoose';
 
-import { EventCategory, BookingMode, EventStatus, TicketTier } from '@mad/shared';
+import { EventCategory, BookingMode, EventStatus, PUBLIC_EVENT_STATUSES, TicketTier } from '@mad/shared';
 
 const cloudinaryImageSchema = new Schema(
   {
@@ -239,3 +239,10 @@ eventSchema.index({ title: 1 });
 eventSchema.index({ title: 'text', description: 'text', tags: 'text' });
 
 export const Event = model<IEvent>('Event', eventSchema);
+
+export function getPublicEventFilter(): FilterQuery<IEvent> {
+  return {
+    status: { $in: [...PUBLIC_EVENT_STATUSES] },
+    isDeleted: { $ne: true },
+  };
+}
