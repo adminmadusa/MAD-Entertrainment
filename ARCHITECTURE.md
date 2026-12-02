@@ -131,7 +131,7 @@ All package references must follow a strict top-down dependency direction:
 | `@mad/types` | Shared TypeScript contracts for auth, events, bookings, scanners, and admin features | `@mad/shared` |
 | `@mad/ui` | Reusable React primitives, composites, layouts, and design tokens | `@mad/types` |
 | `@mad/utils` | Date, image, and JWT utilities | `@mad/types` |
-| `@mad/validations` | Zod schemas and normalizers for shared inputs | `@mad/types` |
+| `@mad/validations` | Zod schemas and normalizers for shared inputs | `@mad/shared`, `@mad/types` |
 | `@esparex/governance-cli` | Developer commands for repository status, PRs, backlog, and releases | None |
 
 The workspace manifests under `packages/*/package.json` declare dependencies. The root `package.json` invokes the governance CLI for developer commands. Each application declares its workspace dependencies in its own manifest.

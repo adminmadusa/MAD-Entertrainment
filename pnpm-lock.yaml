@@ -458,6 +458,9 @@ importers:
 
   packages/validations:
     dependencies:
+      '@mad/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@mad/types':
         specifier: workspace:*
         version: link:../types
