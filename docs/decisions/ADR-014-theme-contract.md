@@ -7,7 +7,7 @@
 - **Authors**: Architecture Review Board
 - **Reviewers**: Repository Governance Owner
 - **Decision Category**: Architecture / UI
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [THEME_CONTRACT.md](../design-system/standards/THEME_CONTRACT.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -27,7 +27,7 @@ We need to establish a standard token agreement that all present and future visu
 
 ## Decision
 
-A **Theme Contract** is established that defines the complete required set of CSS custom properties every theme must implement. See [THEME_CONTRACT.md](../design-system/standards/THEME_CONTRACT.md) for the full token specification.
+A **Theme Contract** is established that defines the complete required set of CSS custom properties every theme must implement. See [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility) for the full token specification.
 
 Themes that satisfy the contract are guaranteed to work with all `@mad/ui` components. Themes that are missing tokens will surface as visual defects (missing colors, incorrect sizing).
 
@@ -89,4 +89,4 @@ Automated CI gates will fail builds if any visual theme file deviates from the r
 
 ## References
 
-- [THEME_CONTRACT.md](../design-system/standards/THEME_CONTRACT.md)
+- [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility)

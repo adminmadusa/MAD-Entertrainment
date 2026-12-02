@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as fs from "fs";
+import { execFileSync } from "child_process";
 import { CodeQualityValidator } from "./code_quality_validator";
 
 vi.mock("fs", async () => {
@@ -11,6 +12,8 @@ vi.mock("fs", async () => {
     writeFileSync: vi.fn(),
   };
 });
+
+vi.mock("child_process", () => ({ execFileSync: vi.fn() }));
 
 describe("CodeQualityValidator 249-Line Baseline Enforcement", () => {
   let validator: CodeQualityValidator;
@@ -192,4 +195,28 @@ describe("CodeQualityValidator 249-Line Baseline Enforcement", () => {
     expect(result.errors).toHaveLength(0);
     expect(writtenData).toContain('"entries": {}');
   });
+
+  it("blocks an increased ceiling and an exemption for a new file", async () => {
+    const path = "scripts/governance/core/code_quality_baseline.json";
+    const existing = "apps/web/src/components/Existing.tsx";
+    const newFile = "apps/web/src/components/New.tsx";
+    const previous = { [existing]: { ruleId: "VAL-QUAL-001", lineCount: 200 } };
+    vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ entries: {
+      [existing]: { ruleId: "VAL-QUAL-001", lineCount: 201 },
+      [newFile]: { ruleId: "VAL-QUAL-001", lineCount: 300 },
+    } }));
+    vi.mocked(execFileSync).mockImplementation((_command, args) => {
+      if ((args as string[])[1].endsWith(path)) return JSON.stringify({ entries: previous });
+      throw new Error("missing from base");
+    });
+
+    const result = await validator.run([], {
+      requiredDocuments: [],
+      dependencyMatrix: [],
+      baseSha: "a".repeat(40),
+      changedFiles: [path],
+    });
+    expect(result.errors.map(error => error.file)).toEqual([existing, newFile]);
+  });
+
 });

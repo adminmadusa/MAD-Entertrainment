@@ -1,24 +1,15 @@
----
-owner: MAD Engineering Governance
----
+# Design and UI governance
 
-# MAD UI/UX Governance Standard
+- **Owner**: MAD Engineering Governance
+- **Status**: Active
+- **Version**: 1.0
+- **Review Cycle**: Quarterly
+- **Last Updated**: 2026-12-02
 
-| Field | Value |
-|-------|-------|
-| **Standard** | UI-001 |
-| **Version** | 1.3.0 |
-| **Status** | Active |
-| **Owner** | MAD Engineering Governance |
-| **Approver** | Engineering Lead |
-| **Effective Date** | 2026-07-07 |
-| **Last Updated** | 2026-07-15 |
-| **Supersedes** | 1.2.0 |
-| **Review Frequency** | Quarterly |
-| **Related Standards** | None (SSOT) |
-| **Related Documents** | [AGENTS.md](AGENTS.md), [REPOSITORY_GOVERNANCE.md](REPOSITORY_GOVERNANCE.md), [ARCHITECTURE.md](ARCHITECTURE.md), [.agents/skills/ui-ux/SKILL.md](.agents/skills/ui-ux/SKILL.md) |
-
----
+Related Documents:
+- [PRODUCT.md](PRODUCT.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [GOVERNANCE.md](GOVERNANCE.md)
 
 ## Governance Authority
 
@@ -45,7 +36,7 @@ No UI standard may be introduced in a skill or AGENTS.md without first being add
 All UI development must adhere to the 4-layer architecture. Components must not skip layers or redefine lower-layer responsibilities.
 
 ### Layer 1: Design Tokens
-The foundational visual design variables (colors, typography, spacing, radii, shadows). Defined exclusively in `packages/ui/src/tailwind/preset.ts`. No hardcoded hex codes, arbitrary pixel values, or ad-hoc style values are permitted in any application.
+The foundational visual design variables (colors, typography, spacing, radii, shadows). Defined in the shared styles and mapped into Tailwind by the [preset](packages/ui/src/tailwind/preset.ts). No hardcoded hex codes, arbitrary pixel values, or ad-hoc style values are permitted in any application.
 
 ### Layer 2: UI Primitives
 The lowest-level functional building blocks (Button, Input, Checkbox, Badge). Found in `packages/ui/src/primitives`. They have no business logic and rely entirely on Layer 1 tokens for styling.
@@ -337,7 +328,7 @@ For data-driven views, handle loading, empty, error, offline, unauthorized, and 
 
 ## 13. Empty States
 
-> **Enforced by**: [`VAL-UX-002`](docs/governance/rules/VAL-UX-002.md) — Missing Empty State
+> **Enforced by**: [`VAL-UX-002`](DESIGN.md#rule-implementation-notes) — Missing Empty State
 
 Every empty page should include:
 
@@ -352,7 +343,7 @@ Never display a blank screen.
 
 ## 14. Loading Experience
 
-> **Enforced by**: [`VAL-UX-001`](docs/governance/rules/VAL-UX-001.md) — Missing Loading State
+> **Enforced by**: [`VAL-UX-001`](DESIGN.md#rule-implementation-notes) — Missing Loading State
 
 Every asynchronous action must include:
 
@@ -367,7 +358,7 @@ Avoid layout shifts during loading.
 
 ## 15. Accessibility
 
-> **Enforced by**: [`VAL-UI-020`](docs/governance/rules/VAL-UI-020.md) — Alt Text Missing | [`VAL-UX-003`](docs/governance/rules/VAL-UX-003.md) — Missing Error State
+> **Enforced by**: [`VAL-UI-020`](DESIGN.md#rule-implementation-notes) — Alt Text Missing | [`VAL-UX-003`](DESIGN.md#rule-implementation-notes) — Missing Error State
 
 Every screen must support:
 
@@ -397,7 +388,7 @@ Accessibility compliance must be verified, not assumed:
 
 ## 16. Design Consistency
 
-> **Enforced by**: [`VAL-UI-022`](docs/governance/rules/VAL-UI-022.md) — Hardcoded Inline Color | [`VAL-UI-024`](docs/governance/rules/VAL-UI-024.md) — Arbitrary Tailwind Spacing | [`VAL-UI-025`](docs/governance/rules/VAL-UI-025.md) — Duplicate Tailwind Utilities
+> **Enforced by**: [`VAL-UI-022`](DESIGN.md#rule-implementation-notes) — Hardcoded Inline Color | [`VAL-UI-024`](DESIGN.md#rule-implementation-notes) — Arbitrary Tailwind Spacing | [`VAL-UI-025`](DESIGN.md#rule-implementation-notes) — Duplicate Tailwind Utilities
 
 Maintain a shared design system.
 
@@ -424,7 +415,7 @@ New design tokens must be added to the shared design system rather than introduc
 
 ## 17. Design System Compliance (Component-First Rule)
 
-> **Enforced by**: [`VAL-UI-022`](docs/governance/rules/VAL-UI-022.md) — Hardcoded Inline Color
+> **Enforced by**: [`VAL-UI-022`](DESIGN.md#rule-implementation-notes) — Hardcoded Inline Color
 
 Before creating any UI element, search `packages/ui` first.
 
@@ -453,7 +444,7 @@ Creating a duplicate component without justification is a governance violation.
 
 ## 18. Performance
 
-> **Enforced by**: [`VAL-UI-021`](docs/governance/rules/VAL-UI-021.md) — Image Missing Dimensions (CLS Risk) | [`VAL-UI-023`](docs/governance/rules/VAL-UI-023.md) — Overflow-X Hidden on Root Container
+> **Enforced by**: [`VAL-UI-021`](DESIGN.md#rule-implementation-notes) — Image Missing Dimensions (CLS Risk) | [`VAL-UI-023`](DESIGN.md#rule-implementation-notes) — Overflow-X Hidden on Root Container
 
 UI should:
 
@@ -615,11 +606,23 @@ All checkboxes must be cleared before merge is permitted.
 
 In the pull request, link the approved design when required, attach the screenshots from the audit evidence section, and record applicable browser and viewport checks against the merge gate.
 
-## Change Log
+## Theme and component compatibility
 
-| Version | Date       | Author                       | Description |
-|---------|------------|------------------------------|-------------|
-| 1.3.0   | 2026-07-15 | MAD Engineering Governance   | Add Section 21 (Browser Compatibility Standard) and Section 22 (Sticky Table & Data Grid Standard); expand Section 2 breakpoints with 360px/390px/430px extended-width spot checks; add motion accessibility rules to Section 15; add ad hoc token prohibition to Section 16; add measurable performance budgets to Section 18; expand Merge Gate, PR Checklist, Audit Phases, and AI Execution Rules with cross-browser, motion, token, performance, and sticky-table conditions; renumber former Sections 21–27 to 23–29 |
-| 1.2.0   | 2026-07-15 | MAD Engineering Governance   | Add Section 19 (Sticky CTA & Safe-Area Standard) and Section 20 (Overlay & Modal Interaction Standard); add 16px minimum input font-size rule to Section 8; add explicit token-only rule to Section 16; add accessibility verification methods to Section 15; expand Merge Gate with overlay, sticky CTA, and token-only conditions; renumber former Sections 20–25 to 22–27 |
-| 1.1.0   | 2026-07-07 | MAD Engineering Governance   | Add Section 0 (wireframe-first gate); expand Section 19 to 11 phases; upgrade Section 21 to full governance scorecard; add Section 25 (Related Standards); expand metadata header with Approver, Effective Date, Supersedes, Review Frequency |
-| 1.0.0   | 2026-07-07 | MAD Engineering Governance   | Initial standard (UI-001) |
+Use the [package export map](packages/ui/package.json), [shared styles](packages/ui/src/styles/), and [public components](packages/ui/src/index.tsx). CSS variables express semantic colors, typography, surfaces and elevation. Verify contrast and focus with any theme change. Keep existing stable exports, required props, keyboard behavior, and accessible semantics compatible. Document the migration before retiring a public API and use the [component baseline tool](scripts/governance/gather-ui-baseline.ts) for lifecycle evidence.
+
+## Rule implementation notes
+
+- **VAL-UI-020:** informative native images need descriptive alt text. Decorative images use empty alt text.
+- **VAL-UI-021:** reserve dimensions for native images. Framework image components manage dimensions through their supported API.
+- **VAL-UI-022:** use shared CSS variables for color. The check targets inline literals.
+- **VAL-UI-023:** fix overflowing root layouts. Keep intentional scrolling within components.
+- **VAL-UI-024:** use spacing tokens. Non-spacing arbitrary values may address a separate, justified constraint.
+- **VAL-UI-025:** remove duplicate utilities while preserving intentionally different responsive or state variants.
+- **VAL-UX-001:** show pending states where data can load asynchronously. Use the framework boundary for suspense or server data where applicable.
+- **VAL-UX-002:** distinguish an empty collection from an intentionally displayed count of zero.
+- **VAL-UX-003:** surface errors in the view or owning framework boundary. Offer retry for safe operations.
+
+
+## Ticket PDF presentation
+
+The [ticket PDF layout](apps/server/src/lib/pdf/ticket/layout/) is the authoritative renderer. Preserve readable contrast, the ticket identifier and QR area, tier distinction, and footer readability. Each section must advance the layout cursor from its actual rendered height. Long tier labels must fit within their badge without clipping. Use the [typography constants](apps/server/src/lib/pdf/ticket/utils/typography.ts) for the current fonts and retain applicable [font notices](apps/server/src/lib/pdf/ticket/fonts/LICENSES.md).

@@ -8,8 +8,8 @@
 - **Decision Category**: Architecture / API / Governance
 - **Related Documents**:
   - [ARCHITECTURE.md](../../ARCHITECTURE.md) (System Boundaries & Monorepo Topology)
-  - [DEPLOYMENT_MAP.md](../../DEPLOYMENT_MAP.md) (Environment Matrix & Shared Backend implications)
-  - [API_CONTRACTS.md](../../API_CONTRACTS.md) (Booking & Payment API contracts)
+  - [OPERATIONS.md](../../OPERATIONS.md#2-environment-matrix) (Environment Matrix & Shared Backend implications)
+  - [ARCHITECTURE.md](../../ARCHITECTURE.md#api-contracts) (Booking & Payment API contracts)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -32,7 +32,7 @@ All booking state validation, seat locking calculations, pricing calculations, e
 
 - **The client applications** act strictly as presentation consumers. They submit booking requests (`POST /api/bookings`) and checkout details (`PUT /api/bookings/:id/checkout-details`), but never calculate ticket totals, generate booking references, or handle direct state mutations.
 - **The server** acts as the Single Source of Truth (SSOT). It manages seat holds inside database transactions, calculates coupon discounts, enforces expiration pings, and executes payment validations.
-- For the canonical definition of system boundaries and module packages, see [ARCHITECTURE.md](../../ARCHITECTURE.md). For HTTP request/response schemas and Express endpoint contracts, see [API_CONTRACTS.md](../../API_CONTRACTS.md). For hosting layout and database environment configuration, see [DEPLOYMENT_MAP.md](../../DEPLOYMENT_MAP.md).
+- For the canonical definition of system boundaries and module packages, see [ARCHITECTURE.md](../../ARCHITECTURE.md). For HTTP request/response schemas and Express endpoint contracts, see [ARCHITECTURE.md](../../ARCHITECTURE.md#api-contracts). For hosting layout and database environment configuration, see [OPERATIONS.md](../../OPERATIONS.md#2-environment-matrix).
 
 ---
 
@@ -72,13 +72,13 @@ All booking state validation, seat locking calculations, pricing calculations, e
 
 ### Operational Impact
 - Backend Render nodes handle all ticket locking transactions.
-- During high-concurrency pings, database connection pooling must scale to accommodate transaction loads (detailed in [DEPLOYMENT_MAP.md](../../DEPLOYMENT_MAP.md#L97-L100)).
+- During high-concurrency pings, database connection pooling must scale to accommodate transaction loads (detailed in [OPERATIONS.md](../../OPERATIONS.md#2-environment-matrix)).
 
 ### Security Impact
 - Enforces user-specific context matching. The server validates that the active JWT `user.sub` owns the target booking reference (`MAD-YYYY-XXXXX`) before allowing any updates or PDF ticket downloads.
 
 ### Performance Impact
-- Rate limits protect the booking creation routes (`bookingLimiter` allows 10 requests per 15 minutes, documented in [API_CONTRACTS.md](../../API_CONTRACTS.md#L614-L621)) to prevent DDoS or lock exhaustion.
+- Rate limits protect the booking creation routes (`bookingLimiter` allows 10 requests per 15 minutes, documented in [ARCHITECTURE.md](../../ARCHITECTURE.md#api-contracts)) to prevent DDoS or lock exhaustion.
 
 ### Testing Strategy
 - Verified by booking integration tests (`apps/server/src/services/public/booking.service.test.ts` and `apps/server/src/controllers/public/booking.controller.test.ts`).
@@ -93,5 +93,5 @@ All booking state validation, seat locking calculations, pricing calculations, e
 
 ## References
 - [ARCHITECTURE.md (System Boundaries & SSOT Ownership Matrix)](../../ARCHITECTURE.md#L265-L281)
-- [API_CONTRACTS.md (Booking & Payment API Routes and Rate Limiting)](../../API_CONTRACTS.md#L508-L544)
-- [DEPLOYMENT_MAP.md (Deployment Environments & Database Connections)](../../DEPLOYMENT_MAP.md#L97-L100)
+- [API_CONTRACTS.md (Booking & Payment API Routes and Rate Limiting)](../../ARCHITECTURE.md#api-contracts)
+- [DEPLOYMENT_MAP.md (Deployment Environments & Database Connections)](../../OPERATIONS.md#2-environment-matrix)

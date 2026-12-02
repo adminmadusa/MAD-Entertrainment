@@ -6,7 +6,7 @@
 - **Authors**: AI Architecture Agent & Repository Owner
 - **Reviewers**: Principal Software Architect
 - **Decision Category**: Governance
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -71,5 +71,5 @@ If validation fails, restore files from `.governance/migration-backup/` and log 
 - Review retention policy thresholds as the governance findings database grows.
 
 ## References
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)

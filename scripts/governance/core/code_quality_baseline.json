@@ -3,13 +3,173 @@
   "description": "Tracked baseline of pre-existing legacy files on develop exceeding the 249-line limit (including scripts/governance).",
   "updatedAt": "2026-12-02T09:39:22.269Z",
   "entries": {
+    "apps/admin/src/app/bookings/_components/BookingDetailsModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 205
+    },
+    "apps/admin/src/app/bookings/_components/BookingsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 197
+    },
+    "apps/admin/src/app/bookings/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 247
+    },
+    "apps/admin/src/app/coupons/_components/CouponsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 192
+    },
+    "apps/admin/src/app/coupons/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 108
+    },
+    "apps/admin/src/app/dashboard/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 241
+    },
+    "apps/admin/src/app/diagnostics/_hooks/useDiagnosticsActions.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 151
+    },
+    "apps/admin/src/app/diagnostics/emails/_components/EmailEventsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 182
+    },
+    "apps/admin/src/app/diagnostics/emails/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 170
+    },
+    "apps/admin/src/app/diagnostics/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 231
+    },
+    "apps/admin/src/app/diagnostics/webhooks/_components/WebhookEventsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 161
+    },
+    "apps/admin/src/app/diagnostics/webhooks/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 167
+    },
     "apps/admin/src/app/dj-operators/page.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 286
     },
+    "apps/admin/src/app/events/[id]/edit/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 178
+    },
+    "apps/admin/src/app/events/components/AdminEventsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 201
+    },
+    "apps/admin/src/app/events/components/AdminEventsTableRow.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 188
+    },
+    "apps/admin/src/app/events/hooks/useAdminEventsList.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 162
+    },
+    "apps/admin/src/app/events/new/_components/EventReviewSection.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 231
+    },
+    "apps/admin/src/app/events/new/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 123
+    },
+    "apps/admin/src/app/events/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 184
+    },
     "apps/admin/src/app/login/page.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 295
+    },
+    "apps/admin/src/app/notifications/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 212
+    },
+    "apps/admin/src/app/popups/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 241
+    },
+    "apps/admin/src/app/refunds/components/ProcessRefundModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 224
+    },
+    "apps/admin/src/app/refunds/components/RefundsTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 174
+    },
+    "apps/admin/src/app/refunds/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 156
+    },
+    "apps/admin/src/app/scanner/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 206
+    },
+    "apps/admin/src/app/team/_components/InviteAdminModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 160
+    },
+    "apps/admin/src/app/team/_components/TeamTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 197
+    },
+    "apps/admin/src/app/team/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 246
+    },
+    "apps/admin/src/app/ticket-management/_components/EventCategoriesTab.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 213
+    },
+    "apps/admin/src/app/ticket-management/_components/TicketProfilesTab.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 243
+    },
+    "apps/admin/src/app/ticket-management/_components/TicketTiersTab.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 236
+    },
+    "apps/admin/src/app/ticket-management/_components/TierAddForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 196
+    },
+    "apps/admin/src/app/ticket-management/_components/TierFormModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 200
+    },
+    "apps/admin/src/app/ticket-management/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 157
+    },
+    "apps/admin/src/app/users/[id]/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 154
+    },
+    "apps/admin/src/app/users/components/UsersTable.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 156
+    },
+    "apps/admin/src/app/users/guest/[email]/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 107
+    },
+    "apps/admin/src/app/users/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 233
+    },
+    "apps/admin/src/components/AdminSidebar.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 244
+    },
+    "apps/admin/src/components/CloudinaryUpload.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 223
     },
     "apps/admin/src/components/UnifiedMediaUpload.tsx": {
       "ruleId": "VAL-QUAL-001",
@@ -19,13 +179,81 @@
       "ruleId": "VAL-QUAL-001",
       "lineCount": 285
     },
+    "apps/admin/src/components/diagnostics/DeadLetterQueueTab.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 197
+    },
+    "apps/admin/src/components/diagnostics/EmailTemplatePreviewModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 190
+    },
+    "apps/admin/src/components/dj-operators/useDJOperatorForm.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 164
+    },
+    "apps/admin/src/components/events/EventBasicInfoCard.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 207
+    },
+    "apps/admin/src/components/events/EventFormWizardView.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 211
+    },
+    "apps/admin/src/components/events/EventScheduleCard.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 227
+    },
     "apps/admin/src/components/events/EventTicketingCard.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 282
     },
+    "apps/admin/src/components/events/gallery/EventGalleryGrid.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 163
+    },
+    "apps/admin/src/components/events/gallery/EventGalleryLightbox.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 195
+    },
+    "apps/admin/src/components/events/useEventFormState.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 245
+    },
+    "apps/admin/src/components/media/useUnifiedMediaUpload.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 195
+    },
     "apps/admin/src/components/popups/PopupForm.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 281
+    },
+    "apps/admin/src/components/scanner/ScanHistory.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 247
+    },
+    "apps/admin/src/components/scanner/ScannerCamera.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 233
+    },
+    "apps/admin/src/components/scanner/TicketValidationModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 210
+    },
+    "apps/admin/src/components/ticket-profiles/TicketProfileForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 194
+    },
+    "apps/admin/src/components/ticket-profiles/TicketTierCardFields.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 190
+    },
+    "apps/admin/src/hooks/useHtml5QrScanner.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 249
+    },
+    "apps/admin/src/hooks/useScannerState.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 225
     },
     "apps/admin/src/lib/api/admin/diagnostics.service.ts": {
       "ruleId": "VAL-QUAL-004",
@@ -62,6 +290,10 @@
     "apps/server/src/lib/email/templates/booking-confirmation.tsx": {
       "ruleId": "VAL-QUAL-004",
       "lineCount": 281
+    },
+    "apps/server/src/lib/email/templates/components/EmailBase.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 194
     },
     "apps/server/src/middleware/auth.middleware.ts": {
       "ruleId": "VAL-QUAL-004",
@@ -367,21 +599,105 @@
       "ruleId": "VAL-QUAL-004",
       "lineCount": 281
     },
+    "apps/web/src/app/(auth)/dashboard/_components/DashboardTicketsTab.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 238
+    },
+    "apps/web/src/app/(auth)/dashboard/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 247
+    },
+    "apps/web/src/app/_components/GlobalErrorContent.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 182
+    },
+    "apps/web/src/app/dj-operators/[slug]/components/DjGalleryCarousel.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 222
+    },
+    "apps/web/src/app/dj-operators/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 214
+    },
+    "apps/web/src/app/error.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 234
+    },
+    "apps/web/src/app/events/[slug]/EventDetailClient.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 179
+    },
     "apps/web/src/app/events/[slug]/components/EventBookingFlow.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 273
+    },
+    "apps/web/src/app/events/[slug]/gallery/components/Lightbox.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 200
+    },
+    "apps/web/src/app/events/[slug]/gallery/components/PublicGalleryView.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 194
+    },
+    "apps/web/src/app/events/[slug]/gallery/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 119
+    },
+    "apps/web/src/app/events/[slug]/page.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 181
+    },
+    "apps/web/src/app/layout.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 182
     },
     "apps/web/src/app/page.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 279
     },
+    "apps/web/src/app/tickets/components/ContactSupportModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 179
+    },
+    "apps/web/src/app/tickets/hooks/useTicketLookupOtp.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 214
+    },
     "apps/web/src/app/tickets/page.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 283
     },
+    "apps/web/src/components/account/ProfileViewCard.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 217
+    },
     "apps/web/src/components/auth/AuthForm.test.tsx": {
       "ruleId": "VAL-QUAL-006",
       "lineCount": 382
+    },
+    "apps/web/src/components/auth/LoginForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 160
+    },
+    "apps/web/src/components/auth/OtpVerifyForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 206
+    },
+    "apps/web/src/components/auth/ProfileCompletionForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 206
+    },
+    "apps/web/src/components/auth/hooks/useAuthFlow.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 245
+    },
+    "apps/web/src/components/auth/hooks/useOtpCooldowns.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 184
+    },
+    "apps/web/src/components/booking/CheckoutConfirmationView.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 248
     },
     "apps/web/src/components/booking/CheckoutContent.tsx": {
       "ruleId": "VAL-QUAL-001",
@@ -395,9 +711,65 @@
       "ruleId": "VAL-QUAL-001",
       "lineCount": 264
     },
+    "apps/web/src/components/booking/checkout/StripePaymentElement.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 191
+    },
+    "apps/web/src/components/booking/checkout/useCheckoutPaymentFlow.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 236
+    },
     "apps/web/src/components/booking/shared/EntryPassGrid.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 268
+    },
+    "apps/web/src/components/common/CookiePreferencesModal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 152
+    },
+    "apps/web/src/components/common/EventCard.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 205
+    },
+    "apps/web/src/components/common/FloatingCountdown.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 197
+    },
+    "apps/web/src/components/common/PopupManager.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 234
+    },
+    "apps/web/src/components/layout/BottomNavigation.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 176
+    },
+    "apps/web/src/components/layout/Footer.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 228
+    },
+    "apps/web/src/components/layout/Navbar.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 199
+    },
+    "apps/web/src/components/layout/UserDropdown.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 168
+    },
+    "apps/web/src/components/support/ContactForm.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 172
+    },
+    "apps/web/src/components/ui/HomeSkeletons.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 162
+    },
+    "apps/web/src/components/ui/UpcomingEventsCarousel.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 232
+    },
+    "apps/web/src/hooks/use-bookings.hook.ts": {
+      "ruleId": "VAL-QUAL-002",
+      "lineCount": 188
     },
     "apps/web/src/lib/api/client.test.ts": {
       "ruleId": "VAL-QUAL-006",
@@ -410,6 +782,18 @@
     "apps/web/src/lib/api/public.service.ts": {
       "ruleId": "VAL-QUAL-004",
       "lineCount": 398
+    },
+    "packages/ui/src/composites/Modal/Modal.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 166
+    },
+    "packages/ui/src/composites/Pagination/Pagination.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 204
+    },
+    "packages/ui/src/composites/SearchInput/SearchInput.tsx": {
+      "ruleId": "VAL-QUAL-001",
+      "lineCount": 164
     },
     "scripts/governance/cli/fix.ts": {
       "ruleId": "VAL-QUAL-004",
@@ -463,18 +847,6 @@
       "ruleId": "VAL-QUAL-004",
       "lineCount": 289
     },
-    "scripts/governance/git-audit/run.ts": {
-      "ruleId": "VAL-QUAL-004",
-      "lineCount": 420
-    },
-    "scripts/governance/git-audit/utils/scoring.ts": {
-      "ruleId": "VAL-QUAL-004",
-      "lineCount": 290
-    },
-    "scripts/governance/git-audit/writers/markdown-report.ts": {
-      "ruleId": "VAL-QUAL-004",
-      "lineCount": 328
-    },
     "scripts/governance/index.ts": {
       "ruleId": "VAL-QUAL-004",
       "lineCount": 353
@@ -482,14 +854,6 @@
     "scripts/governance/migrate-findings.ts": {
       "ruleId": "VAL-QUAL-004",
       "lineCount": 317
-    },
-    "scripts/governance/platform/testing/cleanup-planner.test.ts": {
-      "ruleId": "VAL-QUAL-006",
-      "lineCount": 290
-    },
-    "scripts/governance/platform/testing/contracts.test.ts": {
-      "ruleId": "VAL-QUAL-006",
-      "lineCount": 456
     },
     "scripts/governance/rules/metadata/DOCUMENTATION.ts": {
       "ruleId": "VAL-QUAL-004",

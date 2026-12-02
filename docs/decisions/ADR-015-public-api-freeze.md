@@ -7,7 +7,7 @@
 - **Authors**: Architecture Review Board
 - **Reviewers**: Repository Governance Owner
 - **Decision Category**: Architecture / UI
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [AGENTS.md](../../AGENTS.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [AGENTS.md](../../AGENTS.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -96,4 +96,4 @@ Once consuming applications are fully updated to the new public entry points, al
 
 ## References
 
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)

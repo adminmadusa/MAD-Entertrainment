@@ -469,7 +469,7 @@ export class DocumentationValidator implements GovernanceValidator {
         statSync(fullEpPath);
       } catch {
         errors.push({
-          file: 'governance.config.ts',
+          file: 'scripts/governance/core/governance.config.ts',
           rule: 'VAL-DOC-007',
           severity: 'ERROR',
           message: `Configured exempt entrypoint root does not exist on disk: "${ep}"`,

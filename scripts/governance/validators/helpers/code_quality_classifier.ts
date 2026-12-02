@@ -39,7 +39,10 @@ const RULES: ClassificationRule[] = [
   },
   // 3. Controllers
   {
-    match: (p) => p.includes("/controllers/") || p.endsWith(".controller.ts"),
+    match: (p) =>
+      p.includes("/controllers/") ||
+      p.endsWith(".controller.ts") ||
+      p.startsWith("apps/server/src/routes/"),
     ruleId: "VAL-QUAL-003",
     category: "controllers",
     key: "controllerMaxLines",
@@ -68,7 +71,15 @@ const RULES: ClassificationRule[] = [
     key: "schemaMaxLines",
     label: "Schema / Type Definitions",
   },
-  // 6. UI Components & Pages
+  // Next.js page entry points have a distinct shell budget.
+  {
+    match: (p) => /^apps\/(admin|web)\/src\/app\/(?:.*\/)?page\.tsx$/.test(p),
+    ruleId: "VAL-QUAL-001",
+    category: "components",
+    key: "pageMaxLines",
+    label: "Page Shell",
+  },
+  // Shared and application UI components
   {
     match: (p) =>
       p.endsWith(".tsx") &&
@@ -121,7 +132,7 @@ export function classifyCodeFile(
       return {
         ruleId: rule.ruleId,
         category: rule.category,
-        limit: thresholds[rule.key],
+        limit: Math.min(thresholds[rule.key], thresholds.overallMaxLines),
         label: rule.label,
       };
     }

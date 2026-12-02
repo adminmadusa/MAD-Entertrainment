@@ -16,7 +16,7 @@
 
 ## Quality and evidence
 
-Record any exceptions or unresolved findings against the [PR quality gate](../REPOSITORY_GOVERNANCE.md#pr-quality-gate). For UI changes, include the [required UI evidence](../UI_UX_GOVERNANCE.md#ui-pull-request-evidence).
+Record any exceptions or unresolved findings against the [PR quality gate](../GOVERNANCE.md#pr-quality-gate). For UI changes, include the [required UI evidence](../DESIGN.md#ui-pull-request-evidence).
 
 ## Verification & Testing
 Provide terminal output or evidence that the following commands passed cleanly:

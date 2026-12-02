@@ -20,4 +20,4 @@ body:
     id: background
     attributes:
       label: "What have you tried / researched so far?"
-      placeholder: "I looked at TESTING.md and the vitest setup but couldn't find zeptomail mocking guidance."
+      placeholder: "I looked at OPERATIONS.md and the vitest setup but couldn't find zeptomail mocking guidance."

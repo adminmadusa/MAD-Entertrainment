@@ -7,7 +7,7 @@
 - **Authors**: Architecture Review Board
 - **Reviewers**: Repository Governance Owner
 - **Decision Category**: Architecture / UI
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [API_STABILITY.md](../design-system/standards/API_STABILITY.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -33,7 +33,7 @@ Every `@mad/ui` component carries a lifecycle state, tracked in the component ma
 Experimental → Preview → Stable → Deprecated → Removed
 ```
 
-The full breaking-change policy per state is defined in [API_STABILITY.md](../design-system/standards/API_STABILITY.md).
+The full breaking-change policy per state is defined in [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility).
 
 **Key rules:**
 - Phase 2B components ship as **Preview**
@@ -96,4 +96,4 @@ Future releases will integrate automatic compiler warnings if consumer applicati
 
 ## References
 
-- [API_STABILITY.md](../design-system/standards/API_STABILITY.md)
+- [DESIGN.md](../../DESIGN.md#theme-and-component-compatibility)

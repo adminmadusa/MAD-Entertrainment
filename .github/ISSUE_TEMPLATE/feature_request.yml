@@ -46,4 +46,4 @@ body:
     attributes:
       label: "Subsystems Affected"
       description: "List the apps, packages, or databases that will be impacted by this feature."
-      placeholder: "e.g., apps/server, apps/web, API_CONTRACTS.md"
+      placeholder: "e.g., apps/server, apps/web, ARCHITECTURE.md"

@@ -30,7 +30,7 @@ export type RuleOwner =
   | 'Documentation Team';
 
 export interface GovernanceSource {
-  /** The governing document file (e.g. 'UI_UX_GOVERNANCE.md') */
+  /** The governing document file (e.g. 'DESIGN.md') */
   document: string;
   /** The section number or heading within the document (e.g. 'Section 14', '15. Accessibility') */
   section: string;

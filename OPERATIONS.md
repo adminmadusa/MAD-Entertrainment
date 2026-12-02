@@ -1,45 +1,95 @@
-# MAD Entertrainment — Staging & Production Runbook
-
-> **Audience:** Developers and operators deploying or troubleshooting the MAD Entertrainment platform.
-> **Stack:** Next.js 15 (web + admin on Vercel) · Express (server on Render) · MongoDB Atlas · Redis · Cloudinary · Razorpay
+# Operations
 
 - **Owner**: Platform/Deployment Owner
 - **Status**: Active
 - **Version**: 1.0
-- **Review Cycle**: Ongoing
-- **Last Updated**: 2026-07-03
-- **Related Documents:**
-  - [README.md](README.md)
-  - [REPOSITORY_GOVERNANCE.md](REPOSITORY_GOVERNANCE.md)
-  - [ARCHITECTURE.md](ARCHITECTURE.md)
-  - [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md)
-  - [API_CONTRACTS.md](API_CONTRACTS.md)
-  - [AGENTS.md](AGENTS.md)
+- **Review Cycle**: Bi-annual
+- **Last Updated**: 2026-12-02
 
----
+Related Documents:
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [GOVERNANCE.md](GOVERNANCE.md)
 
-## Table of Contents
+## 2. Environment Matrix
 
-1. [Architecture Overview](#1-architecture-overview)
-2. [Environment Checklist](#2-environment-checklist)
-3. [First-Time Staging Deployment](#3-first-time-staging-deployment)
-4. [Payment Sandbox Testing](#4-payment-sandbox-testing)
-5. [Database Backup & Restore](#5-database-backup--restore)
-6. [Health Check & Monitoring](#6-health-check--monitoring)
-7. [Deployment Rollback](#7-deployment-rollback)
-8. [Incident Response](#8-incident-response)
-9. [QR Validation Dry Run](#9-qr-validation-dry-run)
-10. [Real Booking Flow Test Script](#10-real-booking-flow-test-script)
-11. [Event Gallery — Publishing Workflow](#11-event-gallery--publishing-workflow)
-12. [Emergency Credential Rotation & Secret Invalidation](#12-emergency-credential-rotation--secret-invalidation)
+### Current Implementation
+The platform manages four distinct deployment environments.
 
----
+| Parameter | Local Development | Preview Deployments | Staging/Testing | Production |
+| :--- | :--- | :--- | :--- | :--- |
+| **Purpose** | Sandbox coding | PR validation | Integration testing | Live customer traffic |
+| **Branch** | Local workspace | Pull Request | `develop` | `live` |
+| **Hosting** | Local machine | Vercel Serverless | Vercel Serverless | Vercel Serverless (Web/Admin), Render Node Container (API) |
+| **URL** | `http://localhost:3000` (Web)<br>`http://localhost:3002` (Admin) | Vercel Preview URL | `https://testmad.esparex.in` (Web)<br>`https://testmadmin.esparex.in` (Admin) | `https://www.madentertainments.net` (Web)<br>`https://www.admin.madentertainments.net` (Admin)<br>`https://api.madentertainments.net/api` (API) |
+| **Database** | Local MongoDB | MongoDB Atlas Sandbox | MongoDB Atlas Shared | MongoDB Atlas Prod |
+| **Redis** | Local Redis | Mock / None | Redis Cloud Shared | Redis Cloud Prod |
+| **Storage** | Local FS / Mock | Cloudinary Sandbox | Cloudinary Sandbox | Cloudinary Production |
+| **Payments** | Mock Payments | Sandbox Gateways | Sandbox Gateways | Stripe/Razorpay Live |
+| **Email** | Mock SMTP | SMTP Sandbox | SMTP Sandbox | ZeptoMail Gateway |
+| **Monitoring** | Console Logging | None | Sentry Alerts | Sentry & Better Uptime |
+| **Deployment Trigger** | Manual launch | PR open/synchronize | Git push to `develop` | Git push/merge to `live` |
 
-## 1. Architecture Overview
+*Evidence*:
+- Environment checklists in `RUNBOOK.md` §2 define variable scopes for local, staging, and production.
+- Render config `render.yaml` defines the web service deployment building from root and targeting `live` branch commits.
 
-Use the [deployment environment matrix](DEPLOYMENT_MAP.md#2-environment-matrix) for current service URLs and the [architecture guide](ARCHITECTURE.md#6-system-data-flows) to trace request and worker flows. Use the [API guide](API_CONTRACTS.md) for endpoint behavior.
+#### Current Deployment Constraint (Shared Backend Setup)
+Our staging/testing environment operates under a shared-backend constraint:
+- **Topology**: The Vercel Test frontend (`testmad.esparex.in`, built from the `develop` branch) routes its requests to the production Render API backend (`api.madentertainments.net`, built from the `live` branch).
+- **Operational Impact**:
+  - Test activity performed on the staging URL (e.g. testing booking flows, database updates) directly modifies the production database cluster and enqueues jobs in the production Redis instance.
+  - Environment-specific behavior and data differences must be understood before testing. Testing operators must coordinate actions to prevent contamination of production metrics.
 
----
+#### Environment Risk Matrix
+The table below assesses the operational risk level based on the configuration of each environment:
+
+| Environment | Frontend | Backend | Database | Risk Level | Operational Implications |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Local** | Local Machine | Local Machine | Local / Dev DB | Low | Isolated sandbox. Changes do not affect other environments or production data. |
+| **Test** | Vercel Test | Production Render | Production DB | High | Shared backend constraint. Testing actions interact with live production data. |
+| **Preview** | Vercel Preview | Production Render | Production DB | Medium | Ephemeral UI validation. Poses risk of database mutation during PR validation cycles. |
+| **Production** | Vercel Production | Production Render | Production DB | Critical | Live client traffic. Requires strict change control and approvals. |
+
+### Repository Standard
+- All environment parameters must be validated at runtime startup using Zod environment contracts.
+- Database auto-indexing must be disabled in production (`autoIndex: false` Mongoose settings) to prevent locks during releases.
+- Deployment configurations must accurately document shared or isolated database cluster boundaries.
+
+## 3. Infrastructure Topology
+
+### Current Implementation
+The infrastructure composition is built on split serverless frontends and a containerized stateful Express API server:
+- **Client Web Page**: `@mad/web` (customer ticket portal) runs on Vercel.
+- **Client Admin Page**: `@mad/admin` (operator dashboard panel) runs on Vercel.
+- **API Server backend**: `@mad/server` runs on Render.
+- **Object Storage CDN**: Cloudinary for user photo uploads and event banner storage.
+- **Primary Datastore**: MongoDB Atlas replica set.
+- **Cache & Redis queue broker**: Redis Cloud instance backing BullMQ workers.
+- **Background Workers**: BullMQ async workers (PDF, Email, booking-timeout lifecycle) run as concurrent processes on the API Render node.
+- **Payment gateways**: Stripe (international card processing) and Razorpay (domestic UPI/netbanking card processing).
+- **DNS Route mapping**: Reverse proxy pathing maps `/api/*` requests on Vercel directly to Render.
+
+*Evidence*:
+- `vercel.json` rewrites path configurations.
+- `render.yaml` web service definition.
+- `apps/server/src/server.ts` connection registrations.
+
+```mermaid
+graph TD
+  User([Browser Client])
+  User -->|Next.js Client Routing| Vercel[Vercel Frontend Engine]
+  User -->|API Path: /api/*| Vercel
+  Vercel -->|Proxy Rewrite Destination| Render[Render Container Service]
+  Render --> Atlas[(MongoDB Atlas Cluster)]
+  Render --> Redis[(Redis Cloud Cache / Queue)]
+  Render --> Cloudinary[Cloudinary CDN]
+  Render --> StripeRazor[Stripe / Razorpay APIs]
+  Render --> ZeptoMail[ZeptoMail SMTP Gateway]
+```
+
+### Repository Standard
+- Live connections to databases, Redis, and payment clients must be established in `server.ts` after env validation.
+- All HTTP calls from Vercel frontends must route through the `/api/*` proxy rewrite to avoid CORS preflight latency.
 
 ## 2. Environment Checklist
 
@@ -200,25 +250,13 @@ mongorestore --uri="$MONGODB_URI" ./backup-YYYYMMDD-HHMMSS
 
 ### Pre-production index creation
 
-Because `autoIndex: false` is set in production, run this once against a fresh
-database before going live to ensure all model indexes exist:
-
-```bash
-# Connect to the production MongoDB URI and create indexes manually,
-# or add a one-time migration script:
-pnpm --filter @mad/server exec tsx scripts/ensure-indexes.ts
-```
-
-If `scripts/ensure-indexes.ts` doesn't exist yet, create it to call
-`Model.ensureIndexes()` on every Mongoose model.
-
----
+Review the affected model indexes and the actual maintenance commands before rollout. The [server operations scripts](apps/server/scripts/) contain the tracked index utilities. Apply the approved procedure for the affected collections and verify the indexes in the target database.
 
 ## 6. Health Check & Monitoring
 
 ### Health endpoint
 
-Run `curl -fsS https://api.madentertainments.net/api/health` and compare the status and dependency fields with the [health response contract](API_CONTRACTS.md#health-response).
+Run `curl -fsS https://api.madentertainments.net/api/health` and compare the status and dependency fields with the [health response contract](ARCHITECTURE.md#health-response).
 
 ### Render health check
 
@@ -257,7 +295,7 @@ or Render's built-in monitoring to ping `/api/health` every 60 seconds.
 
 ### Git rollback (emergency)
 
-Use the platform rollback above to restore service first. Prepare a revert commit on a task branch and follow the [release and branch policy](REPOSITORY_GOVERNANCE.md#8-branch--pr-governance) to publish the source fix.
+Use the platform rollback above to restore service first. Prepare a revert commit on a task branch and follow the [release and branch policy](GOVERNANCE.md#8-branch--pr-governance) to publish the source fix.
 
 ---
 
@@ -275,7 +313,7 @@ Use the platform rollback above to restore service first. Prepare a revert commi
 1. Verify `MOCK_PAYMENTS=false` on the server.
 2. Check the Razorpay dashboard webhook delivery log — look for failed deliveries.
 3. Check server logs for `[PaymentService]` or `[WebhookController]` entries.
-4. Manually check the booking status via `/api/admin/bookings/{bookingId}` (see payload specifications in [API_CONTRACTS.md](API_CONTRACTS.md)).
+4. Manually check the booking status via `/api/admin/bookings/{bookingId}` (see payload specifications in [ARCHITECTURE.md](ARCHITECTURE.md#api-contracts)).
 
 ### QR codes not appearing
 
@@ -355,7 +393,7 @@ Use **Manage Gallery** to publish event photos. The gallery API requires a manag
 1. In the admin panel, open **Events**, select the event, and open **Gallery**. The admin workspace is at `/events/<event-id>/gallery`.
 2. Use **Add Photos** when upload is available. The admin panel uploads images to Cloudinary and registers them in the event gallery. Review the uploaded items and choose a cover photo.
 3. Once booking is closed and the publication toggle is available, turn it on. The admin panel should show **Live on Website**.
-4. Open the public page at `/events/<slug>/gallery` on the web domain listed in the [deployment map](DEPLOYMENT_MAP.md#2-environment-matrix). Verify that the expected photos and cover are visible. The public API at `GET /api/events/:slug/gallery` should also return the published gallery and public items.
+4. Open the public page at `/events/<slug>/gallery` on the web domain listed in the [deployment map](OPERATIONS.md#2-environment-matrix). Verify that the expected photos and cover are visible. The public API at `GET /api/events/:slug/gallery` should also return the published gallery and public items.
 
 ### Unpublish a gallery
 
@@ -367,10 +405,10 @@ Turn off the publish toggle in **Manage Gallery** to hide the gallery while reta
 | :--- | :--- |
 | Gallery access is denied | Confirm the signed-in account has a gallery role and the event is accessible in the admin panel. |
 | Publish toggle is disabled | Check whether the event’s booking state is closed. |
-| Upload fails | Check the admin upload response and the [Cloudinary configuration](DEPLOYMENT_MAP.md#7-external-services). |
+| Upload fails | Check the admin upload response and the [Cloudinary configuration](OPERATIONS.md#2-environment-matrix). |
 | Public gallery shows unavailable | Check the event slug, the event's public visibility, and the gallery's publication status. |
 
-See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for routes and response details.
+See [Event Gallery contracts](ARCHITECTURE.md#13-event-gallery-contracts) for routes and response details.
 
 ---
 
@@ -444,18 +482,20 @@ See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for r
 5. Upload a test banner in Admin Dashboard > Events to confirm upload authorization.
 6. In Cloudinary Console, click **Disable** and then **Delete** on the old compromised API key.
 
-#### 6. Transactional SMTP / Google App Password
-1. Navigate to the identity provider account security console (e.g. Google Account > Security > App Passwords).
-2. Delete the legacy App Password.
-3. Generate a new App Password labeled `MAD Entertrainment Render Production`.
-4. Update `SMTP_PASS` in the **Render Dashboard**.
-5. Trigger an OTP request via `/api/auth/magic-link` to verify email delivery.
+#### 6. Transactional email
+1. Confirm the active mail provider and transport in the deployment settings. The [environment schema](apps/server/src/config/env.ts) defines the supported SMTP and ZeptoMail API settings.
+2. Provision the replacement credential with the active provider, update only its corresponding Render secret, and deploy.
+3. Verify OTP and transactional delivery, then revoke the superseded credential. During a confirmed credential compromise, follow the incident owner's revocation order.
+
+#### Stripe
+1. For deployments using Stripe, rotate the relevant API or webhook credential in Stripe and update the corresponding Render secret in the [environment schema](apps/server/src/config/env.ts).
+2. Verify a sandbox payment and webhook signature before applying the production procedure.
 
 ---
 
 ### Verification Checklist & Sign-Off
 
-After completing all 6 rotation steps:
+After completing the applicable rotation steps:
 
 - [ ] `GET /api/health` returns `200 OK` (`status: "healthy"`, DB and Redis up).
 - [ ] Admin login functions cleanly via OTP/password.
@@ -463,3 +503,146 @@ After completing all 6 rotation steps:
 - [ ] TruffleHog secret scan job passes on CI pipeline with zero new findings.
 - [ ] No plaintext secrets or passwords exist in any active workspace file or commit diff.
 
+
+## Core Verification Commands
+
+Run the commands relevant to the area being modified.
+
+### Web Application
+
+```bash
+pnpm --filter @mad/web lint
+pnpm --filter @mad/web type-check
+pnpm --filter @mad/web build
+```
+
+### Admin Application
+
+```bash
+pnpm --filter @mad/admin lint
+pnpm --filter @mad/admin type-check
+pnpm --filter @mad/admin build
+```
+
+### Server
+
+```bash
+pnpm --filter @mad/server build
+```
+
+### Repository-Wide
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
+```
+
+---
+
+## Verification Requirements
+
+### UI-Only Changes
+
+Examples:
+
+* Mobile spacing fixes
+* Styling updates
+* Layout adjustments
+* Responsive improvements
+
+Required:
+
+```bash
+pnpm --filter @mad/web lint
+pnpm --filter @mad/web type-check
+pnpm --filter @mad/web build
+```
+
+Manual verification required.
+
+---
+
+### Authentication Changes
+
+Examples:
+
+* Login flow
+* Registration flow
+* OTP flow
+* Session handling
+* Dashboard access
+
+Required:
+
+```bash
+pnpm --filter @mad/web lint
+pnpm --filter @mad/web type-check
+pnpm --filter @mad/web build
+```
+
+Manual verification required.
+
+Test:
+
+* Login
+* Logout
+* Session persistence
+* Protected routes
+
+---
+
+### Payment Changes
+
+Examples:
+
+* Checkout
+* Booking confirmation
+* Payment verification
+* Webhooks
+
+Required:
+
+```bash
+pnpm lint
+pnpm build
+```
+
+Manual verification required.
+
+Test:
+
+* Successful payment
+* Failed payment
+* Duplicate payment protection
+* Booking creation
+* Ticket delivery
+
+---
+
+### Backend Changes
+
+Examples:
+
+* Controllers
+* Services
+* Routes
+* Validation
+
+Required:
+
+```bash
+pnpm build
+```
+
+Verify affected endpoints manually.
+
+---
+
+## Mobile verification
+
+Use the [UI/UX standard](DESIGN.md#2-responsive-design) for required viewports and evidence. For ticketing changes, verify QR readability and ticket access at mobile widths.
+
+## PR verification summary
+
+Record the commands and their results, manual checks, limitations, and rollback in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).

@@ -47,7 +47,14 @@ export class LinkValidator implements GovernanceValidator {
     const warnings: ValidationError[] = [];
     const startTime = Date.now();
     let filesProcessed = 0;
-    const routes = files.some(file => file.startsWith(legalContentDir)) ? publicPageRoutes() : new Set<string>();
+    const scansLegalContent = files.some(file => file.startsWith(legalContentDir));
+    const routes = scansLegalContent ? publicPageRoutes() : new Set<string>();
+    for (const { slug } of scansLegalContent ? legalDocuments : []) {
+      const file = legalContentDir + slug + '.md';
+      if (!existsSync(resolve(workspaceRoot, file))) {
+        errors.push({ file, rule: 'Broken Link Target', severity: 'ERROR', message: 'Registered legal policy file is missing.' });
+      }
+    }
 
     // Cache of file contents and their available heading anchors
     const fileAnchorCache = new Map<string, Set<string>>();

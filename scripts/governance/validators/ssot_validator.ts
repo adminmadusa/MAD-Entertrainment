@@ -3,76 +3,12 @@
 import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { GovernanceValidator } from '../core/validator';
+import { governanceConfig } from '../core/governance.config';
 import { ValidationResult, ValidationError, GovernanceMetadata } from '../core/types';
 
 const workspaceRoot = resolve(__dirname, '../../..');
 
-const MANDATORY_SSOT_DOCUMENTS = [
-  'README.md',
-  'REPOSITORY_GOVERNANCE.md',
-  'ARCHITECTURE.md',
-  'DEPLOYMENT_MAP.md',
-  'API_CONTRACTS.md',
-  'CHANGELOG.md',
-  'RUNBOOK.md',
-  'TESTING.md',
-  'AGENTS.md',
-  'docs/decisions/README.md'
-];
-
-const OWNER_MAP: Record<string, string[]> = {
-  'README.md': ['Documentation Owner'],
-  'REPOSITORY_GOVERNANCE.md': ['Repository Governance Owner', 'Repository Governance Owner & Maintainers'],
-  'ARCHITECTURE.md': ['Architecture Owner', 'Repository Architecture'],
-  'DEPLOYMENT_MAP.md': ['Platform/Deployment Owner', 'DevOps & Platform Engineering', 'Platform Owner'],
-  'API_CONTRACTS.md': ['API Owner', 'Repository Architecture & API Governance'],
-  'docs/decisions/README.md': ['Architecture Review Board', 'Repository Architecture'],
-  'RUNBOOK.md': ['Platform/Deployment Owner', 'DevOps & Platform Engineering'],
-  'AGENTS.md': ['Repository Governance Owner', 'Repository Governance Owner & Maintainers'],
-  'CHANGELOG.md': ['Repository Governance Owner & Maintainers', 'Repository Governance Owner', 'Documentation Owner'],
-  'TESTING.md': ['QA Owner', 'Repository Governance Owner', 'Platform/Deployment Owner']
-};
-
-const REQUIRED_SECTIONS: Record<string, string[][]> = {
-  'README.md': [
-    ['Overview', 'Project Overview'],
-    ['Developer Workflow', 'Getting Started']
-  ],
-  'REPOSITORY_GOVERNANCE.md': [
-    ['Governance Principles', 'Governance Policy', 'Governance Compliance Matrix', 'Subsystem Governance Rules'],
-    ['Repository Lifecycle', 'Documentation Lifecycle', 'Branch & PR Governance'],
-    ['Change Management', 'Repository Change & Deprecation Policy']
-  ],
-  'ARCHITECTURE.md': [
-    ['System Overview', 'Executive Overview', 'Overview'],
-    ['Package Structure', 'Monorepo Topology', 'Package Responsibilities'],
-    ['Design Principles', 'Coding Standards']
-  ],
-  'DEPLOYMENT_MAP.md': [
-    ['Environment Matrix'],
-    ['Deployment Flow', 'CI/CD Pipeline', 'Git Branch Strategy & Promotion']
-  ],
-  'API_CONTRACTS.md': [
-    ['API Inventory', 'API Inventory & Routes'],
-    ['Lifecycle Policy', 'Versioning & Lifecycle']
-  ],
-  'CHANGELOG.md': [
-    ['Version History'],
-    ['Release Policy', 'Changelog Policy']
-  ],
-  'RUNBOOK.md': [
-    ['Incident Response'],
-    ['Operational Procedures', 'First-Time Staging Deployment', 'Database Backup & Restore', 'Health Check & Monitoring', 'Environment Checklist']
-  ],
-  'TESTING.md': [
-    ['Testing Strategy', 'Purpose', 'Core Verification Commands'],
-    ['Verification Requirements']
-  ],
-  'AGENTS.md': [
-    ['Responsibilities', 'Applies To', 'PURPOSE', 'Relationship to Repository Governance Policy', 'PURPOSE & CORE PRINCIPLES'],
-    ['Workflow', 'IMPLEMENTATION WORKFLOW', '13-PHASE EXECUTION PROTOCOL', 'EXECUTION PROTOCOL']
-  ]
-};
+const documentPolicy = governanceConfig.documentationGovernance.requiredDocuments;
 
 export class SsotValidator implements GovernanceValidator {
   readonly name = 'SsotValidator';
@@ -88,7 +24,7 @@ export class SsotValidator implements GovernanceValidator {
     // We store paragraphs to check for duplicate governance rules across all files
     const paragraphMap = new Map<string, { file: string; originalText: string }>();
 
-    for (const relPath of MANDATORY_SSOT_DOCUMENTS) {
+    for (const [relPath, policy] of Object.entries(documentPolicy)) {
       const fullPath = resolve(workspaceRoot, relPath);
       let fileFailed = false;
 
@@ -110,7 +46,7 @@ export class SsotValidator implements GovernanceValidator {
       const fileMetadata = this.parseMetadata(lines, relPath, errors);
       if (fileMetadata) {
         // Validate Owner Consistency
-        const expectedOwners = OWNER_MAP[relPath] || [];
+        const expectedOwners = [policy.ownerRole];
         const actualOwner = fileMetadata.owner;
         if (expectedOwners.length > 0) {
           if (!actualOwner) {
@@ -131,7 +67,7 @@ export class SsotValidator implements GovernanceValidator {
                 file: relPath,
                 rule: 'SSOT Owner Inconsistency',
                 severity: 'ERROR',
-                message: `Owner "${actualOwner}" does not align with the expected roles from REPOSITORY_GOVERNANCE.md Document Ownership Matrix: [${expectedOwners.join(', ')}]`
+                message: `Owner "${actualOwner}" does not align with the expected roles from document policy: [${expectedOwners.join(', ')}]`
               });
               fileFailed = true;
             }
@@ -187,7 +123,7 @@ export class SsotValidator implements GovernanceValidator {
 
       // 2. Validate Sections (Headings)
       const headingList = this.extractHeadings(lines);
-      const sectionRequirements = REQUIRED_SECTIONS[relPath] || [];
+      const sectionRequirements = policy.sections.map(section => [section]);
       for (const requirementList of sectionRequirements) {
         const hasSection = requirementList.some(reqName =>
           headingList.some(h => h.toLowerCase().includes(reqName.toLowerCase()))
@@ -221,7 +157,7 @@ export class SsotValidator implements GovernanceValidator {
       statistics: {
         passed: passedCount,
         failed: failedCount,
-        mandatoryDocsChecked: MANDATORY_SSOT_DOCUMENTS.length
+        mandatoryDocsChecked: Object.keys(documentPolicy).length
       },
       executionTimeMs: Date.now() - startTime
     };

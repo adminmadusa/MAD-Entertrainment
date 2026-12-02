@@ -13,7 +13,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Decompose monolithic component into smaller sub-components, custom hooks, and utility files.",
     supportsAutofix: false,
@@ -34,7 +34,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Split complex hook logic into smaller dedicated hooks or domain utility functions.",
     supportsAutofix: false,
@@ -55,7 +55,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Decompose controller by sub-lifecycle or action domain (e.g. create, query, webhook, refund).",
     supportsAutofix: false,
@@ -76,7 +76,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Extract domain sub-services and business helpers into dedicated service files.",
     supportsAutofix: false,
@@ -97,7 +97,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Platform Team",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Split complex nested schemas into sub-schemas or modular validation files.",
     supportsAutofix: false,
@@ -118,7 +118,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "FAIL_BUILD",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Split test suite by behavior or method (e.g. service.intent.test.ts, service.webhook.test.ts).",
     supportsAutofix: false,
@@ -139,7 +139,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "Architecture Review Board",
     defaultStatus: "NEW",
     ciPolicy: "WARN",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation:
       "Simplify branching logic, use lookup tables, or extract helper functions.",
     supportsAutofix: false,
@@ -160,7 +160,7 @@ export const codeQualityRules: RuleDefinition[] = [
     owner: "UI UX Guild",
     defaultStatus: "NEW",
     ciPolicy: "WARN",
-    documentation: "docs/governance/RULES.md#code-quality",
+    documentation: "GOVERNANCE.md#code-quality",
     remediation: "Consolidate component state into a custom hook or reducer.",
     supportsAutofix: false,
     version: "1.0.0",

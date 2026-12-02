@@ -23,12 +23,10 @@ export class AuditEngine {
   private findingManager: FindingManager;
   private lifecycleManager: LifecycleManager;
   private knowledgeGraph: KnowledgeGraph | null = null;
-  private reportEngine: ReportEngine;
 
   constructor() {
     this.findingManager = new FindingManager();
     this.lifecycleManager = new LifecycleManager(this.findingManager);
-    this.reportEngine = new ReportEngine();
   }
 
   /**
@@ -48,6 +46,7 @@ export class AuditEngine {
     rawViolations: StatelessViolation[],
     options: {
       isIncremental?: boolean;
+      writeMarkdownReports?: boolean;
       changedFiles?: string[];
       scannedFiles?: string[];
       commitSha?: string;
@@ -121,14 +120,14 @@ export class AuditEngine {
       console.log(`🎯 PR Impact scope resolved to ${prAffectedFiles.size} downstream consumers.`);
     }
 
-    // 7. Generate Reports
-    console.log('📝 Generating governance markdown reports...');
-    this.reportEngine.generateGovernanceReport(allFindings, metrics);
-    this.reportEngine.generateRegressionReport(allFindings);
-    this.reportEngine.generateTechDebtReport(allFindings);
-
-    if (options.isIncremental && prAffectedFiles.size > 0) {
-      this.reportEngine.generatePRReport(allFindings, prAffectedFiles);
+    if (options.writeMarkdownReports !== false) {
+      const reports = new ReportEngine();
+      reports.generateGovernanceReport(allFindings, metrics);
+      reports.generateRegressionReport(allFindings);
+      reports.generateTechDebtReport(allFindings);
+      if (options.isIncremental && prAffectedFiles.size > 0) {
+        reports.generatePRReport(allFindings, prAffectedFiles);
+      }
     }
 
     // 7.5. Compile and Write Analytics Datasets

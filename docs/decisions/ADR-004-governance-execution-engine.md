@@ -6,7 +6,7 @@
 - **Authors**: AI Architecture Agent & Repository Owner
 - **Reviewers**: Principal Software Architect
 - **Decision Category**: Governance
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -71,5 +71,5 @@ To roll back this execution engine, revert the changes made to `scripts/governan
 Assess parallelizing validator runs or moving to worker threads if scan sizes grow beyond current single-thread thresholds.
 
 ## References
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)

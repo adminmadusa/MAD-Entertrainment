@@ -7,7 +7,7 @@
 - **Authors**: Architecture Review Board
 - **Reviewers**: Repository Governance Owner
 - **Decision Category**: Architecture / UI
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [AGENTS.md](../../AGENTS.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [AGENTS.md](../../AGENTS.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -100,4 +100,4 @@ We plan to enforce this boundary via automated lint rules that prevent direct im
 
 ## References
 
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)

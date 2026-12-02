@@ -7,7 +7,7 @@
 - **Authors**: Antigravity AI Pair
 - **Reviewers**: Repository Governance Owner, Principal Architect
 - **Decision Category**: Architecture / Database Governance
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [AGENTS.md](../../AGENTS.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [API_CONTRACTS.md](../../API_CONTRACTS.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [AGENTS.md](../../AGENTS.md), [ARCHITECTURE.md](../../ARCHITECTURE.md), [ARCHITECTURE.md](../../ARCHITECTURE.md#api-contracts)
 - **Related GitHub Issues**: #525
 - **Related Pull Requests**: None
 
@@ -237,5 +237,5 @@ Verified by vitest mock models and local MongoDB container integration runs.
 Every database schema change must be accompanied by a revert schema and rollback migration plan.
 
 ## References
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)
