@@ -95,6 +95,11 @@ Every release must satisfy the following checklist before merge:
 ### [Unreleased]
 *Planned or unreleased changes currently residing in the develop branch.*
 
+#### Fixed
+- Signed-in checkout uses the existing user session and requires a guest token only for guest checkout.
+- The homepage uses the same mobile navigation spacing during server rendering and hydration.
+- The first booking click is retained while the booking UI loads, and the mobile booking button stays reachable while cookie consent is visible.
+
 ---
 
 ### [@mad/ui v1.4.0] — Phase 2.5: Adoption & Component Promotion — 2026-07-06

@@ -1,3 +1,4 @@
+import { useCookieConsent } from '@/providers/CookieConsentProvider';
 import type { EventBookingCTA } from '@mad/types';
 
 type EventStickyCTAProps = {
@@ -13,6 +14,8 @@ export function EventStickyCTA({
   cta,
   showDateTime,
 }: EventStickyCTAProps) {
+  const { isBannerVisible } = useCookieConsent();
+
   return (
     <>
       {/* ── STICKY SIDEBAR ─────────────────────────────────── */}
@@ -76,7 +79,10 @@ export function EventStickyCTA({
       </div>
 
       {/* ── MOBILE STICKY FOOTER ─────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-white/10 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 shadow-2xl lg:hidden">
+      <div className={`bg-background/90 backdrop-blur-lg pt-3 lg:hidden ${isBannerVisible
+        ? 'rounded-xl border border-white/10 pb-3'
+        : 'fixed bottom-0 left-0 right-0 z-popover border-t border-white/10 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl'
+      }`}>
         <div className="container-mad max-w-7xl px-4 flex items-center justify-between gap-3">
           <div>
             {showDateTime && (
