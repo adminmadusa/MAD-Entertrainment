@@ -1,5 +1,6 @@
 // scripts/governance/validators/circular_import_validator.test.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
 import { CircularImportValidator } from './circular_import_validator';
 import * as DependencyAnalyzerModule from '../core/dependency_analyzer';
 
@@ -11,11 +12,16 @@ vi.mock('../core/dependency_analyzer', () => ({
 
 vi.mock('fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('fs')>();
-  return { ...actual, existsSync: vi.fn().mockReturnValue(true) };
+  return { ...actual, existsSync: vi.fn().mockReturnValue(true), readFileSync: vi.fn(actual.readFileSync) };
 });
 
 vi.mock('../core/governance.config', () => ({
-  governanceConfig: { scanScope: { excludedPaths: ['scripts/governance'] } },
+  governanceConfig: {
+    scanScope: {
+      excludedPaths: ['scripts/governance'],
+      startupConfigModules: ['apps/server/src/config/env.ts'],
+    },
+  },
 }));
 
 const mockAnalyzeImports = vi.mocked(DependencyAnalyzerModule.DependencyAnalyzer.analyzeImports);
@@ -80,6 +86,41 @@ describe('CircularImportValidator', () => {
     expect(result.warnings[0].rule).toBe('VAL-ARC-005b');
     expect(result.warnings[0].severity).toBe('WARNING');
     expect(result.warnings[0].message).toContain('INTERNAL');
+  });
+
+  it.each([
+    { edge: "require('../utils/audit.ts');", blocks: true },
+    { edge: "import type { Audit } from '../utils/audit.ts';", blocks: false },
+    { edge: "import { type Audit } from '../utils/audit.ts';", blocks: false },
+    { edge: "export { type Audit } from '../utils/audit.ts';", blocks: false },
+    { edge: 'export const env = {};', blocks: false },
+  ])('classifies the startup dependency `$edge`', async ({ edge, blocks }) => {
+    const files = {
+      'apps/server/src/config/env.ts': edge,
+      'apps/server/src/utils/audit.ts': "export { logger } from '../config/reporting.ts';",
+      'apps/server/src/config/reporting.ts': "import './env.ts';",
+    };
+    const readSource = vi.mocked(readFileSync);
+    readSource.mockImplementation(file => {
+      const entry = Object.entries(files).find(([name]) => String(file).endsWith(name));
+      if (!entry) throw new Error('Unexpected fixture path');
+      return entry[1];
+    });
+    const { DependencyAnalyzer } = await vi.importActual<typeof DependencyAnalyzerModule>('../core/dependency_analyzer');
+    mockAnalyzeImports.mockImplementation((...args) => DependencyAnalyzer.analyzeImports(...args));
+
+    try {
+      const result = await validator.run(Object.keys(files), {});
+      expect(result.success).toBe(!blocks);
+      expect(result.errors).toEqual(blocks ? [expect.objectContaining({
+        rule: 'VAL-ARC-005',
+        severity: 'CRITICAL',
+        message: expect.stringContaining('[STARTUP]'),
+      })] : []);
+      expect(result.warnings).toHaveLength(0);
+    } finally {
+      readSource.mockReset();
+    }
   });
 
   it('should detect an indirect three-node cross-package cycle', async () => {

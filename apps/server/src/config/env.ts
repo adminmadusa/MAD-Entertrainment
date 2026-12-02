@@ -252,18 +252,7 @@ export function validateEnv(): Readonly<Env> {
       // Ignore
     }
 
-    // Create audit event
-    try {
-      const { auditLog } = require('../utils/audit');
-      auditLog({
-        action: 'MOCK_PAYMENTS_PRODUCTION_BLOCKED',
-        status: 'failure',
-        description: errorMsg,
-      });
-    } catch (_err) {
-      // Ignore
-    }
-
+    // Runtime audit logging depends on validated configuration and a database connection.
     throw new Error(errorMsg);
   }
 

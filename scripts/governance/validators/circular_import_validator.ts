@@ -39,11 +39,11 @@ function norm(p: string): string {
   return p.replace(/\\/g, '/');
 }
 
-function isExcluded(file: string): boolean {
+function isExcluded(file: string, includeConfig = false): boolean {
   const n = norm(file);
   const excludedPaths = governanceConfig.scanScope?.excludedPaths || [];
   if (excludedPaths.some(ep => n === ep || n.startsWith(ep + '/'))) return true;
-  return EXCLUDED_FRAGMENTS.some(frag => n.includes(frag));
+  return EXCLUDED_FRAGMENTS.some(frag => n.includes(frag) && !(includeConfig && frag === '/config/'));
 }
 
 function isCrossPackage(fileA: string, fileB: string): boolean {
@@ -76,12 +76,12 @@ interface CycleRecord {
   isCrossPackage: boolean;
 }
 
-function detectCycles(files: string[]): CycleRecord[] {
+function detectCycles(files: string[], roots = files, runtimeOnly = false): CycleRecord[] {
   const fileSet = new Set(files.map(norm));
   const visited = new Set<string>();
   const found = new Map<string, CycleRecord>();
 
-  for (const startFile of files) {
+  for (const startFile of roots) {
     if (visited.has(norm(startFile))) continue;
 
     // Iterative DFS using an explicit stack
@@ -104,9 +104,9 @@ function detectCycles(files: string[]): CycleRecord[] {
         const absPath = path.resolve(WORKSPACE_ROOT, frame.file);
         let deps: string[] = [];
         if (fs.existsSync(absPath)) {
-          deps = DependencyAnalyzer.analyzeImports(frame.file)
+          deps = DependencyAnalyzer.analyzeImports(frame.file, runtimeOnly)
             .map(norm)
-            .filter(d => fileSet.has(d) && !isExcluded(d));
+            .filter(d => fileSet.has(d));
         }
         frame.deps = deps;
         frame.depIdx = 0;
@@ -157,22 +157,25 @@ export class CircularImportValidator implements GovernanceValidator {
     const warnings: ValidationError[] = [];
     const startTime = Date.now();
 
-    const eligible = files
+    const sourceFiles = files
       .map(norm)
-      .filter(f => {
-        if (isExcluded(f)) return false;
-        // Only TypeScript/JavaScript source files within apps/ or packages/
-        if (!f.match(/^(apps|packages)\//)) return false;
-        return /\.(ts|tsx|js|jsx)$/.test(f);
-      });
-
-    const cycles = detectCycles(eligible);
+      .filter(f => /^(apps|packages)\/.*\.(ts|tsx|js|jsx)$/.test(f));
+    const eligible = sourceFiles.filter(f => !isExcluded(f));
+    const startupFiles = sourceFiles.filter(f => !isExcluded(f, true));
+    const startupRoots = (governanceConfig.scanScope.startupConfigModules ?? [])
+      .filter(f => startupFiles.includes(f));
+    const startupCycles = detectCycles(startupFiles, startupRoots, true)
+      .filter(({ cycle }) => startupRoots.some(root => cycle.includes(root)));
+    const startupKeys = new Set(startupCycles.map(({ canonical }) => canonical));
+    const cycles = [...startupCycles, ...detectCycles(eligible).filter(c => !startupKeys.has(c.canonical))];
 
     for (const { canonical, cycle, isCrossPackage: crossPkg } of cycles) {
       const sourceFile = cycle[0];
-      const message = `Circular import cycle${crossPkg ? ' [CROSS-PACKAGE]' : ' [INTERNAL]'}: ${cycle.join(' → ')}`;
+      const startup = startupKeys.has(canonical);
+      const kind = crossPkg ? 'CROSS-PACKAGE' : startup ? 'STARTUP' : 'INTERNAL';
+      const message = `Circular import cycle [${kind}]: ${cycle.join(' → ')}`;
 
-      if (crossPkg) {
+      if (crossPkg || startup) {
         errors.push({
           file: sourceFile,
           line: 1,

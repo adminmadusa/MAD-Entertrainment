@@ -321,7 +321,7 @@ Adding new features, modules, or packages is structured around workspaces:
 - Workspace folder configurations and tsconfig path aliases.
 
 ### Repository Standard
-- **Circular Imports**: When adding packages, developers must run the compliance audit to confirm no circular imports are created.
+- **Circular Imports**: The governance audit blocks cross-package cycles and executable cycles through server environment initialization (`VAL-ARC-005`). Internal feature cycles retain their warning classification (`VAL-ARC-005b`).
 - **Validation Schema Alignment**: Follow the [contract boundary](#shared-contract-vs-internal-schema-boundary) when adding a schema and document the affected API in [ARCHITECTURE.md](ARCHITECTURE.md#api-contracts).
 
 ## API contracts
@@ -351,3 +351,5 @@ The [booking and health OpenAPI registrations](apps/server/src/config/booking-he
 [Server bootstrap](apps/server/src/server.ts) owns connection and worker lifecycle. [Database configuration](apps/server/src/config/database.ts) opens the Mongoose connection with validated runtime settings. Deployment provides the Atlas cluster connection. [Mongoose models](apps/server/src/models/) define collections, references, and indexes, and [migrations](apps/server/src/migrations/) own tracked schema transitions. Booking connects events, reservations, payments, tickets, and refund records. Use the affected models for exact collection names and relationships.
 
 Redis supports queues, cache and seat locks. Payment gateways, Cloudinary, mail transport and observability use validated [environment settings](apps/server/src/config/env.ts). See [Operations](OPERATIONS.md) for mapping hosted environments, access, and recovery.
+
+Environment validation runs before the runtime database and workers start. If production mock payments are enabled, validation reports the rejection to stderr and attempts to report it to Sentry before throwing. Database-backed audit logging depends on validated configuration.
