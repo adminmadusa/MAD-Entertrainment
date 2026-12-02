@@ -191,13 +191,16 @@ flowchart LR
   Verify --> Payment["PaymentService"]
   Hooks --> Payment
   Payment --> Confirm["PaymentBookingService"]
-  Confirm --> Mongo["MongoDB booking, payment, reservation, and ticket models"]
+  Confirm --> Mongo["MongoDB booking, payment, and reservation models"]
+  Confirm -->|Synchronous checkout| Issue["Booking ticket issuance service"]
   Payment --> Queue["BullMQ booking queue when async checkout is enabled"]
   Queue --> Worker["Booking worker and ticket delivery"]
+  Worker --> Issue
+  Issue --> Ticket["MongoDB ticket model and booking ticket count"]
 ```
 
 - The checkout page and event booking overlay share `apps/web/src/components/booking/CheckoutContent.tsx`. `useCheckoutPaymentFlow` uses the public API service to save checkout details and start or verify payment. The booking routes use the shared `checkoutDetailsSchema`. Payment intent and verification routes apply server payment validation and check booking ownership.
-- `apps/server/src/routes/public/payment.routes.ts` sends checkout verification and gateway webhooks through payment controllers to `PaymentService`. Signed webhooks and checkout verification have distinct validation steps and converge on shared confirmation logic. Confirmation updates `Booking`, `Payment`, and reservations. `PaymentBookingService` writes tickets in the synchronous path. When async checkout is enabled, `apps/server/src/workers/booking.worker.ts` handles ticket issuance after confirmation.
+- `apps/server/src/routes/public/payment.routes.ts` sends checkout verification and gateway webhooks through payment controllers to `PaymentService`. Signed webhooks and checkout verification have distinct validation steps and converge on shared confirmation logic. Confirmation updates `Booking`, `Payment`, and reservations. `PaymentBookingService` calls [`issueBookingTickets`](apps/server/src/services/public/booking/ticket-issuance.service.ts) within the synchronous transaction before creating the notification. The [booking worker](apps/server/src/workers/booking.worker.ts) calls the same service after confirmation, then enqueues PDF generation. See [ADR-018](docs/decisions/ADR-018-booking-ticket-issuance.md) for the ownership decision.
 - `Payment` and `Ticket` reference the booking. `Reservation` links the event to the booking and payment when assigned. Checkout confirmation and ticket history share `getBookingDownloadUrl` in `apps/web/src/lib/api/booking-download.service.ts`. The Web service and booking router use the [shared booking download contract](packages/shared/src/constants/booking-download.constants.ts). The booking router checks access before issuing a one-time token and serves the PDF when the client redeems it.
 
 ### Admin operations and background delivery

@@ -7,7 +7,7 @@ import { isRedisConnected } from '../config/redis';
 import { Booking } from '../models/booking.schema';
 import { DeadLetterJob } from '../models/dead-letter-job.schema';
 import { Event } from '../models/event.schema';
-import { Ticket } from '../models/ticket.schema';
+import { issueBookingTickets } from '../services/public/booking/ticket-issuance.service';
 import { QueueService } from '../services/queue.service';
 import { logger } from '../utils/logger';
 
@@ -24,8 +24,6 @@ export async function processBookingConfirm(bookingId: string): Promise<void> {
     throw new Error(`Event ${booking.eventId} not found for booking ${bookingId}`);
   }
 
-  // 1. Generate scan-ready QR Tickets with idempotent upserts
-  let ticketIndex = 1;
   if (!booking.tickets || !Array.isArray(booking.tickets)) {
     const fullBooking = await Booking.findById(booking._id).select('tickets');
     if (!fullBooking || !Array.isArray(fullBooking.tickets)) {
@@ -34,79 +32,8 @@ export async function processBookingConfirm(bookingId: string): Promise<void> {
     booking.tickets = fullBooking.tickets;
   }
 
-  // Mid-Flight Booking Protection: Verify and repair totalTickets if needed
-  let expectedTotalTickets = 0;
-  for (const t of booking.tickets) {
-    const tierConfig = event.ticketTiers?.find((tc) => tc.tier === t.tier);
-    expectedTotalTickets += t.quantity * (tierConfig?.groupSize || 1);
-  }
-  if (booking.totalTickets !== expectedTotalTickets) {
-    booking.totalTickets = expectedTotalTickets;
-    if (typeof Booking.updateOne === 'function') {
-      await Booking.updateOne({ _id: booking._id }, { $set: { totalTickets: expectedTotalTickets } });
-    }
-  }
+  await issueBookingTickets(booking, event);
 
-  for (const bookedTicket of booking.tickets) {
-    if (event.bookingMode === 'seat_based' && bookedTicket.seats) {
-      for (const seat of bookedTicket.seats) {
-        const ticketId = `TKT-${booking.bookingId}-${String(ticketIndex).padStart(3, '0')}`;
-        const qrCodeText = ticketId;
-
-        await Ticket.findOneAndUpdate(
-          { ticketId },
-          {
-            $setOnInsert: {
-              bookingId: booking._id,
-              eventId: booking.eventId,
-              tierName: bookedTicket.tierName,
-              tier: bookedTicket.tier,
-              admits: 1,
-              seatId: seat.seatId,
-              row: seat.row,
-              seatNumber: seat.number,
-              section: seat.section,
-              qrCode: qrCodeText,
-              qrCodeImage: `/api/public/tickets/${ticketId}/qr`,
-              assignmentStatus: 'unassigned',
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-        ticketIndex++;
-      }
-    } else {
-      // General admission - generate QRs matching count
-      const tierConfig = event.ticketTiers?.find(t => t.tier === bookedTicket.tier);
-      const groupSize = tierConfig?.groupSize || 1;
-      const totalAdmissions = bookedTicket.quantity * groupSize;
-
-      for (let i = 0; i < totalAdmissions; i++) {
-        const ticketId = `TKT-${booking.bookingId}-${String(ticketIndex).padStart(3, '0')}`;
-        const qrCodeText = ticketId;
-
-        await Ticket.findOneAndUpdate(
-          { ticketId },
-          {
-            $setOnInsert: {
-              bookingId: booking._id,
-              eventId: booking.eventId,
-              tierName: bookedTicket.tierName,
-              tier: bookedTicket.tier,
-              admits: 1,
-              qrCode: qrCodeText,
-              qrCodeImage: `/api/public/tickets/${ticketId}/qr`,
-              assignmentStatus: 'unassigned',
-            },
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
-        ticketIndex++;
-      }
-    }
-  }
-
-  // 3. Enqueue the next step: PDF generation
   await QueueService.enqueue(
     getQueueName('pdf-queue'),
     'pdf:generate',

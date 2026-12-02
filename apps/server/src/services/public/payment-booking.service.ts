@@ -8,11 +8,12 @@ import { Booking, IBooking } from '../../models/booking.schema';
 import { Coupon } from '../../models/coupon.schema';
 import { Event } from '../../models/event.schema';
 import { Payment, IPayment } from '../../models/payment.schema';
-import { Ticket } from '../../models/ticket.schema';
+import type { ITicket } from '../../models/ticket.schema';
 import { UserModel } from '../../models/user.schema';
 import { logger } from '../../utils/logger';
 import { createNotificationSafe } from '../notification.service';
 import { ReservationService } from '../reservation.service';
+import { issueBookingTickets } from './booking/ticket-issuance.service';
 import { PaymentInventoryService } from './payment-inventory.service';
 import { PaymentRefundService } from './payment-refund.service';
 
@@ -208,82 +209,13 @@ export class PaymentBookingService {
     }
 
     // 6. Generate Tickets & Notification (sync path only)
-    let generatedTickets = [];
+    const generatedTickets: (ITicket | null)[] = [];
     let syncNotification = null;
     if (!getEnv().ENABLE_ASYNC_CHECKOUT) {
-      // Mid-Flight Booking Protection: Verify and repair totalTickets if needed
-      let expectedTotalTickets = 0;
-      for (const t of booking.tickets) {
-        const tierConfig = event?.ticketTiers?.find((tc: any) => tc.tier === t.tier);
-        expectedTotalTickets += t.quantity * (tierConfig?.groupSize || 1);
-      }
-      if (booking.totalTickets !== expectedTotalTickets) {
-        booking.totalTickets = expectedTotalTickets;
-        if (typeof Booking.updateOne === 'function') {
-          await Booking.updateOne({ _id: booking._id }, { $set: { totalTickets: expectedTotalTickets } }, { session });
-        }
-      }
-
-      let ticketIndex = 1;
-      for (const bookedTicket of booking.tickets) {
-        if (event && event.bookingMode === 'seat_based' && bookedTicket.seats) {
-          for (const seat of bookedTicket.seats) {
-            const ticketId = `TKT-${booking.bookingId}-${String(ticketIndex).padStart(3, '0')}`;
-            const qrCodeText = ticketId;
-
-            const ticket = await Ticket.findOneAndUpdate(
-              { ticketId },
-              {
-                $setOnInsert: {
-                  bookingId: booking._id,
-                  eventId: booking.eventId,
-                  tierName: bookedTicket.tierName,
-                  tier: bookedTicket.tier,
-                  admits: 1,
-                  seatId: seat.seatId,
-                  row: seat.row,
-                  seatNumber: seat.number,
-                  section: seat.section,
-                  qrCode: qrCodeText,
-                  qrCodeImage: `/api/public/tickets/${ticketId}/qr`,
-                  assignmentStatus: 'unassigned',
-                },
-              },
-              { upsert: true, new: true, setDefaultsOnInsert: true, session }
-            );
-            generatedTickets.push(ticket);
-            ticketIndex++;
-          }
-        } else {
-          const tierConfig = event?.ticketTiers?.find((t: any) => t.tier === bookedTicket.tier);
-          const groupSize = tierConfig?.groupSize || 1;
-          const totalAdmissions = bookedTicket.quantity * groupSize;
-
-          for (let i = 0; i < totalAdmissions; i++) {
-            const ticketId = `TKT-${booking.bookingId}-${String(ticketIndex).padStart(3, '0')}`;
-            const qrCodeText = ticketId;
-
-            const ticket = await Ticket.findOneAndUpdate(
-              { ticketId },
-              {
-                $setOnInsert: {
-                  bookingId: booking._id,
-                  eventId: booking.eventId,
-                  tierName: bookedTicket.tierName,
-                  tier: bookedTicket.tier,
-                  admits: 1,
-                  qrCode: qrCodeText,
-                  qrCodeImage: `/api/public/tickets/${ticketId}/qr`,
-                  assignmentStatus: 'unassigned',
-                },
-              },
-              { upsert: true, new: true, setDefaultsOnInsert: true, session }
-            );
-            generatedTickets.push(ticket);
-            ticketIndex++;
-          }
-        }
-      }
+      await issueBookingTickets(booking, event, {
+        session,
+        onIssued: (ticket) => { generatedTickets.push(ticket); },
+      });
 
       const jobId = `email:dispatch:${booking._id}`;
       syncNotification = await createNotificationSafe({
