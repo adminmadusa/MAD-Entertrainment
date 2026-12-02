@@ -6,17 +6,17 @@ import { z } from 'zod';
 
 import {
   checkoutSchema,
-  paymentVerificationSchema,
   adminDlqRetrySchema,
   addGalleryItemsSchema,
   updateGallerySettingsSchema,
 } from '@mad/validations';
 
+import { registerPaymentVerificationOpenApi } from './payment-verification.openapi';
+
 export const registry = new OpenAPIRegistry();
 
 // ─── Register Shared Schemas ─────────────────────────────────
 const checkoutModel = registry.register('CheckoutInput', checkoutSchema);
-const paymentVerificationModel = registry.register('PaymentVerificationInput', paymentVerificationSchema);
 registry.register('AdminDlqRetryInput', adminDlqRetrySchema);
 registry.register('AddGalleryItemsInput', addGalleryItemsSchema);
 registry.register('UpdateGallerySettingsInput', updateGallerySettingsSchema);
@@ -140,27 +140,7 @@ registry.registerPath({
 });
 
 // 5. Verify Gateway Payment
-registry.registerPath({
-  method: 'post',
-  path: '/api/payments/verify',
-  summary: 'Verify Razorpay signature and confirm booking',
-  description: 'Cryptographically verifies the payment gateway HMAC signature. Upon success, booking is confirmed and ticket generation is dispatched.',
-  request: {
-    body: {
-      content: {
-        'application/json': {
-          schema: paymentVerificationModel,
-        },
-      },
-    },
-  },
-  responses: {
-    200: {
-      description: 'Payment signature verified and booking finalized',
-    },
-    400: { description: 'Cryptographic signature mismatch or booking already confirmed' },
-  },
-});
+registerPaymentVerificationOpenApi(registry);
 
 // 6. Diagnostics Reports
 registry.registerPath({

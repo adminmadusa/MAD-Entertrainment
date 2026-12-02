@@ -3,8 +3,10 @@ import { z } from 'zod';
 
 import { EventCategory } from '@mad/shared';
 
+import { generateOpenApiDocument } from '../config/openapi';
 import { listDJOperatorsQuerySchema } from './dj-operator.validation';
 import { listEventsQuerySchema } from './event.validation';
+import { verifyPaymentSchema } from './payment.validation';
 
 function expectAccepted(schema: z.ZodTypeAny, payload: unknown) {
   const result = schema.safeParse(payload);
@@ -16,6 +18,56 @@ function expectRejected(schema: z.ZodTypeAny, payload: unknown) {
   const result = schema.safeParse(payload);
   expect(result.success).toBe(false);
 }
+
+describe('payment verification request contract', () => {
+  const bookingId = 'MAD-2026-ABCDE';
+  const stripe = { bookingId, paymentIntentId: 'pi_example' };
+  const razorpay = {
+    bookingId,
+    razorpay_order_id: 'order_example',
+    razorpay_payment_id: 'pay_example',
+    razorpay_signature: 'example_signature',
+  };
+
+  it.each([
+    ['Stripe', stripe],
+    ['Razorpay', razorpay],
+    ['both gateway field groups', { ...stripe, ...razorpay }],
+  ])('still accepts %s', (_name, payload) => {
+    expectAccepted(verifyPaymentSchema, payload);
+  });
+
+  it.each([
+    ['missing booking reference', { paymentIntentId: stripe.paymentIntentId }],
+    ['missing gateway fields', { bookingId }],
+    ['empty Stripe ID', { ...stripe, paymentIntentId: '' }],
+    ['incomplete Razorpay fields', { bookingId, razorpay_order_id: razorpay.razorpay_order_id }],
+    ['undeclared field', { ...stripe, gateway: 'stripe' }],
+  ])('rejects %s', (_name, payload) => {
+    expectRejected(verifyPaymentSchema, payload);
+  });
+
+  it('documents the runtime request shape with Stripe as the first example', () => {
+    const doc = generateOpenApiDocument();
+    const request = doc.paths['/api/payments/verify'].post.requestBody;
+    const media = request.content['application/json'];
+    const schema = doc.components.schemas.PaymentVerificationInput;
+
+    expect(request.required).toBe(true);
+    expect(media.schema).toEqual({ $ref: '#/components/schemas/PaymentVerificationInput' });
+    expect(schema.required).toEqual(['bookingId']);
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.anyOf.map((branch: { required: string[] }) => branch.required)).toEqual([
+      ['paymentIntentId'],
+      ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+    ]);
+    expect(schema.anyOf[0].properties.paymentIntentId.minLength).toBe(1);
+    expect(Object.keys(media.examples)).toEqual(['stripe', 'razorpay']);
+    expect(media.examples.stripe.value).toEqual(stripe);
+    expectAccepted(verifyPaymentSchema, media.examples.stripe.value);
+    expectAccepted(verifyPaymentSchema, media.examples.razorpay.value);
+  });
+});
 
 describe('public query validation schemas', () => {
   it.each([

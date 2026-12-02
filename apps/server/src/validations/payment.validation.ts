@@ -26,6 +26,11 @@ export const createPaymentIntentSchema = z.object({
   }),
 }).strict();
 
+export const PAYMENT_VERIFICATION_FIELD_GROUPS = [
+  ['paymentIntentId'],
+  ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+] as const;
+
 export const verifyPaymentSchema = z
   .object({
     bookingId: bookingReferenceSchema,
@@ -36,8 +41,9 @@ export const verifyPaymentSchema = z
   })
   .strict()
   .refine(
-    (data) =>
-      (data.razorpay_order_id && data.razorpay_payment_id && data.razorpay_signature) || data.paymentIntentId,
+    (data) => PAYMENT_VERIFICATION_FIELD_GROUPS.some((fields) =>
+      fields.every((field) => Boolean(data[field]))
+    ),
     { message: 'Stripe paymentIntentId or Razorpay verification fields are required' }
   );
 
