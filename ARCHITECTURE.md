@@ -182,6 +182,8 @@ The runtime stack consists of:
 | Admin web | `apps/admin/src/app/layout.tsx`, `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/providers/AdminAuthProvider.tsx`, `apps/admin/src/lib/api/client.ts` | Admin session and page access, React Query, admin API calls. Express enforces authorization. |
 | Express API | `apps/server/src/server.ts`, `apps/server/src/app.ts`, `apps/server/src/routes/index.ts` | Bootstrap MongoDB, Redis, Socket.IO, and workers. Mount shared middleware and public/admin routers under `/api`. Route middleware applies authentication, authorization, and validation. Controllers delegate domain work to services and pass failures to the API error handler. |
 
+Socket.IO handlers call `BookingAccessService` directly for booking room ownership checks. Booking and reservation services publish updates through `apps/server/src/config/socket.ts`.
+
 ### Repository Standard
 - **Connection Isolation**: All connections to external infrastructure (MongoDB, Redis, Stripe) must be established at server startup in `server.ts`. The Express application configuration in `app.ts` must remain side-effect-free to facilitate isolated testing.
 - **Queue Separation**: Asynchronous work must be enqueued via `QueueService` rather than executed directly within HTTP request cycles.

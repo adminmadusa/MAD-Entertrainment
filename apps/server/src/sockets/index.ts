@@ -9,7 +9,7 @@ import { getRedis, isRedisConnected, releaseLockAtomic } from '../config/redis';
 import { Booking } from '../models/booking.schema';
 import { Event } from '../models/event.schema';
 import { SeatLayout } from '../models/seat-layout.schema';
-import { PublicBookingService } from '../services/public/booking.service';
+import { BookingAccessService } from '../services/public/booking/booking-access.service';
 import { auditLog } from '../utils/audit';
 import { runWithContext } from '../utils/context';
 import { logger } from '../utils/logger';
@@ -436,7 +436,7 @@ export function registerSocketHandlers(socket: Socket): void {
 
       let hasAccess = false;
       try {
-        PublicBookingService.assertBookingAccess(
+        BookingAccessService.assertBookingAccess(
           booking,
           { userId: reqUserId, sessionId: reqSessionId },
           'ActiveCheckout'
