@@ -30,6 +30,15 @@ describe('getBookingDownloadUrl', () => {
     expect(post).toHaveBeenCalledWith('/bookings/MAD-2026-ABCDE/download-token', {}, { headers: {} });
   });
 
+  it('continues to encode path and query values independently', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { data: { downloadToken: 'token &+' } } });
+
+    await expect(getBookingDownloadUrl('booking/id')).resolves.toBe(
+      '/api/bookings/booking%2Fid/download?token=token%20%26%2B'
+    );
+    expect(post).toHaveBeenCalledWith('/bookings/booking%2Fid/download-token', {}, { headers: {} });
+  });
+
   it('does not provide a download URL when authorization fails or the token is missing', async () => {
     const error = new Error('Forbidden');
     vi.spyOn(apiClient, 'post')
