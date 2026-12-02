@@ -27,6 +27,10 @@ export class BacklogCommand extends Command {
 
   async execute(context: ExecutionContext, _args: string[]): Promise<OutputModel> {
     const backlogConfigPath = context.config.documentation.backlog;
+    if (!backlogConfigPath) {
+      context.logger.error('Set GOVERNANCE_BACKLOG_PATH to a maintained backlog file.');
+      return { type: 'backlog', success: false, exitCode: ExitCode.MISSING_DOCUMENTATION };
+    }
     const backlogMdPath = join(context.repoRoot, backlogConfigPath);
     const backlogJsonPath = backlogMdPath.replace(/\.md$/, '.json');
 

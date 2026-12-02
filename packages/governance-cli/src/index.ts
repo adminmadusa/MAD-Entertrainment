@@ -6,10 +6,8 @@ import { resolve, dirname, join } from 'path';
 import { BacklogCommand } from './commands/BacklogCommand';
 import { BaselineCommand } from './commands/BaselineCommand';
 import { ChangelogCommand } from './commands/ChangelogCommand';
-import { CleanupCommand } from './commands/CleanupCommand';
 import { DoctorCommand } from './commands/DoctorCommand';
 import { HelpCommand } from './commands/HelpCommand';
-import { InitCommand } from './commands/InitCommand';
 import { PRCommand } from './commands/PRCommand';
 import { ReleaseCommand } from './commands/ReleaseCommand';
 import { RoadmapCommand } from './commands/RoadmapCommand';
@@ -87,10 +85,8 @@ async function main() {
   // Register Core & Productivity commands
   builder.registerCommand(new HelpCommand());
   builder.registerCommand(new VersionCommand());
-  builder.registerCommand(new InitCommand());
   builder.registerCommand(new DoctorCommand());
   builder.registerCommand(new StatusCommand());
-  builder.registerCommand(new CleanupCommand());
   builder.registerCommand(new WalkthroughCommand());
   builder.registerCommand(new PRCommand());
   builder.registerCommand(new BacklogCommand());
