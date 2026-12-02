@@ -65,5 +65,12 @@
     "qs": "^6.16.1",
     "fast-copy": "^4.1.0",
     "morgan": "^1.12.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "socket.io>engine.io": "6.6.12",
+      "engine.io>ws": "8.23.0",
+      "socket.io-adapter>ws": "8.23.0"
+    }
   }
 }
