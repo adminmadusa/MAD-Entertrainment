@@ -12,7 +12,7 @@ vi.mock('fs', () => ({
 describe('AdrValidator', () => {
   const validator = new AdrValidator();
 
-  it('should pass on correct ADR structures and index', async () => {
+  it('should pass on correct ADR structures and generate an index', async () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readdirSync).mockImplementation((path) => {
       const fullPath = typeof path === 'string' ? path : '';
@@ -54,19 +54,13 @@ describe('AdrValidator', () => {
 ## References
 `;
       }
-      if (fullPath.endsWith('ADR_INDEX.md')) {
-        return `
-# ADR Index
-| ADR | Title | Status | Category | Last Updated | Link |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **ADR-001** | Booking | Implemented | Category | 2026-06-25 | [ADR-001](ADR-001-booking.md) |
-`;
-      }
       return '';
     });
 
-    const result = await validator.run([]);
-    expect(result.errors.length).toBe(0);
+    const collect = vi.fn();
+    const result = await validator.run([], undefined, collect);
+    expect(result.errors).toHaveLength(0);
+    expect(collect).toHaveBeenCalledWith(['- [ADR-001: Booking](docs/decisions/ADR-001-booking.md) — Implemented']);
   });
 
   it('should detect invalid ADR naming conventions', async () => {
@@ -101,9 +95,6 @@ describe('AdrValidator', () => {
 - **Decision Category**: Category
 `;
       }
-      if (fullPath.endsWith('ADR_INDEX.md')) {
-        return '';
-      }
       return '';
     });
 
@@ -111,4 +102,22 @@ describe('AdrValidator', () => {
     expect(result.success).toBe(false);
     expect(result.errors.some(e => e.rule === 'Missing Template Heading')).toBe(true);
   });
+
+  it('reports removal of a previously tracked decision', async () => {
+    const removed = 'docs/decisions/ADR-017-coupon.md';
+    vi.mocked(fs.existsSync).mockImplementation(path => !String(path).endsWith(removed));
+    vi.mocked(fs.readdirSync).mockReturnValue([] as any);
+
+    const result = await validator.run([], {
+      requiredDocuments: [],
+      dependencyMatrix: [],
+      changedFiles: [removed],
+    });
+    expect(result.errors).toContainEqual(expect.objectContaining({
+      file: removed,
+      rule: 'Orphan Index Entry',
+      severity: 'ERROR',
+    }));
+  });
+
 });

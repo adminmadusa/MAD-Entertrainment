@@ -89,8 +89,7 @@ export class ExecutionEngine {
         'Missing Decisions Directory', 'Read Directory Error', 'Invalid ADR Naming', 'Malformed H1 Title',
         'Missing H1 Heading', 'Missing ADR Status', 'Invalid ADR Lifecycle Status', 'Missing ADR Date',
         'Invalid ADR Date Format', 'Missing ADR Authors', 'Missing ADR Related Documents', 'Missing ADR Metadata',
-        'Missing Template Heading', 'Duplicate ADR Number', 'ADR Number Gap', 'Missing ADR Index',
-        'Missing Index Entry', 'Index Title Mismatch', 'Index Status Mismatch', 'Orphan Index Entry'
+        'Missing Template Heading', 'Duplicate ADR Number', 'ADR Number Gap', 'Orphan Index Entry'
       ],
       supportedFileTypes: ['.md'],
       priority: 45,

@@ -62,12 +62,18 @@ export class ExecutionScheduler {
 
       // Filter out general excludedPaths for all validators
       if (excludedPaths.length > 0) {
-        targetFiles = targetFiles.filter(file => !excludedPaths.some(p => file === p || file.startsWith(p + '/')));
+        targetFiles = targetFiles.filter(file => !excludedPaths.some(path =>
+          (validatorId !== 'LinkValidator' || path !== '.agents') &&
+          (file === path || file.startsWith(path + '/')),
+        ));
       }
 
       // If validator targets documentation (.md), also filter out documentationExclusions
-      if (def.supportedFileTypes && def.supportedFileTypes.includes('.md') && docExclusions.length > 0) {
-        targetFiles = targetFiles.filter(file => !docExclusions.some(p => file === p || file.startsWith(p + '/')));
+      if (def.supportedFileTypes?.includes('.md') && docExclusions.length > 0) {
+        targetFiles = targetFiles.filter(file => !docExclusions.some(path =>
+          (validatorId !== 'LinkValidator' || path !== 'apps/web/src/content/legal') &&
+          (file === path || file.startsWith(path + '/')),
+        ));
       }
 
       const memStart = process.memoryUsage().heapUsed;

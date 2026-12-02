@@ -165,4 +165,4 @@ Enforce similar state machine facades for bookings and seating locking mechanism
 
 ## References
 - [ADR-009-payment-refund-decomposition.md](ADR-009-payment-refund-decomposition.md)
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)

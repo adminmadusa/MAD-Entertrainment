@@ -1,12 +1,14 @@
 # ADR-005: Git Governance Engine Core Design Principles & Schema Contracts
 
+> The experimental implementation described in this record was retired. See [current governance](../../GOVERNANCE.md#rule-reference) for supported tooling. The decision below records its original context.
+
 ## Metadata
 - **Status**: Accepted
 - **Date**: 2026-07-04
 - **Authors**: AI Architecture Agent & Repository Owner
 - **Reviewers**: Repository Governance Owner, Architecture Review Board
 - **Decision Category**: Governance
-- **Related Documents**: [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md), [AGENTS.md](../../AGENTS.md), [ADR-004-governance-execution-engine.md](ADR-004-governance-execution-engine.md)
+- **Related Documents**: [GOVERNANCE.md](../../GOVERNANCE.md), [AGENTS.md](../../AGENTS.md), [ADR-004-governance-execution-engine.md](ADR-004-governance-execution-engine.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: None
 
@@ -202,5 +204,5 @@ The following future milestones separate the accepted core design from planned e
 ---
 
 ## References
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)
 - [AGENTS.md](../../AGENTS.md)

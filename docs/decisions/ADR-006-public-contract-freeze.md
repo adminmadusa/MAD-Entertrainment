@@ -1,5 +1,7 @@
 # ADR-006: Repository Governance Platform — Public Contract Freeze
 
+> The experimental implementation described in this record was retired. See [current governance](../../GOVERNANCE.md#rule-reference) for supported tooling. The decision below records its original context.
+
 ## Metadata
 - **Status**: Accepted
 - **Date**: 2026-07-04
@@ -429,4 +431,4 @@ The following exit criteria are tracked for this phase:
 
 ## References
 - [ADR-005](ADR-005-git-governance-engine-design-principles.md)
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)

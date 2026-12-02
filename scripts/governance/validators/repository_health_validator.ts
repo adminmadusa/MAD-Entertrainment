@@ -11,19 +11,6 @@ import { governanceConfig } from '../core/governance.config';
 
 const workspaceRoot = resolve(__dirname, '../../..');
 
-const MANDATORY_SSOT_DOCUMENTS = [
-  'README.md',
-  'REPOSITORY_GOVERNANCE.md',
-  'ARCHITECTURE.md',
-  'DEPLOYMENT_MAP.md',
-  'API_CONTRACTS.md',
-  'CHANGELOG.md',
-  'RUNBOOK.md',
-  'TESTING.md',
-  'AGENTS.md',
-  'docs/decisions/README.md'
-];
-
 export class RepositoryHealthValidator implements GovernanceValidator {
   readonly name = 'RepositoryHealthValidator';
 
@@ -125,7 +112,7 @@ export class RepositoryHealthValidator implements GovernanceValidator {
       }
       const fileMetadata = parseMarkdownMetadata(content);
 
-      const isMandatory = MANDATORY_SSOT_DOCUMENTS.includes(relPath);
+      const isMandatory = Object.hasOwn(governanceConfig.documentationGovernance.requiredDocuments, relPath) || metadata.requiredDocuments.includes(relPath);
       const isADRFile = /docs\/decisions\/ADR-\d{3}-.*\.md$/.test(relPath);
       const isTemplateOrIndex = relPath.endsWith('TEMPLATE.md') || relPath.endsWith('INDEX.md') || relPath.endsWith('README.md') || relPath.startsWith('docs/governance/rules/') || relPath.includes('/templates/');
 
@@ -158,7 +145,7 @@ export class RepositoryHealthValidator implements GovernanceValidator {
               file: relPath,
               rule: 'SSOT Owner Inconsistency',
               severity: 'ERROR',
-              message: `Owner "${owner}" does not align with the expected role specified in REPOSITORY_GOVERNANCE.md: "${expectedOwner}"`,
+              message: `Owner "${owner}" does not align with the expected role specified in the document policy: "${expectedOwner}"`,
             });
             ownerMismatchCount++;
           }
@@ -207,7 +194,7 @@ export class RepositoryHealthValidator implements GovernanceValidator {
       const isRequired = metadata.requiredDocuments.some(doc => matchMatrixDoc(relPath, doc));
       const isADR = relPath.startsWith('docs/decisions/') || relPath === 'docs/decisions';
       const isTemplate = relPath.endsWith('TEMPLATE.md');
-      const isExplicitlyExcluded = ['README.md', 'REPOSITORY_GOVERNANCE.md', 'CHANGELOG.md'].includes(relPath);
+      const isExplicitlyExcluded = ['README.md', 'GOVERNANCE.md', 'CHANGELOG.md'].includes(relPath);
 
       if (!isRequired && !isADR && !isTemplate && !isExplicitlyExcluded) {
         if (!referencedFiles.has(relPath)) {

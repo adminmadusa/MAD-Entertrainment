@@ -34,6 +34,8 @@ export interface DocOwnership {
 export interface GovernanceMetadata {
   requiredDocuments: string[];
   dependencyMatrix: DocDependency[];
+  changedFiles?: string[];
+  baseSha?: string;
   ownershipMatrix?: DocOwnership[];
 }
 

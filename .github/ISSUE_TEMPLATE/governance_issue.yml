@@ -13,7 +13,7 @@ body:
       label: "Governance Request Type"
       options:
         - "Create new Architecture Decision Record (ADR)"
-        - "Modify REPOSITORY_GOVERNANCE.md or AGENTS.md policy"
+        - "Modify GOVERNANCE.md or AGENTS.md policy"
         - "Register/renew an audit exception"
         - "Add, modify, or remove a governance validator rule"
         - "Other structural/governance issue"
@@ -41,7 +41,7 @@ body:
     attributes:
       label: "Governance Compliance Check"
       options:
-        - label: "I have reviewed the REPOSITORY_GOVERNANCE.md and AGENTS.md files."
+        - label: "I have reviewed the GOVERNANCE.md and AGENTS.md files."
           required: true
         - label: "I understand that governance changes require Review Board approval."
           required: true

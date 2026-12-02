@@ -1,8 +1,8 @@
 ---
 name: git-workflow
-description: "Branch creation, staging, commit rules, and cleanup operations matching MAD guidelines."
+description: "Review changes and verify the branch and pull request lifecycle."
 ---
 
-# Git Workflow Skill
+# Git Workflow
 
-Check the current branch, status, upstream, and intended diff. Follow [branch and PR policy](../../../REPOSITORY_GOVERNANCE.md#8-branch--pr-governance) for the issue-to-PR lifecycle and post-merge cleanup. Verify CI and integration before deleting a branch.
+Use [Governance](../../../GOVERNANCE.md#8-branch--pr-governance). Verify scope, working tree, upstream, PR state, checks, integration evidence, and final branch sync. Confirm merge before cleanup. Preserve any unmerged work and report observed local and remote state.

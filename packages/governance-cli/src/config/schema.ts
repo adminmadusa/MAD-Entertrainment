@@ -31,7 +31,7 @@ export interface RepositoryConfig {
 }
 
 export interface DocumentationConfig {
-  backlog: string;
+  backlog?: string;
   roadmap: string;
   root: string;
   walkthroughs: string;
@@ -63,7 +63,7 @@ export const getDefaults = (): GovernanceConfig => ({
     packageManager: process.env.GOVERNANCE_PACKAGE_MANAGER ?? 'pnpm',
   },
   documentation: {
-    backlog: process.env.GOVERNANCE_BACKLOG_PATH ?? 'docs/design-system/backlog/BACKLOG.md',
+    backlog: process.env.GOVERNANCE_BACKLOG_PATH,
     roadmap: process.env.GOVERNANCE_ROADMAP_PATH ?? 'packages/governance-cli/data/roadmap.json',
     root: process.env.GOVERNANCE_DOCS_ROOT ?? 'docs/',
     walkthroughs: process.env.GOVERNANCE_WALKTHROUGHS_PATH ?? 'docs/walkthroughs/',

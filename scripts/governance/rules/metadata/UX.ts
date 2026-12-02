@@ -4,7 +4,7 @@ import { RuleDefinition } from '../types';
 // ─── UI-001 UX Governance Rules (VAL-UX-001 → VAL-UX-003) ────────────────────
 // These rules enforce behavioral experience standards from the MAD UI/UX
 // Governance Standard (UI-001) and INTERACTION_GUIDELINES.md.
-// Source: UI_UX_GOVERNANCE.md Sections 13 & 14
+// Source: DESIGN.md Sections 13 & 14
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const uxRules: RuleDefinition[] = [
@@ -19,7 +19,7 @@ export const uxRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UX-001.md',
+    documentation: 'DESIGN.md#rule-implementation-notes',
     remediation:
       'Add a loading state branch. Prefer skeleton screens for loads > 1s. See INTERACTION_GUIDELINES.md Loading Patterns.',
     supportsAutofix: false,
@@ -28,7 +28,7 @@ export const uxRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ux', 'loading', 'states', 'ui-001', 'static-analysis'],
     governanceSource: {
-      document: 'UI_UX_GOVERNANCE.md',
+      document: 'DESIGN.md',
       section: '14. Loading Experience',
       standard: 'UI-001',
     },
@@ -45,7 +45,7 @@ export const uxRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UX-002.md',
+    documentation: 'DESIGN.md#rule-implementation-notes',
     remediation:
       'Implement an empty state with a contextual icon, explanatory text, and a primary call-to-action. Never render a blank container. See INTERACTION_GUIDELINES.md Empty States.',
     supportsAutofix: false,
@@ -54,7 +54,7 @@ export const uxRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ux', 'empty-state', 'states', 'ui-001', 'static-analysis'],
     governanceSource: {
-      document: 'UI_UX_GOVERNANCE.md',
+      document: 'DESIGN.md',
       section: '13. Empty States',
       standard: 'UI-001',
     },
@@ -71,7 +71,7 @@ export const uxRules: RuleDefinition[] = [
     owner: 'UI UX Guild',
     defaultStatus: 'NEW',
     ciPolicy: 'WARN',
-    documentation: 'docs/governance/rules/VAL-UX-003.md',
+    documentation: 'DESIGN.md#rule-implementation-notes',
     remediation:
       'Add an error state branch with a user-friendly message and a Retry button. Wrap page-level components in ErrorBoundary. See INTERACTION_GUIDELINES.md Error Handling.',
     supportsAutofix: false,
@@ -80,7 +80,7 @@ export const uxRules: RuleDefinition[] = [
     status: 'ACTIVE',
     tags: ['ux', 'error-state', 'states', 'ui-001', 'static-analysis'],
     governanceSource: {
-      document: 'UI_UX_GOVERNANCE.md',
+      document: 'DESIGN.md',
       section: 'Data states',
       standard: 'UI-001',
     },

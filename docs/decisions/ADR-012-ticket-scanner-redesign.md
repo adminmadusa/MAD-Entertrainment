@@ -141,5 +141,5 @@ Allows real-time gate metrics scanning monitoring and volunteer check-in support
 If multiple concurrent scanner devices overload the database, query aggregation for statistics could be cached in Redis with a write-through invalidation strategy.
 
 ## References
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)

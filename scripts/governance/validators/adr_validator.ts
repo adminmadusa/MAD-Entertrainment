@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, existsSync } from 'fs';
 import { resolve, join } from 'path';
 import { GovernanceValidator } from '../core/validator';
-import { ValidationResult, ValidationError } from '../core/types';
+import { ValidationResult, ValidationError, GovernanceMetadata } from '../core/types';
 
 const workspaceRoot = resolve(__dirname, '../../..');
 const DECISIONS_DIR = 'docs/decisions';
@@ -37,7 +37,11 @@ const REQUIRED_ADR_HEADINGS = [
 export class AdrValidator implements GovernanceValidator {
   readonly name = 'AdrValidator';
 
-  public async run(files: string[]): Promise<ValidationResult> {
+  public async run(
+    files: string[],
+    metadata?: GovernanceMetadata,
+    onIndex?: (rows: string[]) => void,
+  ): Promise<ValidationResult> {
     const errors: ValidationError[] = [];
     const warnings: ValidationError[] = [];
     const startTime = Date.now();
@@ -264,8 +268,20 @@ export class AdrValidator implements GovernanceValidator {
       expectedNum++;
     }
 
-    // 4. Validate ADR_INDEX.md alignment
-    this.validateIndex(adrNumbers, errors);
+    for (const path of metadata?.changedFiles ?? []) {
+      if (/^docs\/decisions\/ADR-\d{3}-[^/]+\.md$/.test(path) && !existsSync(resolve(workspaceRoot, path))) {
+        errors.push({
+          file: path,
+          rule: 'Orphan Index Entry',
+          severity: 'ERROR',
+          message: 'Preserve the numbered decision record and mark it superseded or deprecated instead of deleting or renaming it.',
+        });
+      }
+    }
+
+    onIndex?.(adrNumbers.map(({ num, file, title, status }) =>
+      `- [ADR-${String(num).padStart(3, '0')}: ${title}](${file}) — ${status}`,
+    ));
 
     return this.getResult(startTime, errors, warnings, passedCount, failedCount);
   }
@@ -352,122 +368,6 @@ export class AdrValidator implements GovernanceValidator {
     }
 
     return headings;
-  }
-
-  /**
-   * Validate that ADR_INDEX.md aligns perfectly with existing files.
-   */
-  private validateIndex(
-    existingAdrs: { num: number; file: string; title: string; status: string }[],
-    errors: ValidationError[]
-  ) {
-    const indexPath = resolve(workspaceRoot, 'docs/decisions/ADR_INDEX.md');
-    if (!existsSync(indexPath)) {
-      errors.push({
-        file: 'docs/decisions/ADR_INDEX.md',
-        rule: 'Missing ADR Index',
-        severity: 'ERROR',
-        message: 'ADR_INDEX.md is missing from the decisions directory.'
-      });
-      return;
-    }
-
-    const content = readFileSync(indexPath, 'utf8');
-    const lines = content.split(/\r?\n/);
-    const indexEntries: { adrId: string; title: string; status: string; link: string }[] = [];
-
-    // Parse the markdown table
-    // Row format: | **ADR-001** | Booking Ownership | Implemented | Category | Date | [ADR-001](link) |
-    let inTable = false;
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('|')) {
-        if (trimmed.includes('---|') || trimmed.toLowerCase().includes('| adr |')) {
-          inTable = true;
-          continue;
-        }
-
-        if (inTable) {
-          const cells = trimmed.split('|').map(c => c.trim()).filter((_, idx, arr) => idx > 0 && idx < arr.length - 1);
-          if (cells.length >= 6) {
-            // Clean bold markings from ADR Id
-            const adrId = cells[0].replace(/\*\*/g, '').trim();
-            const title = cells[1];
-            const status = cells[2];
-            const linkCell = cells[5];
-
-            // Extract link path from markdown e.g. [ADR-001](file:///...)
-            let link = '';
-            const linkMatch = /\[[^\]]+\]\(([^)]+)\)/.exec(linkCell);
-            if (linkMatch) {
-              link = linkMatch[1];
-            }
-
-            indexEntries.push({ adrId, title, status, link });
-          }
-        }
-      } else {
-        inTable = false;
-      }
-    }
-
-    // Check index consistency
-    // Match each file with an index entry
-    const entryMap = new Map<string, typeof indexEntries[0]>();
-    for (const entry of indexEntries) {
-      entryMap.set(entry.adrId, entry);
-    }
-
-    for (const adr of existingAdrs) {
-      const adrId = `ADR-${String(adr.num).padStart(3, '0')}`;
-      const entry = entryMap.get(adrId);
-
-      if (!entry) {
-        errors.push({
-          file: 'docs/decisions/ADR_INDEX.md',
-          rule: 'Missing Index Entry',
-          severity: 'ERROR',
-          message: `ADR "${adrId}" exists as a file but is not registered in ADR_INDEX.md.`
-        });
-      } else {
-        // Validate title
-        // We do a loose comparison of the titles (case-insensitive, ignoring minor formatting)
-        const cleanAdrTitle = adr.title.toLowerCase().replace(/[\s\-_]/g, '');
-        const cleanEntryTitle = entry.title.toLowerCase().replace(/[\s\-_]/g, '');
-
-        if (!cleanAdrTitle.includes(cleanEntryTitle) && !cleanEntryTitle.includes(cleanAdrTitle)) {
-          errors.push({
-            file: 'docs/decisions/ADR_INDEX.md',
-            rule: 'Index Title Mismatch',
-            severity: 'ERROR',
-            message: `Title for "${adrId}" in index ("${entry.title}") does not match the actual ADR H1 title ("${adr.title}").`
-          });
-        }
-
-        // Validate status
-        if (entry.status.toLowerCase() !== adr.status.toLowerCase()) {
-          errors.push({
-            file: 'docs/decisions/ADR_INDEX.md',
-            rule: 'Index Status Mismatch',
-            severity: 'ERROR',
-            message: `Status for "${adrId}" in index ("${entry.status}") does not match status in ADR metadata ("${adr.status}").`
-          });
-        }
-      }
-    }
-
-    // Check for entries in index that do not exist as files
-    const fileSet = new Set(existingAdrs.map(adr => `ADR-${String(adr.num).padStart(3, '0')}`));
-    for (const entry of indexEntries) {
-      if (entry.adrId.startsWith('ADR-') && !fileSet.has(entry.adrId)) {
-        errors.push({
-          file: 'docs/decisions/ADR_INDEX.md',
-          rule: 'Orphan Index Entry',
-          severity: 'ERROR',
-          message: `ADR "${entry.adrId}" is registered in ADR_INDEX.md but no corresponding ADR file exists.`
-        });
-      }
-    }
   }
 
   private getResult(

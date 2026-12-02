@@ -54,7 +54,7 @@ export class CrossReferenceValidator implements GovernanceValidator {
         if (visited.get(neighbor) === 'VISITING') {
           const cyclePath = [...path, neighbor].join(' -> ');
           errors.push({
-            file: 'REPOSITORY_GOVERNANCE.md',
+            file: 'GOVERNANCE.md',
             rule: 'Circular Document Dependency',
             severity: 'ERROR',
             message: `Circular dependency detected in Document Dependency Matrix: ${cyclePath}`,
@@ -79,7 +79,7 @@ export class CrossReferenceValidator implements GovernanceValidator {
    */
   private verifyRelatedDocuments(files: string[], metadata: GovernanceMetadata, errors: ValidationError[]) {
     // Build a map of document filename to its dependsOn list
-    // E.g. "ARCHITECTURE.md" -> ["REPOSITORY_GOVERNANCE.md"]
+    // E.g. "ARCHITECTURE.md" -> ["GOVERNANCE.md"]
     const dependencyMap = new Map<string, string[]>();
     for (const dep of metadata.dependencyMatrix) {
       dependencyMap.set(dep.document, dep.dependsOn);
@@ -121,22 +121,7 @@ export class CrossReferenceValidator implements GovernanceValidator {
         }
       }
 
-      // Check if this document has dependency rules defined in the matrix
-      // Match by filename or by path. E.g. "ARCHITECTURE.md" or "docs/decisions"
-      let docKey = relPath;
-      if (relPath.startsWith('docs/decisions/')) {
-        if (relPath === 'docs/decisions/README.md') {
-          docKey = 'docs/decisions';
-        } else {
-          continue; // Skip individual ADRs, templates, and indices
-        }
-      }
-
-      const dependencies = dependencyMap.get(docKey) || [];
-      for (const dep of dependencies) {
-        // Resolve target document filename. If dep is "docs/decisions", it refers to docs/decisions/README.md
-        const targetFilename = dep === 'docs/decisions' ? 'docs/decisions/README.md' : dep;
-
+      for (const targetFilename of dependencyMap.get(relPath) ?? []) {
         if (!linkedFiles.has(targetFilename)) {
           errors.push({
             file: relPath,

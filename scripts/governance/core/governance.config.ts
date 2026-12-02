@@ -109,14 +109,22 @@ export const governanceConfig = {
     fieldExemptions: ["apps/admin/src/app/events/new/_components/Field.tsx"],
   },
   documentationGovernance: {
+    requiredDocuments: {
+      'README.md': { ownerRole: 'Documentation Owner', reviewCycle: 'Ongoing', sections: ['Overview', 'Getting Started'], dependsOn: [] },
+      'AGENTS.md': { ownerRole: 'Repository Governance Owner', reviewCycle: 'Quarterly', sections: ['Responsibilities', 'Workflow'], dependsOn: ['GOVERNANCE.md'] },
+      'ARCHITECTURE.md': { ownerRole: 'Repository Architecture', reviewCycle: 'Bi-annual', sections: ['Package Responsibilities', 'System Data Flows', 'API contracts', 'Data and integrations'], dependsOn: ['GOVERNANCE.md'] },
+      'PRODUCT.md': { ownerRole: 'Product Owner', reviewCycle: 'Ongoing', sections: ['Customer experience', 'Booking and payments', 'Refunds'], dependsOn: [] },
+      'DESIGN.md': { ownerRole: 'MAD Engineering Governance', reviewCycle: 'Quarterly', sections: ['Responsive Design', 'Accessibility', 'Merge Gate'], dependsOn: ['PRODUCT.md'] },
+      'GOVERNANCE.md': { ownerRole: 'Repository Governance Owner', reviewCycle: 'Quarterly', sections: ['Branch & PR Governance', 'Repository Change & Deprecation Policy', 'Architecture decisions', 'Automated quality gates'], dependsOn: [] },
+      'OPERATIONS.md': { ownerRole: 'Platform/Deployment Owner', reviewCycle: 'Bi-annual', sections: ['Environment Matrix', 'Database Backup & Restore', 'Incident Response', 'Verification Requirements'], dependsOn: ['ARCHITECTURE.md', 'GOVERNANCE.md'] },
+      'CHANGELOG.md': { ownerRole: 'Repository Governance Owner', reviewCycle: 'Ongoing', sections: ['Version History'], dependsOn: ['GOVERNANCE.md'] },
+    },
+
     approvedGeneratedDirs: ["reports/", ".governance/"],
     disallowedTempPatterns: ["temp", "tmp", "draft", "backup"],
     exemptEntrypoints: [
       "README.md",
-      "REPOSITORY_GOVERNANCE.md",
-      "docs/decisions/README.md",
-      "docs/decisions/ADR_INDEX.md",
-      "docs/decisions/ADR_TEMPLATE.md",
+      "GOVERNANCE.md",
     ],
     duplicateThreshold: {
       error: 95,
@@ -138,8 +146,10 @@ export const governanceConfig = {
   },
   codeQuality: {
     thresholds: {
-      componentMaxLines: 249,
-      hookMaxLines: 249,
+      overallMaxLines: 250,
+      pageMaxLines: 100,
+      componentMaxLines: 150,
+      hookMaxLines: 150,
       controllerMaxLines: 200,
       serviceMaxLines: 249,
       schemaMaxLines: 249,

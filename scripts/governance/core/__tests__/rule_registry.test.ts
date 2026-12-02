@@ -293,7 +293,7 @@ describe('UI-001 Governance Rules — governanceSource traceability', () => {
     }
   });
 
-  it('every governanceSource must reference UI_UX_GOVERNANCE.md', () => {
+  it('every governanceSource must reference DESIGN.md', () => {
     const allRules = RuleRegistry.getAllRules();
     const ui001Rules = allRules.filter(r => r.tags.includes('ui-001'));
 
@@ -301,8 +301,8 @@ describe('UI-001 Governance Rules — governanceSource traceability', () => {
       if (rule.governanceSource) {
         expect(
           rule.governanceSource.document,
-          `${rule.id}.governanceSource.document must be UI_UX_GOVERNANCE.md`,
-        ).toBe('UI_UX_GOVERNANCE.md');
+          `${rule.id}.governanceSource.document must be DESIGN.md`,
+        ).toBe('DESIGN.md');
       }
     }
   });
@@ -347,7 +347,7 @@ describe('UI-001 Governance Rules — documentation file existence', () => {
     const repoRoot = resolve(__dirname, '../../../..');
 
     for (const rule of ui001Rules) {
-      const docPath = resolve(repoRoot, rule.documentation);
+      const docPath = resolve(repoRoot, rule.documentation.split("#")[0]);
       expect(
         existsSync(docPath),
         `${rule.id} documentation file not found: ${rule.documentation}`,

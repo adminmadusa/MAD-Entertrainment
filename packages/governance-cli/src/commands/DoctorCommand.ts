@@ -99,12 +99,13 @@ export class DoctorCommand extends Command {
 
     // 5. Config Docs Path Validation
     try {
-      const backlogExists = await context.fs.exists(join(context.repoRoot, context.config.documentation.backlog));
+      const backlog = context.config.documentation.backlog;
+      const backlogExists = backlog ? await context.fs.exists(join(context.repoRoot, backlog)) : undefined;
       const roadmapExists = await context.fs.exists(join(context.repoRoot, context.config.documentation.roadmap));
       checks.push({
         name: 'Governance Configurations',
-        status: (backlogExists && roadmapExists) ? 'ok' : 'warn',
-        message: `Backlog: ${backlogExists ? 'found' : 'missing'}. Roadmap: ${roadmapExists ? 'found' : 'missing'}`,
+        status: (backlogExists !== false && roadmapExists) ? 'ok' : 'warn',
+        message: `Backlog: ${backlogExists === undefined ? 'not configured' : backlogExists ? 'found' : 'missing'}. Roadmap: ${roadmapExists ? 'found' : 'missing'}`,
       });
     } catch (e: any) {
       checks.push({

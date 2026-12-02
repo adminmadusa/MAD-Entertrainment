@@ -12,59 +12,13 @@ Supersedes:
 
 Related Documents:
 - [README.md](README.md)
-- [REPOSITORY_GOVERNANCE.md](REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](GOVERNANCE.md)
 - [AGENTS.md](AGENTS.md)
-- [RUNBOOK.md](RUNBOOK.md)
-- [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md)
-- [API_CONTRACTS.md](API_CONTRACTS.md)
-- [decisions/README.md](docs/decisions/README.md)
+- [OPERATIONS.md](OPERATIONS.md)
+- [OPERATIONS.md](OPERATIONS.md#2-environment-matrix)
+- [ARCHITECTURE.md](ARCHITECTURE.md#api-contracts)
+- [decisions/README.md](GOVERNANCE.md#architecture-decisions)
 - [CHANGELOG.md](CHANGELOG.md)
-
----
-
-## Document Governance
-
-### Architecture Change Policy
-This document serves as the canonical Single Source of Truth (SSOT) for the architecture, package boundaries, data flows, and coding standards of the **MAD Entertrainment** platform. Any modifications to the system's structural components must be reflected here.
-
-Update the affected sections when architectural responsibilities, dependencies, shared contracts, or execution flows change. Use the current source to verify implementation details and link to the owning document for API contracts, deployment, and operations. Changes that preserve these boundaries and flows need no architecture update.
-
-Update this reference for changes to:
-- Package boundaries
-- New workspace packages
-- Runtime topology
-- Authentication architecture
-- Payment architecture
-- Deployment topology
-- CI/CD flow
-- Public API architecture
-- Queue architecture
-- Shared infrastructure
-- Dependency direction
-- Repository standards
-
-Changes affecting architecture must not be merged without updating this document and logging the release in [CHANGELOG.md](CHANGELOG.md).
-
-### Architecture Stability Classification
-The table below classifies the maturity and stability of the system's components:
-
-| Section | Stability |
-| :--- | :--- |
-| Monorepo | Stable |
-| Runtime | Stable |
-| Deployment | Stable |
-| Authentication | Stable |
-| Payments | Stable |
-| Build System | Stable |
-| Package Graph | Stable |
-| Future Architecture | Experimental |
-
-*Definitions*:
-- **Stable**: Production-ready, fully verified, and requires architectural review to modify.
-- **Active Development**: Undergoing active updates; backwards compatibility is maintained but schemas may expand.
-- **Experimental**: Proof-of-concept or unapproved proposal; subject to change or deletion.
-- **Planned**: Approved roadmap items not yet implemented.
-- **Deprecated**: Scheduled for removal; should not be used in new code.
 
 ---
 
@@ -81,7 +35,9 @@ We prioritize **deterministic build compilation**, **decoupled side-effects**, a
 
 ---
 
-## 2. Monorepo Topology
+## Package boundaries
+
+### Monorepo topology
 
 ### Current Implementation
 The repository is managed as a pnpm monorepo using Turborepo for build orchestration. The file system structure contains two primary directories:
@@ -117,7 +73,7 @@ The workspace manifests under `packages/*/package.json` declare dependencies. Th
 
 ### Repository Standard
 
-The [workspace dependency policy](REPOSITORY_GOVERNANCE.md#16-dependency-policy) defines allowed imports and framework boundaries.
+The [workspace dependency policy](GOVERNANCE.md) defines allowed imports and framework boundaries.
 
 #### Shared Contract vs. Internal Schema Boundary
 To preserve clean package boundaries and prevent unnecessary abstraction churn, data contracts are governed by strict localization:
@@ -171,7 +127,7 @@ Socket.IO handlers call `BookingAccessService` directly for booking room ownersh
 Services are deployed to separate cloud providers based on type:
 - **Client Applications**: `@mad/web` and `@mad/admin` are deployed to **Vercel** serverless runtimes.
 - **API Server**: `@mad/server` is deployed to **Render** as a Node.js web service.
-- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps use `resolveApiRewriteDestination` from `@mad/shared` to resolve `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
+- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps use `resolveApiRewriteDestination` from `@mad/shared` to resolve `NEXT_PUBLIC_API_URL` or the local API fallback. See [OPERATIONS.md](OPERATIONS.md#2-environment-matrix) for hosting and environment details.
 
 *Evidence*:
 - `apps/web/next.config.ts` and `apps/admin/next.config.ts` define app-level rewrites. Root `vercel.json` also declares a production API rewrite.
@@ -195,7 +151,7 @@ graph TD
 
 ## 6. System Data Flows
 
-Routes and DTOs are detailed in [API_CONTRACTS.md](API_CONTRACTS.md). The paths below identify the source entry points and server-side owners.
+Routes and DTOs are detailed in [ARCHITECTURE.md](ARCHITECTURE.md#api-contracts). The paths below identify the source entry points and server-side owners.
 
 ### Customer and admin authentication
 
@@ -262,7 +218,7 @@ flowchart LR
 | Public | `apps/web/src/app/events/[slug]/gallery/page.tsx` → `serverGetGallery` → public event router and gallery controller → `PublicEventGalleryService` → `PublicGalleryView`. |
 | Data | `apps/server/src/models/event-gallery.schema.ts` stores media items per event. `apps/server/src/models/event-gallery-settings.schema.ts` stores publication settings per event. Both reference `Event` through `eventId`. |
 
-The admin API enforces roles, gallery capacity, and a closed booking state for upload and publication. The server and admin UI use `MAX_EVENT_GALLERY_ITEMS` from `@mad/shared`. Gallery schemas and DTOs use media enums declared in the same package. The public service serves public items from published galleries on publicly visible events. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
+The admin API enforces roles, gallery capacity, and a closed booking state for upload and publication. The server and admin UI use `MAX_EVENT_GALLERY_ITEMS` from `@mad/shared`. Gallery schemas and DTOs use media enums declared in the same package. The public service serves public items from published galleries on publicly visible events. See [Event Gallery contracts](ARCHITECTURE.md#13-event-gallery-contracts) for payloads and [gallery publishing](OPERATIONS.md#11-event-gallery--publishing-workflow) for operator steps.
 
 ---
 
@@ -317,7 +273,7 @@ The repository enforces code standards at three levels:
 
 ### Repository Standard
 - **Axios Isolation**: Components and pages must never import Axios directly. All HTTP requests must be made via a dedicated service layer file (except files inside `/lib/api/` or service wrapper modules).
-- **Render States**: Follow the [UI state requirements](UI_UX_GOVERNANCE.md#data-states) for applicable states and fallbacks.
+- **Render States**: Follow the [UI state requirements](DESIGN.md#data-states) for applicable states and fallbacks.
 - **Middleware Rate-Limiters**: Eager rate limiters using Redis stores must be declared as lazy wrappers, initialized inside `server.ts` after Redis is ready.
 - **Placeholder Routes**: Backend routes returning `501 Not Implemented` are strictly prohibited in the production branch. Every route registered in Express must have a complete, tested controller implementation or be omitted entirely until ready.
 - **No Fake Success & Production Fallback Policy**: Production code must never mask unrecoverable errors with synthetic success payloads or swallow fatal exceptions silently.
@@ -327,7 +283,7 @@ The repository enforces code standards at three levels:
   1. *Zero Active Consumers*: Confirm zero imports across all applications (`apps/web`, `apps/admin`, `apps/server`).
   2. *Client Compatibility Window*: Verify no active in-flight mobile or browser client versions depend on the contract.
   3. *Deprecation Notice Cycle*: Log structured deprecation notices prior to physical deletion.
-- **Static Tooling Baseline**: The repository relies on a lean, established CI verification suite (strict TypeScript, ESLint, Vitest, Turbo build, TruffleHog, and the 300-line code quality validator). Experimental or noisy dead-code/duplicate analyzer tooling must not be introduced prematurely without an established baseline and empirical evidence of an unaddressed gap.
+- **Static Tooling Baseline**: The repository relies on a lean, established CI verification suite (strict TypeScript, ESLint, Vitest, Turbo build, TruffleHog, and the configured code quality validator). Experimental or noisy dead-code/duplicate analyzer tooling must not be introduced prematurely without an established baseline and empirical evidence of an unaddressed gap.
 
 ---
 
@@ -363,4 +319,28 @@ Adding new features, modules, or packages is structured around workspaces:
 
 ### Repository Standard
 - **Circular Imports**: When adding packages, developers must run the compliance audit to confirm no circular imports are created.
-- **Validation Schema Alignment**: Follow the [contract boundary](#shared-contract-vs-internal-schema-boundary) when adding a schema and document the affected API in [API_CONTRACTS.md](API_CONTRACTS.md).
+- **Validation Schema Alignment**: Follow the [contract boundary](#shared-contract-vs-internal-schema-boundary) when adding a schema and document the affected API in [ARCHITECTURE.md](ARCHITECTURE.md#api-contracts).
+
+## API contracts
+
+[Express route registration](apps/server/src/routes/index.ts) defines API families. Its child routers own HTTP methods, paths, authentication, validation, and controller handlers. [OpenAPI registration](apps/server/src/config/openapi.ts) describes the documented subset. Browser clients use relative API calls and the shared rewrite resolver. Web and admin API service modules own their typed calls. Cross-app schemas are maintained in [validations](packages/validations/src/) and response types in [types](packages/types/src/).
+
+The [validation middleware](apps/server/src/middleware/validation.middleware.ts) and [route registrations](apps/server/src/routes/) define request validation. Controllers map responses and errors from services. Check middleware and route-specific tests before changing status codes or role requirements. Support active clients through the stated deprecation window in [Governance](GOVERNANCE.md#10-repository-change--deprecation-policy).
+
+### Health response
+
+[GET /api/health](apps/server/src/routes/health.routes.ts) reports dependency status and a timestamp. HTTP 200 means `healthy` or email-only `degraded`. A database or Redis failure returns HTTP 503 and `unhealthy`.
+
+### 13. Event Gallery Contracts
+
+[Admin routes](apps/server/src/routes/admin/event-gallery.routes.ts) require an authorized admin role. [Shared gallery schemas](packages/validations/src/event-gallery.validator.ts) and [types](packages/types/src/event.types.ts) own accepted inputs and response fields. The [admin controller](apps/server/src/controllers/admin/event-gallery.controller.ts) and [public gallery service](apps/server/src/services/public/event-gallery.service.ts) provide settings and items. Keep the public compatibility alias while clients depend on it. Public gallery responses require an eligible event and published gallery, and exclude private media.
+
+### Payment webhook contracts
+
+[Payment routes](apps/server/src/routes/public/payment.routes.ts) own Stripe and Razorpay verification and webhook endpoints. Preserve signature verification, ownership checks, and idempotent processing. Use the route and service tests when comparing provider behavior.
+
+## Data and integrations
+
+[Server bootstrap](apps/server/src/server.ts) owns connection and worker lifecycle. [Database configuration](apps/server/src/config/database.ts) opens the Mongoose connection with validated runtime settings. Deployment provides the Atlas cluster connection. [Mongoose models](apps/server/src/models/) define collections, references, and indexes, and [migrations](apps/server/src/migrations/) own tracked schema transitions. Booking connects events, reservations, payments, tickets, and refund records. Use the affected models for exact collection names and relationships.
+
+Redis supports queues, cache and seat locks. Payment gateways, Cloudinary, mail transport and observability use validated [environment settings](apps/server/src/config/env.ts). See [Operations](OPERATIONS.md) for mapping hosted environments, access, and recovery.

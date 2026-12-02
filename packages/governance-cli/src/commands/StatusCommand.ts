@@ -44,9 +44,9 @@ export class StatusCommand extends Command {
     // Count backlog items
     let backlogCount = 0;
     try {
-      const backlogFile = join(context.repoRoot, context.config.documentation.backlog);
-      const exists = await context.fs.exists(backlogFile);
-      if (exists) {
+      const backlog = context.config.documentation.backlog;
+      const backlogFile = backlog && join(context.repoRoot, backlog);
+      if (backlogFile && await context.fs.exists(backlogFile)) {
         const content = await context.fs.read(backlogFile);
         // Simple regex matching markdown table rows for BL-XXX
         const matches = content.match(/\|\s*BL-\d+\s*\|/g);

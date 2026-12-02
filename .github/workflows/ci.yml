@@ -61,6 +61,8 @@ jobs:
       - name: Checkout repository
         # actions/checkout v4 — pinned to immutable commit SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
 
       - name: Install pnpm
         # pnpm/action-setup v3.0.0 — pinned to immutable commit SHA
@@ -83,8 +85,9 @@ jobs:
         run: npx tsx scripts/ci-governance-check.ts
 
       - name: Run CI Governance Documentation Validation (Blocking)
-        run: pnpm run governance:docs --incremental
+        run: pnpm run governance:docs
         env:
+          GOVERNANCE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           GOVERNANCE_MIN_HEALTH_SCORE: 80
           GOVERNANCE_MAX_WARNINGS: 846
 
@@ -267,14 +270,14 @@ jobs:
       - name: Validate commit messages
         run: |
           npx commitlint \
-            --from ${{ github.event.pull_request.base.sha }} \
+            --from ${{ github.event.pull_request.base.sha || github.event.before }} \
             --to ${{ github.event.pull_request.head.sha }} \
             --verbose
 
   branch-name:
     name: Branch Name Validation
     # Validates that the source branch follows the naming convention
-    # mandated by AGENTS.md: <prefix>/<lowercase-slug>
+    # documented in GOVERNANCE.md: <prefix>/<lowercase-slug>
     # Allowed prefixes: feat fix refactor audit docs test chore seo
     # Runs on pull_request only for feature branches (skipped on develop->live release PRs)
     if: github.event_name == 'pull_request' && github.head_ref != 'develop'
@@ -290,7 +293,7 @@ jobs:
           else
             echo "❌ Branch name '$BRANCH' does not match the required pattern"
             echo ""
-            echo "Allowed prefixes (AGENTS.md): feat/ fix/ refactor/ audit/ docs/ test/ chore/ seo/"
+            echo "Allowed prefixes (GOVERNANCE.md): feat/ fix/ refactor/ audit/ docs/ test/ chore/ seo/"
             echo "Pattern: <prefix>/<lowercase-slug-with-hyphens>"
             echo "Examples: feat/booking-seat-lock  fix/scanner-camera-stop  chore/ci-hardening"
             exit 1

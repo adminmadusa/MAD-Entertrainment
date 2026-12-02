@@ -1,5 +1,5 @@
 // scripts/governance/validators/code_quality_validator.ts
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { normalize, resolve } from "path";
 
@@ -13,7 +13,8 @@ import { GovernanceValidator } from "../core/validator";
 import { classifyCodeFile } from "./helpers/code_quality_classifier";
 
 const workspaceRoot = resolve(__dirname, "../../..");
-const baselineFile = resolve(__dirname, "../core/code_quality_baseline.json");
+const baselinePath = "scripts/governance/core/code_quality_baseline.json";
+const baselineFile = resolve(workspaceRoot, baselinePath);
 
 interface BaselineEntry {
   ruleId: string;
@@ -22,30 +23,6 @@ interface BaselineEntry {
 
 export class CodeQualityValidator implements GovernanceValidator {
   readonly name = "CodeQualityValidator";
-
-  private getChangedFiles(meta?: GovernanceMetadata): Set<string> {
-    if ((meta as any)?.changedFiles) {
-      return new Set(
-        ((meta as any).changedFiles as string[]).map((f) =>
-          normalize(f).replace(/\\/g, "/"),
-        ),
-      );
-    }
-    const run = (cmd: string) => {
-      try {
-        return execSync(cmd, { cwd: workspaceRoot, encoding: "utf8" })
-          .split("\n")
-          .filter(Boolean);
-      } catch {
-        return [];
-      }
-    };
-    const files = [
-      ...run("git diff --name-only HEAD"),
-      ...run("git ls-files --others --exclude-standard"),
-    ];
-    return new Set(files.map((f) => normalize(f.trim()).replace(/\\/g, "/")));
-  }
 
   private loadBaseline(): { entries: Record<string, BaselineEntry>; raw: any } {
     try {
@@ -65,6 +42,33 @@ export class CodeQualityValidator implements GovernanceValidator {
     snippet: string,
   ): void {
     list.push({ file, rule, severity, message, line: 1, snippet });
+  }
+
+  private checkBaseline(
+    entries: Record<string, BaselineEntry>,
+    base: string,
+    errors: ValidationError[],
+  ): void {
+    const readAtBase = (path: string) => execFileSync('git', ['show', `${base}:${path}`], {
+      cwd: workspaceRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const previous: Record<string, BaselineEntry> = JSON.parse(readAtBase(baselinePath)).entries;
+    for (const [file, entry] of Object.entries(entries)) {
+      const old = previous[file];
+      let ceiling = old?.lineCount;
+      if (ceiling === undefined) {
+        try {
+          ceiling = readAtBase(file).split('\n').length;
+        } catch {
+          ceiling = 0;
+        }
+      }
+      if (entry.lineCount > ceiling || (old && old.ruleId !== entry.ruleId)) {
+        this.addIssue(errors, file, entry.ruleId, 'ERROR',
+          'The baseline may not increase an existing ceiling or exempt a new file.',
+          `Base ceiling: ${ceiling} lines`);
+      }
+    }
   }
 
   public async run(
@@ -92,7 +96,10 @@ export class CodeQualityValidator implements GovernanceValidator {
       exceptions.map((e) => [normalize(e.filePath).replace(/\\/g, "/"), e]),
     );
     const { entries: baseline, raw } = this.loadBaseline();
-    const changedFiles = this.getChangedFiles(meta);
+    const changedFiles = new Set((meta?.changedFiles ?? []).map(file => normalize(file).replace(/\\/g, "/")));
+    if (meta?.baseSha && changedFiles.has(baselinePath)) {
+      this.checkBaseline(baseline, meta.baseSha, errors);
+    }
     let baselinePruned = false;
     const excluded = new Set(
       (governanceConfig.scanScope.excludedPaths || [])

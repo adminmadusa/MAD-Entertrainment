@@ -8,7 +8,7 @@
 - **Decision Category**: Architecture / Payments / API
 - **Related Documents**:
   - [ARCHITECTURE.md](../../ARCHITECTURE.md) (System Boundaries & SSOT Ownership Matrix)
-  - [API_CONTRACTS.md](../../API_CONTRACTS.md) (Booking & Coupon API Contracts)
+  - [ARCHITECTURE.md](../../ARCHITECTURE.md#api-contracts) (Booking & Coupon API Contracts)
   - [ADR-001 (Booking Ownership)](ADR-001-booking-ownership.md)
 - **Related GitHub Issues**: None
 - **Related Pull Requests**: #699
@@ -103,5 +103,5 @@ Establish authoritative Server-Owned Single Source of Truth (SSOT) invariants fo
 
 ## References
 - [ARCHITECTURE.md (System Boundaries & SSOT Ownership Matrix)](../../ARCHITECTURE.md#L265-L281)
-- [API_CONTRACTS.md (Booking & Coupon API Contracts)](../../API_CONTRACTS.md#L508-L544)
+- [API_CONTRACTS.md (Booking & Coupon API Contracts)](../../ARCHITECTURE.md#api-contracts)
 - [ADR-001 (Booking Ownership)](ADR-001-booking-ownership.md)

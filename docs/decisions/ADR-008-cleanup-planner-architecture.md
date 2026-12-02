@@ -1,5 +1,7 @@
 # ADR-008: Cleanup Planner Architecture
 
+> The experimental implementation described in this record was retired. See [current governance](../../GOVERNANCE.md#rule-reference) for supported tooling. The decision below records its original context.
+
 ## Metadata
 - **Status**: Accepted
 - **Date**: 2026-07-04
@@ -299,4 +301,4 @@ The following exit criteria are tracked for this phase:
 ## References
 - [ADR-006](ADR-006-public-contract-freeze.md)
 - [ADR-007](ADR-007-rule-engine-architecture.md)
-- [REPOSITORY_GOVERNANCE.md](../../REPOSITORY_GOVERNANCE.md)
+- [GOVERNANCE.md](../../GOVERNANCE.md)

@@ -1,6 +1,6 @@
 import { readdirSync, statSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { resolve, join, relative, dirname } from 'path';
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { MetadataProvider } from './core/metadata';
 import { ConsoleReporter } from './core/reporter';
 import { JsonReporter } from './reports/json_reporter';
@@ -14,6 +14,7 @@ import { StatelessViolation } from './core/types';
 import { persistenceStats } from './core/json_utils';
 
 import { RuleRegistry } from './rules/registry';
+import { AdrValidator } from './validators/adr_validator';
 
 const workspaceRoot = resolve(__dirname, '../..');
 
@@ -60,27 +61,37 @@ function getAllMarkdownFiles(workspaceRoot: string): string[] {
   return Array.from(markdownFiles).sort();
 }
 
-function getGitDiffFiles(): string[] {
+function getGitDiff(): { files: string[]; base?: string } {
+  const list = (args: string[]) => execFileSync('git', args, {
+    cwd: workspaceRoot,
+    encoding: 'utf8',
+  }).split('\0').filter(Boolean);
+
+  const configuredBase = process.env.GOVERNANCE_BASE_SHA;
+  const base = configuredBase && !/^0+$/.test(configuredBase) ? configuredBase : undefined;
+  if (base && !/^[0-9a-f]{40}$/i.test(base)) throw new Error("Invalid governance base commit.");
   try {
-    const output = execSync('git diff --name-only HEAD', { cwd: workspaceRoot, encoding: 'utf8' });
-    return output.split('\n').map(f => f.trim()).filter(Boolean);
-  } catch (e) {
-    return [];
+    const committed = base
+      ? list(['diff', '--no-renames', '--name-only', '-z', `${base}...HEAD`, '--'])
+      : [];
+    const files = [...new Set([
+      ...committed,
+      ...list(['diff', '--no-renames', '--name-only', '-z', 'HEAD', '--']),
+      ...list(['ls-files', '--others', '--exclude-standard', '-z']),
+    ])];
+    return { files, base };
+  } catch (error) {
+    if (base) throw new Error("Could not resolve the governance base commit.", { cause: error });
+    return { files: [] };
   }
 }
 
-function getGitBranch(): string {
+function getGitRef(flag: string): string {
   try {
-    return execSync('git rev-parse --abbrev-ref HEAD', { cwd: workspaceRoot, encoding: 'utf8' }).trim();
-  } catch (e) {
-    return 'unknown';
-  }
-}
-
-function getGitCommit(): string {
-  try {
-    return execSync('git rev-parse --short HEAD', { cwd: workspaceRoot, encoding: 'utf8' }).trim();
-  } catch (e) {
+    return execFileSync('git', ['rev-parse', flag, 'HEAD'], {
+      cwd: workspaceRoot, encoding: 'utf8',
+    }).trim();
+  } catch {
     return 'unknown';
   }
 }
@@ -88,64 +99,43 @@ function getGitCommit(): string {
 async function run() {
   const globalStartTime = Date.now();
 
-  if (process.argv.includes('--update-history')) {
-    console.log('🔄 Updating historical files baseline...');
-    let gitFiles: string[] = [];
-    try {
-      const output = execSync('git log --all --format="" --name-only', { cwd: workspaceRoot, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
-      gitFiles = output.split('\n')
-        .map(f => f.trim())
-        .filter(f => f && !f.startsWith('node_modules/') && !f.startsWith('.governance/') && !f.startsWith('scratch/'));
-    } catch (err) {
-      console.error('❌ Failed to run git log for historical index. Make sure you are in a full clone git repository.');
-      process.exit(1);
-    }
-
-    const currentFiles = getAllMarkdownFiles(workspaceRoot);
-    const allHistory = Array.from(new Set([...gitFiles, ...currentFiles])).sort();
-
-    const baselinePath = resolve(workspaceRoot, '.governance/baselines/historical-files.json');
-    const dir = dirname(baselinePath);
-    if (!existsSync(dir)) {
-      const fs = require('fs');
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const fs = require('fs');
-    fs.writeFileSync(baselinePath, JSON.stringify(allHistory, null, 2), 'utf8');
-    console.log(`✅ Successfully updated historical baseline with ${allHistory.length} entries.`);
-    process.exit(0);
+  if (process.argv.includes('--adr-index')) {
+    const result = await new AdrValidator().run([], undefined, rows => console.log(rows.join('\n')));
+    for (const issue of result.errors) console.error(`${issue.file}: ${issue.message}`);
+    process.exitCode = Number(!result.success);
+    return;
   }
 
-  // Drift detection & auto-healing locally
-  const historicalFilesPath = resolve(workspaceRoot, '.governance/baselines/historical-files.json');
-  if (process.env.GITHUB_ACTIONS !== 'true') {
+
+  const updateHistory = process.argv.includes('--update-history');
+  if (updateHistory || process.env.GITHUB_ACTIONS !== 'true') {
+    const historyPath = resolve(workspaceRoot, '.governance/baselines/historical-files.json');
     let gitFiles: string[] = [];
     try {
-      const output = execSync('git log --all --format="" --name-only', { cwd: workspaceRoot, encoding: 'utf8' });
-      gitFiles = output.split('\n')
-        .map(f => f.trim())
-        .filter(f => f && !f.startsWith('node_modules/') && !f.startsWith('.governance/') && !f.startsWith('scratch/'));
-    } catch {}
+      gitFiles = execFileSync('git', ['log', '--all', '--format=', '--name-only'], {
+        cwd: workspaceRoot, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024,
+      }).split('\n').filter(file => file && !/^(node_modules|\.governance|scratch)\//.test(file));
+    } catch (error) {
+      if (updateHistory) throw error;
+    }
 
-    const currentFiles = getAllMarkdownFiles(workspaceRoot);
-    const allHistory = Array.from(new Set([...gitFiles, ...currentFiles])).sort();
-
-    if (allHistory.length > 0) {
-      const dir = dirname(historicalFilesPath);
-      mkdirSync(dir, { recursive: true });
-
+    const history = [...new Set([...gitFiles, ...getAllMarkdownFiles(workspaceRoot)])].sort();
+    let previous: string[] = [];
+    if (existsSync(historyPath)) {
       try {
-        const committed = JSON.parse(readFileSync(historicalFilesPath, 'utf8'));
-        const missing = allHistory.filter(f => !committed.includes(f));
-        if (missing.length > 0) {
-          writeFileSync(historicalFilesPath, JSON.stringify(allHistory, null, 2), 'utf8');
-          console.log(`🔄 Auto-synchronized historical files baseline (${allHistory.length} entries).`);
-        }
+        const saved: unknown = JSON.parse(readFileSync(historyPath, 'utf8'));
+        if (Array.isArray(saved)) previous = saved;
       } catch {
-        writeFileSync(historicalFilesPath, JSON.stringify(allHistory, null, 2), 'utf8');
-        console.log(`✅ Initialized local historical baseline (${allHistory.length} entries).`);
+        // Rebuild an unreadable local cache from Git.
       }
     }
+    const known = new Set(previous);
+    if (updateHistory || history.some(file => !known.has(file))) {
+      mkdirSync(dirname(historyPath), { recursive: true });
+      writeFileSync(historyPath, JSON.stringify(history, null, 2), 'utf8');
+      console.log(`Updated local historical baseline (${history.length} entries).`);
+    }
+    if (updateHistory) return;
   }
 
   console.log('🔍 Initializing Governance Metadata Provider...');
@@ -153,7 +143,9 @@ async function run() {
   const metadata = metadataProvider.getMetadata();
 
   const isIncremental = process.argv.includes('--incremental');
-  const changedFiles = getGitDiffFiles();
+  const { files: changedFiles, base } = getGitDiff();
+  metadata.changedFiles = changedFiles;
+  metadata.baseSha = base;
 
   // Initialize Audit Engine
   const auditEngine = new AuditEngine();
@@ -206,7 +198,7 @@ async function run() {
     filters.enabledOnly = false;
   }
 
-  let filesToScan = [...indexedFiles];
+  let filesToScan = [...new Set([...indexedFiles, ...getAllMarkdownFiles(workspaceRoot)])].sort();
   if (isIncremental && changedFiles.length > 0) {
     console.log(`🎯 Incremental scan enabled. Detected ${changedFiles.length} modified files.`);
     const affected = graph.getAffectedConsumers(changedFiles);
@@ -297,10 +289,11 @@ async function run() {
   });
   const engineResult = auditEngine.execute(statelessViolations, {
     isIncremental,
+    writeMarkdownReports: process.argv.includes("--markdown-reports"),
     changedFiles,
     scannedFiles: filesToScan,
-    branchName: getGitBranch(),
-    commitSha: getGitCommit(),
+    branchName: getGitRef("--abbrev-ref"),
+    commitSha: getGitRef("--short"),
     validatorTimeMs: report.totalExecutionTimeMs,
   });
 
@@ -323,18 +316,20 @@ async function run() {
 
   console.log(`\n⚖️ Gating Evaluation Action: ${engineResult.gatingAction}`);
 
-  // Print persistence statistics
-  console.log('\n==================================================');
-  console.log('💾   Persistence Summary Statistics');
-  console.log('==================================================');
-  console.log(`JSON files examined:             ${persistenceStats.examined}`);
-  console.log(`JSON files written:              ${persistenceStats.written}`);
-  console.log(`JSON files skipped:              ${persistenceStats.skipped}`);
-  console.log(`Snapshot files written:          ${persistenceStats.snapshotWritten}`);
-  console.log(`Finding files written:           ${persistenceStats.findingWritten}`);
-  console.log(`Cache files written:             ${persistenceStats.cacheWritten}`);
-  console.log(`Trend files written:             ${persistenceStats.trendWritten}`);
-  console.log('==================================================\n');
+  // Print persistence statistics only for performance investigations.
+  if (process.argv.includes("--performance")) {
+    console.log('\n==================================================');
+    console.log('💾   Persistence Summary Statistics');
+    console.log('==================================================');
+    console.log(`JSON files examined:             ${persistenceStats.examined}`);
+    console.log(`JSON files written:              ${persistenceStats.written}`);
+    console.log(`JSON files skipped:              ${persistenceStats.skipped}`);
+    console.log(`Snapshot files written:          ${persistenceStats.snapshotWritten}`);
+    console.log(`Finding files written:           ${persistenceStats.findingWritten}`);
+    console.log(`Cache files written:             ${persistenceStats.cacheWritten}`);
+    console.log(`Trend files written:             ${persistenceStats.trendWritten}`);
+    console.log('==================================================\n');
+  }
 
   // Gating decision
   if (!engineResult.success || !gatingSuccess) {

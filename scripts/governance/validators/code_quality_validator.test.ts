@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as fs from "fs";
+import { classifyCodeFile } from "./helpers/code_quality_classifier";
 import { CodeQualityValidator } from "./code_quality_validator";
 import { governanceConfig } from "../core/governance.config";
 
@@ -21,7 +22,7 @@ describe("CodeQualityValidator Unit Tests", () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
   });
 
-  it("passes for a UI component within limits (<= 249 lines)", async () => {
+  it("passes for a UI component within limits (<= 150 lines)", async () => {
     const fakeContent = Array(150).fill("const a = 1;").join("\n");
     vi.mocked(fs.readFileSync).mockReturnValue(fakeContent);
 
@@ -33,7 +34,7 @@ describe("CodeQualityValidator Unit Tests", () => {
     expect(result.errors).toHaveLength(0);
   });
 
-  it("fails for an unexempted UI component exceeding 249 lines", async () => {
+  it("fails for an unexempted UI component exceeding 150 lines", async () => {
     const fakeContent = Array(250).fill("const a = 1;").join("\n");
     vi.mocked(fs.readFileSync).mockReturnValue(fakeContent);
 
@@ -47,7 +48,7 @@ describe("CodeQualityValidator Unit Tests", () => {
     expect(result.errors[0].message).toContain(
       "UI Component / Page file size limit exceeded",
     );
-    expect(result.errors[0].snippet).toContain("Limit: 249 lines");
+    expect(result.errors[0].snippet).toContain("Limit: 150 lines");
   });
 
   it("fails for an unexempted controller exceeding 200 lines", async () => {
@@ -196,5 +197,18 @@ describe("CodeQualityValidator Unit Tests", () => {
       "Code Quality Exception Expired",
     );
     governanceConfig.codeQuality.exceptions = [];
+  });
+});
+
+describe('source budget classification', () => {
+  it.each([
+    ['apps/web/src/app/page.tsx', 'VAL-QUAL-001', 100],
+    ['apps/admin/src/app/events/[id]/page.tsx', 'VAL-QUAL-001', 100],
+    ['apps/web/src/app/events/Card.tsx', 'VAL-QUAL-001', 150],
+    ['apps/admin/src/components/useGallery.ts', 'VAL-QUAL-002', 150],
+    ['apps/server/src/routes/public/event.routes.ts', 'VAL-QUAL-003', 200],
+  ])('classifies %s with the applicable limit', (path, ruleId, limit) => {
+    const result = classifyCodeFile(path, governanceConfig.codeQuality.thresholds);
+    expect(result).toMatchObject({ ruleId, limit });
   });
 });
