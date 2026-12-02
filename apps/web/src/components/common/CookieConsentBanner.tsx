@@ -17,7 +17,7 @@ export function CookieConsentBanner() {
         <aside
           role="region"
           aria-label="Cookie consent banner"
-          className="fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:max-w-md z-50 p-5 rounded-2xl bg-[#0F1424]/95 backdrop-blur-xl border border-white/10 shadow-2xl animate-fade-in transition-all duration-300"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-4 md:left-6 md:right-auto md:max-w-md z-dialog p-5 rounded-2xl bg-[#0F1424]/95 backdrop-blur-xl border border-white/10 shadow-2xl animate-fade-in transition-all duration-300"
         >
           <div className="space-y-4">
             <div className="flex items-start gap-3">

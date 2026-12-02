@@ -9,38 +9,16 @@ import { useAuth } from '@/providers/AuthProvider';
 import { CalendarIcon } from '@mad/ui';
 import { Home, Ticket, User } from '@mad/ui/icons';
 
+const PRIMARY_ROUTES = ['/', '/events', '/support', '/tickets', '/dashboard'];
+
+function normalizeNavPath(pathname: string | null) {
+  // Vercel can pre-render the homepage with its internal /index pathname.
+  return pathname === '/index' ? '/' : pathname;
+}
+
 export function shouldShowBottomNav(pathname: string | null): boolean {
-  if (!pathname) return false;
-
-  // 1. Task-focused/transactional paths where the Bottom Navigation must be hidden to prevent distraction/overlap.
-  // This includes details pages (events/[slug], dj-operators/[slug]), checkout paths, and authentication.
-  const isEventDetail = pathname.startsWith('/events/');
-  const isDjDetail = pathname.startsWith('/dj-operators/');
-  const isCheckout = pathname.startsWith('/checkout/');
-
-  if (isEventDetail || isDjDetail || isCheckout) {
-    return false;
-  }
-
-  // 2. Primary navigation routes where the Bottom Navigation is explicitly visible.
-  const primaryRoutes = [
-    '/',
-    '/events',
-    '/support',
-    '/tickets',
-  ];
-
-  if (primaryRoutes.includes(pathname)) {
-    return true;
-  }
-
-  // 3. User Dashboard sub-routes (which are treated as primary navigation areas)
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
-    return true;
-  }
-
-  // Default fallback is to hide the navigation for any other unrecognized or task-focused pages
-  return false;
+  const path = normalizeNavPath(pathname);
+  return !!path && (PRIMARY_ROUTES.includes(path) || path.startsWith('/dashboard/'));
 }
 
 export function BottomNavigationSpacer() {
@@ -53,7 +31,7 @@ export function BottomNavigationSpacer() {
 // ─── Main Component ───────────────────────────────────────────
 
 function BottomNavigationContent() {
-  const pathname = usePathname();
+  const pathname = normalizeNavPath(usePathname());
   const { isAuthenticated } = useAuth();
   const { openAuthModal } = useAuthModal();
   const searchParams = useSearchParams();
@@ -135,29 +113,16 @@ function BottomNavigationContent() {
         </Link>
 
         {/* My Tickets */}
-        {isAuthenticated ? (
-          <Link
-            href="/dashboard?tab=tickets"
-            className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-              isTicketsActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
-            }`}
-            aria-label="Navigate to My Tickets"
-          >
-            <Ticket size={20} className="mb-1" />
-            <span className="text-[10px] font-medium tracking-tight">My Tickets</span>
-          </Link>
-        ) : (
-          <Link
-            href="/tickets"
-            className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-              isTicketsActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
-            }`}
-            aria-label="Navigate to My Tickets"
-          >
-            <Ticket size={20} className="mb-1" />
-            <span className="text-[10px] font-medium tracking-tight">My Tickets</span>
-          </Link>
-        )}
+        <Link
+          href={isAuthenticated ? '/dashboard?tab=tickets' : '/tickets'}
+          className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
+            isTicketsActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
+          }`}
+          aria-label="Navigate to My Tickets"
+        >
+          <Ticket size={20} className="mb-1" />
+          <span className="text-[10px] font-medium tracking-tight">My Tickets</span>
+        </Link>
 
         {/* Login / Profile */}
         {profileNavItem}

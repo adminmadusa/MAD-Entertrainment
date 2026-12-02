@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Tracked baseline of pre-existing legacy files on develop exceeding the 249-line limit (including scripts/governance).",
-  "updatedAt": "2026-12-02T09:39:22.269Z",
+  "updatedAt": "2026-12-02T15:49:43.854Z",
   "entries": {
     "apps/admin/src/app/bookings/_components/BookingDetailsModal.tsx": {
       "ruleId": "VAL-QUAL-001",
@@ -623,14 +623,6 @@
       "ruleId": "VAL-QUAL-001",
       "lineCount": 234
     },
-    "apps/web/src/app/events/[slug]/EventDetailClient.tsx": {
-      "ruleId": "VAL-QUAL-001",
-      "lineCount": 179
-    },
-    "apps/web/src/app/events/[slug]/components/EventBookingFlow.tsx": {
-      "ruleId": "VAL-QUAL-001",
-      "lineCount": 273
-    },
     "apps/web/src/app/events/[slug]/gallery/components/Lightbox.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 200
@@ -703,10 +695,6 @@
       "ruleId": "VAL-QUAL-001",
       "lineCount": 282
     },
-    "apps/web/src/components/booking/TicketSelectionContent.tsx": {
-      "ruleId": "VAL-QUAL-001",
-      "lineCount": 265
-    },
     "apps/web/src/components/booking/checkout/CheckoutForm.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 264
@@ -738,10 +726,6 @@
     "apps/web/src/components/common/PopupManager.tsx": {
       "ruleId": "VAL-QUAL-001",
       "lineCount": 234
-    },
-    "apps/web/src/components/layout/BottomNavigation.tsx": {
-      "ruleId": "VAL-QUAL-001",
-      "lineCount": 176
     },
     "apps/web/src/components/layout/Footer.tsx": {
       "ruleId": "VAL-QUAL-001",
