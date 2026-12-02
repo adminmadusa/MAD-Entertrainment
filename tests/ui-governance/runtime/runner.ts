@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import { RuntimeValidator } from './validator';
 import { RuntimeFinding } from './runtime-finding';
 import { VIEWPORTS } from '../config/viewports';
-import { targets } from '../config/pages';
+import { isolatedUiGovernance, targets, type UITarget } from '../config/pages';
 import { TelemetryCollector } from './telemetry/collector';
 import { ReporterRegistry, ConsoleReporter, JsonReporter } from './reporters/index';
 import { waitPageStability } from '../utils/browser';
@@ -22,46 +22,53 @@ function initializeReporters() {
 }
 
 export class RuntimeRunner {
-  public async execute(page: Page, validator: RuntimeValidator) {
+  public async execute(page: Page, validator: RuntimeValidator, testTargets: UITarget[] = targets) {
     initializeReporters();
     TelemetryCollector.clear();
 
     const allFindings: RuntimeFinding[] = [];
+    if (isolatedUiGovernance && testTargets === targets) {
+      await page.route('**/*', route => {
+        const origin = new URL(route.request().url()).origin;
+        return targets.some(target => target.baseUrl === origin) ? route.continue() : route.abort();
+      });
+    }
 
     // Run validator across all targets (web and admin)
-    for (const target of targets) {
+    for (const target of testTargets) {
       for (const route of target.routes) {
-        const fullUrl = `${target.baseUrl}${route}`;
-        const sanitizedRoute = route === '/' ? 'index' : route.replace(/^\//, '').replace(/\//g, '_');
+        const fullUrl = `${target.baseUrl}${route.path}`;
+        const sanitizedRoute = route.path === '/' ? 'index' : route.path.replace(/[^a-z0-9]+/gi, '_');
 
         for (const viewport of VIEWPORTS) {
-          // Set viewport size
-          await page.setViewportSize({ width: viewport.width, height: viewport.height });
-
           const startTime = Date.now();
-          let pageLoaded = false;
-          let elementsCount = 0;
-          let findings: RuntimeFinding[] = [];
+          let elementsCount: number;
+          let findings: RuntimeFinding[];
+          let pageError: Error | undefined;
+          const capturePageError = (error: Error) => { pageError ??= error; };
+          page.on('pageerror', capturePageError);
 
           try {
-            // Navigate to page
-            await page.goto(fullUrl, { waitUntil: 'load', timeout: 30000 });
+            await page.setViewportSize({ width: viewport.width, height: viewport.height });
+            const response = await page.goto(fullUrl, { waitUntil: 'load', timeout: 30000 });
+            if (!response?.ok()) {
+              throw new Error(response ? `HTTP ${response.status()}` : 'No navigation response');
+            }
+            if (route.readySelector) {
+              await page.locator(route.readySelector).waitFor({ state: 'visible', timeout: 10000 });
+            }
             await waitPageStability(page);
-            pageLoaded = true;
-
-            // Inject the DOM checking function client-side to make it accessible
-            await page.evaluate(`window.detectDOMOverflows = ${detectDOMOverflows.toString()}`);
-
-            // Count visible elements for telemetry
-            elementsCount = await page.evaluate(() => {
-              return document.querySelectorAll('*').length;
-            });
-
-            // Execute validator
-            findings = await validator.run(page, viewport, route);
-          } catch (err: any) {
-            // Log target load failure (e.g. server offline) but continue validation flow
-            console.warn(`⚠️ Target page failed to run validation: ${fullUrl} (${viewport.name}) -> ${err.message}`);
+            if (page.url() !== fullUrl) {
+              throw new Error(`Unexpected navigation to ${page.url()}`);
+            }
+            elementsCount = await page.evaluate(() => document.querySelectorAll('*').length);
+            findings = await validator.run(page, viewport, fullUrl);
+            if (pageError) throw pageError;
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`${validator.metadata.ruleId} could not validate ${target.app} ${fullUrl} (${viewport.width}x${viewport.height}): ${message}`, { cause: error });
+          } finally {
+            page.off('pageerror', capturePageError);
           }
 
           const durationMs = Date.now() - startTime;
@@ -69,19 +76,19 @@ export class RuntimeRunner {
           // Record telemetry
           TelemetryCollector.addEntry({
             ruleId: validator.metadata.ruleId,
-            page: route,
+            page: fullUrl,
             viewport: `${viewport.width}x${viewport.height}`,
             durationMs,
             elementsChecked: elementsCount,
             violationsCount: findings.length,
-            status: findings.length === 0 && pageLoaded ? 'PASS' : 'FAIL'
+            status: findings.length === 0 ? 'PASS' : 'FAIL'
           });
 
           // Handle findings and screenshot evidence
           if (findings.length > 0) {
             const evidenceDir = resolve(
               workspaceRoot,
-              `tests/ui-governance/evidence/screenshots/${validator.metadata.ruleId}/${target.app}`
+              `reports/ui-governance/screenshots/${validator.metadata.ruleId}/${target.app}`
             );
             if (!existsSync(evidenceDir)) {
               mkdirSync(evidenceDir, { recursive: true });
@@ -103,14 +110,16 @@ export class RuntimeRunner {
       }
     }
 
-    // Dispatch telemetry and findings to reporters
     const summary = TelemetryCollector.getSummary();
+    if (summary.totalRuns === 0) {
+      throw new Error(`${validator.metadata.ruleId} ran zero UI checks`);
+    }
     await ReporterRegistry.reportSummary(summary);
     await ReporterRegistry.reportFindings(allFindings);
 
     // Assert zero violations
     if (allFindings.length > 0) {
-      throw new Error(`[UI Governance Gating Failure] Horizontal Layout Overflow (VAL-UI-023) detected! Ref. tests/ui-governance/evidence/screenshots/`);
+      throw new Error(`${validator.metadata.ruleId} failed with ${allFindings.length} UI violations`);
     }
   }
 }

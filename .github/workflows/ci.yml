@@ -175,6 +175,16 @@ jobs:
       - name: Build Workspace
         run: pnpm run build
 
+      - name: Install Chromium for UI Governance
+        if: github.event_name == 'pull_request'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Isolated Browser UI Governance Checks
+        if: github.event_name == 'pull_request'
+        run: pnpm run test:ui-governance
+        env:
+          UI_GOVERNANCE_ISOLATED: '1'
+
   secret-scanning:
     name: Trufflehog Secret Scanning
     runs-on: ubuntu-latest
