@@ -135,6 +135,8 @@ Before implementation, identify: Endpoint, Request Schema, Response Schema, Erro
 
 No implementation or file modification may begin until the Implementation Readiness Audit has concluded with one of the approved outcomes.
 
+Before starting an engineering task, consult the relevant sections of [ARCHITECTURE.md](ARCHITECTURE.md) and verify the affected paths and flows against source. When an authorized change alters architectural responsibilities, dependencies, shared contracts, or execution flows, update the affected sections and links.
+
 ```text
 Request
    ↓
