@@ -4,7 +4,7 @@ import { RuntimeFinding } from '../runtime-finding';
 import type { Viewport } from '../config/viewports';
 import { RuleLoader } from '../runtime/rule-loader';
 import { RuntimeRegistry } from '../runtime/registry';
-import { type DOMOverflowItem } from '../utils/dom';
+import { detectDOMOverflows, getUniqueSelector, type DOMOverflowItem } from '../utils/dom';
 
 export class HorizontalOverflowValidator implements RuntimeValidator {
   readonly metadata = {
@@ -38,13 +38,9 @@ export class HorizontalOverflowValidator implements RuntimeValidator {
     }
 
     // 3. Scan individual elements for bounding boxes extending past viewport width
-    const overflowingElements = await page.evaluate(
-      (width) => {
-        // Evaluate the DOM detection function injected client-side
-        return (window as any).detectDOMOverflows(width);
-      },
-      viewport.width
-    ) as DOMOverflowItem[];
+    const overflowingElements = await page.evaluate<DOMOverflowItem[]>(
+      `(${detectDOMOverflows.toString()})(${viewport.width}, (${getUniqueSelector.toString()}))`
+    );
 
     for (const item of overflowingElements) {
       findings.push({

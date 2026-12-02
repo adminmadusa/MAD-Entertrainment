@@ -28,7 +28,7 @@ export function getUniqueSelector(el: HTMLElement): string {
   return path;
 }
 
-export function detectDOMOverflows(viewportWidth: number): DOMOverflowItem[] {
+export function detectDOMOverflows(viewportWidth: number, getSelector: typeof getUniqueSelector): DOMOverflowItem[] {
   const overflows: DOMOverflowItem[] = [];
 
   const allElements = document.querySelectorAll('*');
@@ -47,12 +47,12 @@ export function detectDOMOverflows(viewportWidth: number): DOMOverflowItem[] {
 
     const rect = el.getBoundingClientRect();
     if (rect.right > viewportWidth + 0.5 && rect.width > 0) {
-      // Make sure overflow-x hidden is not ignoring it
+      // A descendant of a nested scroll or clipping container can extend past its bounds.
       let isIgnoredByOverflow = false;
-      let curr: HTMLElement | null = el;
-      while (curr) {
+      let curr = el.parentElement;
+      while (curr && curr !== document.body && curr !== document.documentElement) {
         const currStyle = window.getComputedStyle(curr);
-        if (currStyle.overflowX === 'hidden') {
+        if (['auto', 'scroll', 'hidden', 'clip'].includes(currStyle.overflowX)) {
           isIgnoredByOverflow = true;
           break;
         }
@@ -61,7 +61,7 @@ export function detectDOMOverflows(viewportWidth: number): DOMOverflowItem[] {
 
       if (!isIgnoredByOverflow) {
         overflows.push({
-          selector: getUniqueSelector(el),
+          selector: getSelector(el),
           outerHTML: el.outerHTML.substring(0, 150),
           rect: {
             left: rect.left,
