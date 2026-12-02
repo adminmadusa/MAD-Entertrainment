@@ -4,8 +4,8 @@
 - **Version**: 1.0
 - **Owner**: Repository Architecture
 - **Review Cycle**: Bi-annual
-- **Last Updated**: 2026-07-05
-- **Last Reviewed**: 2026-07-05
+- **Last Updated**: 2026-12-02
+- **Last Reviewed**: 2026-12-02
 
 Supersedes:
 - `docs/architecture/governance.md` (Deleted)
@@ -44,7 +44,9 @@ README.md
 ### Architecture Change Policy
 This document serves as the canonical Single Source of Truth (SSOT) for the architecture, package boundaries, data flows, and coding standards of the **MAD Entertrainment** platform. Any modifications to the system's structural components must be reflected here.
 
-The document **must** be updated whenever any of the following change:
+Update the affected sections when architectural responsibilities, dependencies, shared contracts, or execution flows change. Use the current source to verify implementation details and link to the owning document for API contracts, deployment, and operations. Changes that preserve these boundaries and flows need no architecture update.
+
+Update this reference for changes to:
 - Package boundaries
 - New workspace packages
 - Runtime topology
@@ -101,7 +103,7 @@ We prioritize **deterministic build compilation**, **decoupled side-effects**, a
 ### Current Implementation
 The repository is managed as a pnpm monorepo using Turborepo for build orchestration. The file system structure contains two primary directories:
 - `apps/`: Houses target application services (`server`, `web`, `admin`).
-- `packages/`: Houses shared library modules (`shared`, `types`, `ui`, `utils`, `validations`).
+- `packages/`: Houses five shared application libraries and the `@esparex/governance-cli` developer tool.
 
 *Evidence*:
 - Root `pnpm-workspace.yaml` resolves workspace projects within `apps/*` and `packages/*`.
@@ -122,23 +124,21 @@ All package references must follow a strict top-down dependency direction:
 ## 3. Package Responsibilities
 
 ### Current Implementation
-The monorepo contains five internal packages under `packages/*`:
-1. **`@mad/shared`**: Contains core domain enums (`BookingStatus`, `EventStatus`, `EventMemoryPublicationState`), gallery limit constants (`MAX_MEMORIES_GALLERY_LIMIT`, `DEFAULT_MEMORIES_GALLERY_LIMIT`), query keys, and status metadata.
-2. **`@mad/types`**: Declares TypeScript interfaces representing database entities (`Event`, `Seat`, `Booking`, `EventMemoryConfig`).
-3. **`@mad/ui`**: Exports reusable React layout elements and primitives.
-4. **`@mad/utils`**: Contains stateless utilities (`date.ts`, `jwt.ts`).
-5. **`@mad/validations`**: Exports Zod schemas for input payload validation (`checkoutSchema`, `verifyAuthSchema`).
 
-*Evidence*:
-- Manifests `packages/*/package.json` define the name and compile scripts.
-- Source exports in `packages/*/src/index.ts`.
+| Workspace | Responsibility | Workspace dependencies |
+| :--- | :--- | :--- |
+| `@mad/shared` | Domain enums such as `BookingStatus` and `EventStatus`, query keys, event capabilities, and shared utilities | None |
+| `@mad/types` | Shared TypeScript contracts for auth, events, bookings, scanners, and admin features | `@mad/shared` |
+| `@mad/ui` | Reusable React primitives, composites, layouts, and design tokens | `@mad/types` |
+| `@mad/utils` | Date, image, and JWT utilities | `@mad/types` |
+| `@mad/validations` | Zod schemas and normalizers for shared inputs | `@mad/types` |
+| `@esparex/governance-cli` | Developer commands for repository status, PRs, backlog, and releases | None |
+
+The workspace manifests under `packages/*/package.json` declare dependencies. The root `package.json` invokes the governance CLI for developer commands. Each application declares its workspace dependencies in its own manifest.
 
 ### Repository Standard
-- **`@mad/shared`**: Allowed deps: None. Forbidden deps: Any package.
-- **`@mad/types`**: Allowed deps: `@mad/shared`. Forbidden deps: `@mad/utils`, `@mad/ui`, `@mad/validations`.
-- **`@mad/ui`**: Allowed deps: `react`. Forbidden deps: Express, Mongoose, `@mad/utils`, `@mad/shared`.
-- **`@mad/utils`**: Allowed deps: `@mad/types`. Forbidden deps: React, Next.js, Express, Mongoose.
-- **`@mad/validations`**: Allowed deps: `zod`. Forbidden deps: Next.js, Mongoose, Express.
+
+The [workspace dependency policy](REPOSITORY_GOVERNANCE.md#16-dependency-policy) defines allowed imports and framework boundaries.
 
 #### Shared Contract vs. Internal Schema Boundary
 To preserve clean package boundaries and prevent unnecessary abstraction churn, data contracts are governed by strict localization:
@@ -166,13 +166,21 @@ The runtime stack consists of:
 - **Frontend App**: Next.js 15 customer portal (`apps/web`) and dashboard panel (`apps/admin`) running in serverless runtimes.
 - **Backend API**: Node.js Express server (`apps/server`) running inside a stateful container, serving JSON APIs and Socket.IO websockets.
 - **Primary Datastore**: MongoDB Atlas.
-- **Cache & Message Broker**: Redis, backing Express rate-limiters and BullMQ job queues.
-- **Background Workers**: BullMQ asynchronous queue processors running on the backend API node for sending email, generating ticket PDFs, and checking reservation timeouts.
-- **External CDNs & APIs**: Cloudinary for asset storage, Razorpay/Stripe for payments, ZeptoMail for OTP mailing.
+- **Cache & Message Broker**: Redis, supporting cache, rate limits, seat locks, and BullMQ queues.
+- **Background Workers**: The API process starts BullMQ booking, email, and PDF workers, plus consistency and event lifecycle workers.
+- **External CDNs & APIs**: Cloudinary for asset storage, Razorpay and Stripe for payments, and SMTP for transactional email.
 
 *Evidence*:
 - `apps/server/package.json` imports `bullmq`, `mongoose`, `cloudinary`, `socket.io`.
 - `apps/server/src/server.ts` connects to Mongoose and Redis before bootstrapping the Express application.
+
+### Application entry points
+
+| Surface | Entry points | Responsibilities |
+| :--- | :--- | :--- |
+| Public web | `apps/web/src/app/layout.tsx`, `apps/web/src/providers/index.tsx`, `apps/web/src/lib/api/client.ts` | Next.js App Router pages, customer session and auth modal, React Query, browser API calls. Server-rendered event pages use `apps/web/src/lib/api/server.service.ts`. |
+| Admin web | `apps/admin/src/app/layout.tsx`, `apps/admin/src/components/AdminShell.tsx`, `apps/admin/src/providers/AdminAuthProvider.tsx`, `apps/admin/src/lib/api/client.ts` | Admin session and page access, React Query, admin API calls. Express enforces authorization. |
+| Express API | `apps/server/src/server.ts`, `apps/server/src/app.ts`, `apps/server/src/routes/index.ts` | Bootstrap MongoDB, Redis, Socket.IO, and workers. Mount shared middleware and public/admin routers under `/api`. Route middleware applies authentication, authorization, and validation. Controllers delegate domain work to services and pass failures to the API error handler. |
 
 ### Repository Standard
 - **Connection Isolation**: All connections to external infrastructure (MongoDB, Redis, Stripe) must be established at server startup in `server.ts`. The Express application configuration in `app.ts` must remain side-effect-free to facilitate isolated testing.
@@ -190,10 +198,10 @@ The runtime stack consists of:
 Services are deployed to separate cloud providers based on type:
 - **Client Applications**: `@mad/web` and `@mad/admin` are deployed to **Vercel** serverless runtimes.
 - **API Server**: `@mad/server` is deployed to **Render** as a Node.js web service.
-- **Reverse Proxy**: Vercel routes `/api/*` requests to the Render API url.
+- **API proxy**: Browser clients use relative `/api/*` URLs. Both Next.js apps resolve the rewrite destination from `NEXT_PUBLIC_API_URL` or the local API fallback. See [DEPLOYMENT_MAP.md](DEPLOYMENT_MAP.md) for hosting and environment details.
 
 *Evidence*:
-- Root `vercel.json` contains rewrites mapping `/api/:path*` to `https://api.madentertainments.net/api/:path*`.
+- `apps/web/next.config.ts` and `apps/admin/next.config.ts` define app-level rewrites. Root `vercel.json` also declares a production API rewrite.
 - Root `render.yaml` defines the web service deployment for `mad-server` built from the repository root.
 
 ```mermaid
@@ -218,148 +226,74 @@ graph TD
 
 ## 6. System Data Flows
 
-### Current Implementation
-High-risk transactional flows are managed by dedicated controllers and services:
-- **Authentication**: Passwordless logins via 6-digit OTPs sent via BullMQ workers.
-- **Booking & Payments**: Reservations allocate seats and capacity. Once Razorpay/Stripe webhooks confirm successful payments, bookings transition to `confirmed` and tickets are generated.
+Routes and DTOs are detailed in [API_CONTRACTS.md](API_CONTRACTS.md). The paths below identify the source entry points and server-side owners.
 
-*Evidence*:
-- Auth logic in `apps/server/src/services/public/auth.service.ts`.
-- Booking logic in `apps/server/src/services/public/booking.service.ts` and `payment.service.ts`.
+### Customer and admin authentication
 
-#### Authentication Sequence:
-```mermaid
-sequenceDiagram
-  autonumber
-  actor User
-  participant App as Next.js Client
-  participant Server as Express Server
-  participant DB as MongoDB Atlas
-  participant SMTP as Mail Worker
-
-  User->>App: Request OTP
-  App->>Server: POST /api/auth/otp
-  Server->>DB: Save OTP code & User
-  Server->>SMTP: Enqueue verification email
-  SMTP-->>User: Deliver OTP
-  User->>App: Submit OTP
-  App->>Server: POST /api/auth/verify
-  Server-->>App: Set Session JWT
-```
-
-### Repository Standard
-- **Atomic Transactions**: All booking status changes and payment associations must be performed within Mongoose sessions to guarantee data integrity.
-- **Idempotency**: Webhook endpoints must assert signature authenticity and verify that the transaction has not already been processed.
-
-### Future Recommendations
-- Omitted (No active proposals exist for system data flows).
-
----
-
-## 6.1. Event Memories Data Flow
-
-### Current Implementation
-
-Event Memories is a post-event content sub-system embedded within the `Event` document. It is owned and enforced exclusively by the backend.
-
-*Evidence*:
-- `apps/server/src/models/event.schema.ts` — `eventMemorySchema` sub-document
-- `apps/server/src/services/admin/event.service.ts` — publication state transition guard
-- `apps/server/src/services/public/event.service.ts` — memories suppression logic
-- `apps/server/src/controllers/admin/event.controller.ts` — `getPreviewToken()`
-- `packages/shared/src/constants/index.ts` — `EventMemoryPublicationState` enum
-- `packages/types/src/index.ts` — `EventMemoryConfig` type
-
-#### Publication State Lifecycle
-
-```mermaid
-stateDiagram-v2
-  [*] --> DRAFT : Admin saves initial memories
-  DRAFT --> PREVIEW : Admin requests preview
-  PREVIEW --> PUBLISHED : Admin publishes
-  DRAFT --> PUBLISHED : Admin publishes directly
-  PUBLISHED --> HIDDEN : Admin hides memories
-  HIDDEN --> PUBLISHED : Admin re-publishes
-  PUBLISHED --> [*] : Admin clears (memories = null)
-  HIDDEN --> [*] : Admin clears (memories = null)
-```
-
-| State | Public Visibility | Booking Allowed | Preview Token Required |
-| :--- | :--- | :--- | :--- |
-| `DRAFT` | ❌ Hidden from public | N/A | ✅ Required |
-| `PREVIEW` | ❌ Hidden from public | N/A | ✅ Required |
-| `PUBLISHED` | ✅ Visible | N/A (event is COMPLETED) | ❌ Not required |
-| `HIDDEN` | ❌ Hidden from public | N/A | ✅ Required |
-
-#### Database Schema
-
-The `memories` field is an optional, nullable sub-document on the `Event` Mongoose model (`apps/server/src/models/event.schema.ts`):
-
-```text
-Event {
-  memories: {
-    publicationState  String  enum(DRAFT|PREVIEW|PUBLISHED|HIDDEN)  default=DRAFT
-    heading           String  maxlength=200  optional
-    thankYouMessage   String  maxlength=2000  optional
-    highlights        [String]  default=[]
-    gallery: [{
-      url             String  required
-      publicId        String  required
-      hash            String  optional
-      order           Number  default=0
-    }]  max=50 items
-    publishedAt       Date  optional
-  } | null  default=null
-}
-```
-
-**Schema Design Notes:**
-- `memories` defaults to `null` on all existing and new events. The sub-document is created on first admin write.
-- `publishedAt` is set exactly once — on the first transition to `PUBLISHED`. Subsequent `HIDDEN → PUBLISHED` re-publications preserve the original value to maintain a stable "published since" timestamp on the public-facing UI.
-- Removed gallery items are detected by diffing `oldMemoryGalleryIds` against `newMemoryGalleryIds` and submitted to `safeDeleteImages` for Cloudinary cleanup.
-
-#### Preview Token Flow
+Customer sign-in starts from the public auth UI and uses `apps/web/src/lib/api/public.service.ts`. The Express router in `apps/server/src/routes/public/auth.routes.ts` applies rate limits and shared validators from `@mad/validations` through the server auth validation module. `AuthController` delegates to `AuthService` in `apps/server/src/services/public/auth.service.ts`, which manages user and sign-in records and dispatches OTP email. The controller returns session data and sets refresh and CSRF cookies. Google sign-in enters through `POST /api/auth/google`. The web API client handles session refresh.
 
 ```mermaid
 sequenceDiagram
-  autonumber
-  actor Admin
-  participant AdminUI as Admin Next.js
-  participant Server as Express Server
-  participant PublicUI as Public Next.js
-
-  Admin->>AdminUI: Click "Preview" in EventMemoriesCard
-  AdminUI->>Server: POST /api/admin/events/:id/preview-token
-  Server-->>AdminUI: { token, expiresAt } (TTL: 15 min)
-  AdminUI->>PublicUI: Open /events/:slug?preview=<token>
-  PublicUI->>Server: GET /api/events/:slug?preview=<token>
-  Server->>Server: verifyPreviewToken(token, JWT_ADMIN_SECRET)
-  Server-->>PublicUI: Event data with memories (all states)
+  actor Customer
+  participant Web as Public web
+  participant API as Auth router and controller
+  participant Auth as AuthService
+  Customer->>Web: Enter email
+  Web->>API: POST /api/auth/magic-link
+  API->>Auth: Request sign-in code
+  Auth-->>Customer: OTP by email
+  Customer->>Web: Enter code
+  Web->>API: POST /api/auth/verify
+  API->>Auth: Verify code
+  API-->>Web: Session data and cookies
 ```
 
-#### Ownership Matrix
+Admin sign-in uses `apps/admin/src/app/login/page.tsx` and `apps/server/src/routes/admin/auth.routes.ts`. `AdminAuthProvider` tracks the UI session. Server routes enforce access with `requireAdmin` and apply `requireRole` where the operation requires specific admin roles. The guards live in `apps/server/src/middleware/auth.middleware.ts`.
 
-| Responsibility | Owner | Location |
-| :--- | :--- | :--- |
-| Publication state enum | `@mad/shared` | `packages/shared/src/constants/index.ts` |
-| Shared TypeScript type | `@mad/types` | `packages/types/src/index.ts` |
-| Gallery limit constants | `@mad/shared` | `packages/shared/src/constants/index.ts` |
-| Database schema | `apps/server` | `apps/server/src/models/event.schema.ts` |
-| Zod validation schema | `apps/server` | `apps/server/src/validations/admin-content.validation.ts` |
-| Publication state transitions | `apps/server` | `apps/server/src/services/admin/event.service.ts` |
-| Public memories suppression | `apps/server` | `apps/server/src/services/public/event.service.ts` |
-| Preview token generation | `apps/server` | `apps/server/src/controllers/admin/event.controller.ts` |
-| Admin compose UI | `apps/admin` | `apps/admin/src/components/events/EventMemoriesCard.tsx` |
-| Public display UI | `apps/web` | `apps/web/src/app/events/[slug]/components/EventMemoriesRecap.tsx` |
+### Event discovery, availability, and booking
 
-### Repository Standard
-- The backend is the sole authority for all publication state transitions. Frontends must never evaluate or override publication states.
-- Preview tokens must be signed with `JWT_ADMIN_SECRET` (distinct from `JWT_SECRET`) and have a maximum TTL of 15 minutes.
-- The `publicationState` field must match the `EventMemoryPublicationState` enum. Arbitrary string values are rejected at the Zod validation layer.
-- Gallery images are Cloudinary assets. Deletion of orphaned assets must be performed via `safeDeleteImages` to avoid Cloudinary storage leaks.
+- Event discovery and detail go from `apps/web/src/app/events/` to `apps/server/src/routes/public/event.routes.ts`. `apps/server/src/controllers/public/event.controller.ts` uses the event cache and `PublicEventService`. `Event` stores venue, ticket tiers, and capacity. `SeatLayout` references the event for assigned seating.
+- `EventBookingFlow` renders `TicketSelectionContent`, which calls `publicCreateBooking`. `POST /api/bookings` validates `reserveTicketsSchema` and supports signed-in users and guest sessions. `booking-create.controller.ts` delegates through `PublicBookingService` to `BookingCreationService`.
+- The server checks tier availability, pricing, taxes, and coupons in `apps/server/src/services/public/booking/booking-calculation.utils.ts`. For assigned seats, `apps/server/src/sockets/index.ts` checks the MongoDB layout and manages temporary Redis locks. Booking creation checks lock ownership and records the booking and reservations. `ReservationService` owns reservation transitions and capacity release. See `apps/server/src/services/public/booking/booking-expiration.helper.ts` for expiration cleanup.
 
-### Future Recommendations
-- Omitted (No active proposals exist for Event Memories).
+### Checkout, payment, and ticket issuance
+
+```mermaid
+flowchart LR
+  Web["CheckoutContent and useCheckoutPaymentFlow"] --> Client["Public API client"]
+  Client --> Verify["Payment intent and verification routes"]
+  Gateways["Stripe and Razorpay"] --> Hooks["Webhook routes"]
+  Verify --> Payment["PaymentService"]
+  Hooks --> Payment
+  Payment --> Confirm["PaymentBookingService"]
+  Confirm --> Mongo["MongoDB booking, payment, reservation, and ticket models"]
+  Payment --> Queue["BullMQ booking queue when async checkout is enabled"]
+  Queue --> Worker["Booking worker and ticket delivery"]
+```
+
+- The checkout page and event booking overlay share `apps/web/src/components/booking/CheckoutContent.tsx`. `useCheckoutPaymentFlow` uses the public API service to save checkout details and start or verify payment. The booking routes use the shared `checkoutDetailsSchema`. Payment intent and verification routes apply server payment validation and check booking ownership.
+- `apps/server/src/routes/public/payment.routes.ts` sends checkout verification and gateway webhooks through payment controllers to `PaymentService`. Signed webhooks and checkout verification have distinct validation steps and converge on shared confirmation logic. Confirmation updates `Booking`, `Payment`, and reservations. `PaymentBookingService` writes tickets in the synchronous path. When async checkout is enabled, `apps/server/src/workers/booking.worker.ts` handles ticket issuance after confirmation.
+- `Payment` and `Ticket` reference the booking. `Reservation` links the event to the booking and payment when assigned. Ticket history and downloads use `apps/server/src/routes/public/booking.routes.ts`.
+
+### Admin operations and background delivery
+
+| Workflow | Source entry points |
+| :--- | :--- |
+| Event, tier, coupon, and ticket profile management | Admin pages in `apps/admin/src/app/` call the corresponding routes under `apps/server/src/routes/admin/`. Event, tier, coupon, and ticket profile models live under `apps/server/src/models/`. |
+| Scanning | `apps/admin/src/app/scanner/page.tsx` calls the admin scanner API. `apps/server/src/routes/admin/scanner.routes.ts` applies admin auth and scanner validation, then the scanner controller and service update the ticket. |
+| Refunds | `apps/admin/src/app/refunds/page.tsx` calls `apps/server/src/routes/admin/refund.routes.ts`. The admin refund service coordinates refund processing and gateway-specific services. |
+| Notifications | `apps/server/src/services/queue.service.ts` enqueues background work. Email and PDF processing run through `apps/server/src/workers/`. The admin notifications page reads notification records via the admin notifications API. |
+| Analytics and diagnostics | Admin dashboard and diagnostics pages use the analytics, diagnostics, and webhook routers mounted by `apps/server/src/routes/index.ts`. |
+
+## 6.1. Event Gallery Data Flow
+
+| Surface | Flow |
+| :--- | :--- |
+| Admin | `apps/admin/src/app/events/[id]/gallery/page.tsx` → `EventGalleryWorkspace` → `apps/admin/src/lib/api/admin/event-gallery.service.ts` → admin gallery router, controller, and `AdminEventGalleryService`. Asset upload uses the admin upload API and Cloudinary. |
+| Public | `apps/web/src/app/events/[slug]/gallery/page.tsx` → `serverGetGallery` → public event router and gallery controller → `PublicEventGalleryService` → `PublicGalleryView`. |
+| Data | `apps/server/src/models/event-gallery.schema.ts` stores media items per event. `apps/server/src/models/event-gallery-settings.schema.ts` stores publication settings per event. Both reference `Event` through `eventId`. |
+
+The admin API enforces roles and requires a closed booking state for upload and publication. The public service serves public items from published galleries. See [Event Gallery contracts](API_CONTRACTS.md#13-event-gallery-contracts) for payloads and [gallery publishing](RUNBOOK.md#11-event-gallery--publishing-workflow) for operator steps.
 
 ---
 
@@ -371,7 +305,7 @@ The project build graph requires shared libraries under `packages/*` to be compi
 
 *Evidence*:
 - `turbo.json` defines task pipeline dependencies (`"build": { "dependsOn": ["^build"] }`).
-- Root scripts and `render.yaml` use the `--filter` option to restrict build compilation scope.
+- `render.yaml` scopes its build to `@mad/server` and its dependencies via pnpm filters.
 
 ### Repository Standard
 - **Clean Build Rule**: The build script of any shared package under `packages/*` must clean previous outputs and cache files before invoking `tsc`:
@@ -394,7 +328,7 @@ System responsibilities are segregated between frontend (UI Presentation/State) 
 - **Client Owns**: Local UI rendering states, React Query cache, local redirection flows, and form validations.
 
 *Evidence*:
-- `AGENTS.MD` §SSOT matrix defines the ownership boundaries.
+- `AGENTS.md` §SSOT matrix defines the ownership boundaries.
 - Database access and Mongoose schemas reside exclusively under `apps/server/src/models/`.
 - [ADR-001: Booking Ownership](docs/decisions/ADR-001-booking-ownership.md) documents the decision details and consequences.
 
@@ -416,13 +350,13 @@ The repository enforces code standards at three levels:
 - **Governance**: Automated CI checks.
 
 *Evidence*:
-- `apps/server/src/app.ts` imports controllers and mounts routes.
+- `apps/server/src/app.ts` mounts the API router and shared middleware.
 - Component render states are verified in `apps/admin/src/components/states/`.
 - `scripts/ci-governance-check.ts` blocks code containing direct Axios imports in UI directories or Sentry Node imports in Next.js folders.
 
 ### Repository Standard
 - **Axios Isolation**: Components and pages must never import Axios directly. All HTTP requests must be made via a dedicated service layer file (except files inside `/lib/api/` or service wrapper modules).
-- **Render States**: Silent UI fallbacks are forbidden. Skeletons, error overlays, offline notifications, unauthorized blocks, and empty-state placeholders must be rendered to handle the six required UX states (Loading, Empty, Error, Offline, Unauthorized, Success) from `AGENTS.MD`.
+- **Render States**: Silent UI fallbacks are forbidden. Skeletons, error overlays, offline notifications, unauthorized blocks, and empty-state placeholders must be rendered to handle the six required UX states (Loading, Empty, Error, Offline, Unauthorized, Success) from `AGENTS.md`.
 - **Middleware Rate-Limiters**: Eager rate limiters using Redis stores must be declared as lazy wrappers, initialized inside `server.ts` after Redis is ready.
 - **Placeholder Routes**: Backend routes returning `501 Not Implemented` are strictly prohibited in the production branch. Every route registered in Express must have a complete, tested controller implementation or be omitted entirely until ready.
 - **No Fake Success & Production Fallback Policy**: Production code must never mask unrecoverable errors with synthetic success payloads or swallow fatal exceptions silently.
@@ -445,8 +379,8 @@ The repository enforces code standards at three levels:
 ### Current Implementation
 High-risk systems are located in isolated directories:
 - **Authentication**: JWT signing, OTP validation, and session cookies are located in `apps/server/src/services/public/auth.service.ts`.
-- **Payments**: Razorpay/Stripe integrations, webhook validations, and database reconciliation are in `apps/server/src/services/public/payment-refund.service.ts` (with `payment/` helpers) and `admin/refund.service.ts` (with `refund/` helpers).
-- **Bookings & Locks**: Capacity locking and Mongoose TTL configurations are in `apps/server/src/services/reservation.service.ts` and `apps/server/src/models/booking.schema.ts`.
+- **Payments**: Start with `apps/server/src/services/public/payment.service.ts` for payment verification, confirmation, and webhook handling. Refund processing is coordinated by `apps/server/src/services/admin/refund.service.ts` and `apps/server/src/services/public/payment-refund.service.ts`.
+- **Bookings & Locks**: Seat locks start in `apps/server/src/sockets/index.ts`. Reservation ownership is in `apps/server/src/services/reservation.service.ts`, with booking and reservation state in their Mongoose models.
 
 *Evidence*:
 - Code folders match high-risk classifications.
