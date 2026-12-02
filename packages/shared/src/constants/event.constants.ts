@@ -37,6 +37,12 @@ export enum EventStatus {
   ARCHIVED = 'archived',
 }
 
+export const PUBLIC_EVENT_STATUSES: readonly EventStatus[] = [
+  EventStatus.PUBLISHED,
+  EventStatus.COMPLETED,
+  EventStatus.ARCHIVED,
+];
+
 export type EventLifecycleStatus = EventStatus;
 
 export const EVENT_STATUS_TRANSITIONS: Readonly<Record<EventLifecycleStatus, readonly EventLifecycleStatus[]>> = {

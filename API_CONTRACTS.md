@@ -655,7 +655,7 @@ The add-items schema accepts 1–20 items per request. The service enforces the 
 
 ### Public gallery response
 
-`GET /api/events/:slug/gallery` returns `event` (ID and title), `settings` (heading, thank-you message, and publication status), and `items`. The payload includes `gallery` as an alias for `items`. The service includes only public media and sorts the cover first, followed by sort order and creation time. The endpoint returns `404` for a missing event or unpublished gallery.
+`GET /api/events/:slug/gallery` returns `event` (ID and title), `settings` (heading, thank-you message, and publication status), and `items`. The payload includes `gallery` as an alias for `items`. The service includes only public media and sorts the cover first, followed by sort order and creation time. The endpoint requires a public event and a published gallery. It returns `404` for missing, soft-deleted, or non-public events and for unpublished galleries. Gallery responses use the API's no-store cache policy.
 
 The server contracts are implemented in `apps/server/src/routes/admin/event-gallery.routes.ts`, `apps/server/src/controllers/admin/event-gallery.controller.ts`, and `apps/server/src/services/public/event-gallery.service.ts`. See [the runbook](RUNBOOK.md#11-event-gallery--publishing-workflow) for publishing steps.
 

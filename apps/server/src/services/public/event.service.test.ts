@@ -17,7 +17,8 @@ vi.mock('../../config/redis', () => ({
   })),
 }));
 
-vi.mock('../../models/event.schema', () => ({
+vi.mock('../../models/event.schema', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../models/event.schema')>(),
   Event: {
     aggregate: vi.fn(),
     findOne: vi.fn(),

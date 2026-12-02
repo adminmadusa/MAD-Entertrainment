@@ -3,19 +3,20 @@ import mongoose from 'mongoose';
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
 import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
-import { Event } from '../../models/event.schema';
+import { Event, getPublicEventFilter } from '../../models/event.schema';
 
 export class PublicEventGalleryService {
   /**
-   * Retrieves the public gallery for an event.
-   * Returns only PUBLIC items and throws if settings.published is false.
+   * Retrieves public media from a published gallery for a visible event.
    */
   static async getGallery(eventIdOrSlug: string) {
-    // Determine if we are querying by ObjectId or slug
-    const isObjectId = mongoose.Types.ObjectId.isValid(eventIdOrSlug);
-    const query = isObjectId ? { _id: eventIdOrSlug } : { slug: eventIdOrSlug };
+    const identifier = mongoose.Types.ObjectId.isValid(eventIdOrSlug)
+      ? { _id: eventIdOrSlug }
+      : { slug: eventIdOrSlug };
 
-    const event = await Event.findOne(query).select('_id title').lean();
+    const event = await Event.findOne({ ...getPublicEventFilter(), ...identifier })
+      .select('_id title')
+      .lean();
     if (!event) throw AppError.notFound('Event');
 
     const settings = await EventGallerySettings.findOne({ eventId: event._id }).lean();

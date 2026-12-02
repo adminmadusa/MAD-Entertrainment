@@ -8,7 +8,7 @@ import { getRedis } from '../../config/redis';
 import { AppError } from '../../middleware/error.middleware';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
 import { EventGallery } from '../../models/event-gallery.schema';
-import { Event, IEvent } from '../../models/event.schema';
+import { Event, getPublicEventFilter, IEvent } from '../../models/event.schema';
 import { SeatLayout, ISeatLayout } from '../../models/seat-layout.schema';
 export function verifyPreviewToken(token: string): {
   valid: boolean;
@@ -303,11 +303,7 @@ export class PublicEventService {
     const queryOptions = { maxTimeMS: 5000 };
 
     const event = await Event.findOne(
-      {
-        slug,
-        status: { $in: [EventStatus.PUBLISHED, EventStatus.COMPLETED, EventStatus.ARCHIVED] },
-        isDeleted: { $ne: true },
-      },
+      { ...getPublicEventFilter(), slug },
       null,
       queryOptions
     )

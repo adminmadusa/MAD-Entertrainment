@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 
+import { EventStatus } from '@mad/shared';
+
 import { PublicEventGalleryService } from './event-gallery.service';
 import { EventGallerySettings } from '../../models/event-gallery-settings.schema';
 import { EventGallery, MediaVisibility } from '../../models/event-gallery.schema';
@@ -17,7 +19,10 @@ vi.mock('../../config/env', () => ({
 
 vi.mock('../../models/event-gallery.schema');
 vi.mock('../../models/event-gallery-settings.schema');
-vi.mock('../../models/event.schema');
+vi.mock('../../models/event.schema', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../models/event.schema')>(),
+  Event: { findOne: vi.fn() },
+}));
 
 describe('PublicEventGalleryService', () => {
   const eventId = new Types.ObjectId().toString();
@@ -35,6 +40,25 @@ describe('PublicEventGalleryService', () => {
     });
 
     await expect(PublicEventGalleryService.getGallery(eventSlug)).rejects.toThrow('Event not found');
+  });
+
+  it.each([
+    { reference: eventSlug, identifier: { slug: eventSlug } },
+    { reference: eventId, identifier: { _id: eventId } },
+  ])('applies public visibility before loading gallery data for $reference', async ({ reference, identifier }) => {
+    vi.mocked(Event.findOne).mockReturnValue({
+      select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue(null) }),
+    } as never);
+
+    await expect(PublicEventGalleryService.getGallery(reference)).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(Event.findOne).toHaveBeenCalledWith({
+      ...identifier,
+      status: { $in: [EventStatus.PUBLISHED, EventStatus.COMPLETED, EventStatus.ARCHIVED] },
+      isDeleted: { $ne: true },
+    });
+    expect(EventGallerySettings.findOne).not.toHaveBeenCalled();
+    expect(EventGallery.find).not.toHaveBeenCalled();
   });
 
   it('throws 404 when gallery settings do not exist', async () => {

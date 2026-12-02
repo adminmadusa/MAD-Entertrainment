@@ -187,7 +187,7 @@ export async function serverGetGallery(slug: string): Promise<{ items: import('@
     `/events/${slug}/gallery`,
     {
       fallback: { items: [], settings: null },
-      revalidate: 60,
+      revalidate: 0,
       timeoutMs: 5000,
       retries: 1,
       label: 'Event Gallery',

@@ -1,4 +1,4 @@
-import { EventStatus, EventLifecycle, BookingState, BookingReason } from '../constants';
+import { EventStatus, EventLifecycle, BookingState, BookingReason, PUBLIC_EVENT_STATUSES } from '../constants';
 import { getEventEndDate } from './event-lifecycle';
 
 export interface EventCapabilitiesInput {
@@ -62,10 +62,7 @@ export function deriveVisibility(event: EventCapabilitiesInput) {
   const status = event.status as EventStatus;
   const isDeleted = event.isDeleted === true;
 
-  const isVisibleStatus =
-    status === EventStatus.PUBLISHED ||
-    status === EventStatus.COMPLETED ||
-    status === EventStatus.ARCHIVED;
+  const isVisibleStatus = PUBLIC_EVENT_STATUSES.includes(status);
 
   const isPublic = !isDeleted && isVisibleStatus;
   const isDiscoverable = !isDeleted && isVisibleStatus;
