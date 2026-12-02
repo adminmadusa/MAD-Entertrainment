@@ -23,6 +23,21 @@ export const adminAddGalleryItems = async (
   return data.data;
 };
 
+export async function adminUploadGalleryImage(file: File) {
+  const formData = new FormData();
+  formData.append('image', file);
+  const sessionId = `session_${crypto.randomUUID().slice(0, 8)}`;
+  const { data } = await adminApiClient.post<{ data: { url: string; publicId: string } }>(
+    `/admin/uploads/image?folder=events&sessionId=${sessionId}`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
+    }
+  );
+  return data?.data;
+}
+
 export const adminUpdateGallerySettings = async (
   eventId: string,
   payload: UpdateGallerySettingsInput
