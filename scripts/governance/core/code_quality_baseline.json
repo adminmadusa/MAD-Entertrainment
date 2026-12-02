@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Tracked baseline of pre-existing legacy files on develop exceeding the 249-line limit (including scripts/governance).",
-  "updatedAt": "2026-11-22T03:26:28.961Z",
+  "updatedAt": "2026-12-02T08:12:01.674Z",
   "entries": {
     "apps/admin/src/app/dj-operators/page.tsx": {
       "ruleId": "VAL-QUAL-001",
@@ -38,10 +38,6 @@
     "apps/server/src/config/env.ts": {
       "ruleId": "VAL-QUAL-004",
       "lineCount": 318
-    },
-    "apps/server/src/config/openapi.ts": {
-      "ruleId": "VAL-QUAL-004",
-      "lineCount": 268
     },
     "apps/server/src/controllers/admin/analytics.controller.test.ts": {
       "ruleId": "VAL-QUAL-006",

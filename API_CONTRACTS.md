@@ -164,7 +164,7 @@ The table below logs all active endpoints compiled from Express router maps and 
 | **POST** | `/api/bookings/recover` | Public | Stable | None (Rate Limited) | Public | Initiate booking recovery for a guest transaction ID. |
 | **POST** | `/api/bookings/recover/verify` | Public | Stable | None (Rate Limited) | Public | Verify recovery OTP and return booking search link. |
 | **POST** | `/api/payments/create-intent` | Public | Stable | Optional | Registered/Guest | Create Stripe PaymentIntent or Razorpay Order for booking. |
-| **POST** | `/api/payments/verify` | Public | Stable | Optional | Registered/Guest | Verify Razorpay signatures or check Stripe intent completion. |
+| **POST** | `/api/payments/verify` | Public | Stable | Optional | Registered/Guest | Check Stripe intent completion or verify Razorpay signatures. |
 | **POST** | `/api/payments/webhook/stripe` | Public (Webhook) | Stable | None | Public | Stripe payment status event webhook. |
 | **POST** | `/api/payments/webhook/razorpay` | Public (Webhook) | Stable | None | Public | Razorpay payment status event webhook. |
 | **GET** | `/api/dj-operators` | Public | Stable | None | Public | Fetch active DJ Operator profiles (cached). |
@@ -364,6 +364,19 @@ Maps payment gateway routing triggers:
   "gateway": "stripe"
 }
 ```
+
+##### verifyPaymentSchema (`POST /api/payments/verify`)
+
+Stripe checkout sends the booking reference and the returned PaymentIntent ID.
+
+```json
+{
+  "bookingId": "MAD-2026-ABCDE",
+  "paymentIntentId": "pi_example"
+}
+```
+
+The validator also accepts the booking reference with `razorpay_order_id`, `razorpay_payment_id`, and `razorpay_signature` together. Swagger at `/api/docs` describes both request forms using the route's schema.
 
 ##### processRefundSchema (`PATCH /api/admin/refunds/:id/process`)
 Enforces audit safety rules. When `manualOverride` is `true`, `overrideReason` must be at least 10 characters:
