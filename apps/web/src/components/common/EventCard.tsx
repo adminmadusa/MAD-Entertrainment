@@ -95,11 +95,11 @@ export const EventCard = memo(function EventCard({
     descriptionClass = 'text-[10px] line-clamp-1 mb-1';
   }
 
-  let buttonSizingClass = 'min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 text-xs';
+  let buttonSizingClass = 'min-h-11 px-3.5 sm:px-4 py-1.5 text-xs';
   if (isCatalog) {
-    buttonSizingClass = 'min-h-[30px] sm:min-h-[36px] px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs';
+    buttonSizingClass = 'min-h-11 px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs';
   } else if (isCompact) {
-    buttonSizingClass = 'min-h-[28px] sm:min-h-[30px] px-2.5 py-1 text-[10px] sm:text-[11px] rounded-lg';
+    buttonSizingClass = 'min-h-11 px-2.5 py-1 text-[10px] sm:text-[11px] rounded-lg';
   }
 
   const imageContainerClass = isCatalog

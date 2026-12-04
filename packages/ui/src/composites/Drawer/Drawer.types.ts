@@ -20,6 +20,7 @@ export interface DrawerProps {
    * Optional bold header title text.
    */
   title?: string;
+  ariaLabel?: string;
   /**
    * Drawer body content.
    */

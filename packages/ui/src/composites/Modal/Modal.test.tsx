@@ -61,15 +61,40 @@ describe('Modal Component', () => {
     expect(dialogContent.className).toContain('overflow-y-auto');
   });
 
-  it('respects swipe-to-close disabled by default', () => {
-    render(
-      <Modal isOpen={true} presentation="bottom-sheet" onClose={vi.fn()}>
-        <div>Modal Content</div>
+  it('only shows a drag handle when swipe dismissal is enabled', () => {
+    const { rerender } = render(<Modal isOpen presentation="bottom-sheet" onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog').querySelector('.touch-none')).toBeNull();
+
+    rerender(<Modal isOpen presentation="bottom-sheet" enableSwipeToClose onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog').querySelector('.touch-none')).not.toBeNull();
+  });
+
+  it('routes Escape to the top dialog and preserves the underlying scroll lock', () => {
+    const closeParent = vi.fn();
+    const closeChild = vi.fn();
+    const tree = (childOpen: boolean) => (
+      <Modal isOpen onClose={closeParent}>
+        <button type="button">Open confirmation</button>
+        <Modal isOpen={childOpen} onClose={closeChild} portal>
+          <button type="button">Keep editing</button>
+        </Modal>
       </Modal>
     );
-    const dialogContent = screen.getByRole('dialog');
-    // We expect it to not throw, and just not handle touch events since it's disabled.
-    fireEvent.touchStart(dialogContent, { touches: [{ clientY: 100 }] });
+    const { rerender } = render(tree(false));
+    const trigger = screen.getByRole('button', { name: 'Open confirmation' });
+    expect(trigger).toHaveFocus();
+
+    rerender(tree(true));
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeChild).toHaveBeenCalledOnce();
+    expect(closeParent).not.toHaveBeenCalled();
+
+    rerender(tree(false));
+    expect(trigger).toHaveFocus();
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeParent).toHaveBeenCalledOnce();
   });
 
   it('locks body scroll on mount and cleanly restores on close and repeated toggles', () => {

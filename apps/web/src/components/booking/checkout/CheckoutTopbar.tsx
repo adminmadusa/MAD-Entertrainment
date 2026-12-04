@@ -20,14 +20,14 @@ export function CheckoutTopbar({
       className={
         isModal
           ? 'shrink-0 bg-background border-b border-white/10 py-1.5 px-3 sm:py-2 sm:px-4 z-30 shadow-sm'
-          : 'fixed top-0 left-0 right-0 bg-background border-b border-white/10 py-2 px-4 z-50 shadow-md'
+          : 'fixed inset-x-0 top-0 bg-background border-b border-white/10 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 px-4 z-50 shadow-md'
       }
     >
-      <div className="container-mad max-w-4xl flex items-center justify-between">
+      <div className="container-mad max-w-4xl px-0 flex items-center justify-between">
         <button
           type="button"
           onClick={onBackClick}
-          className="w-8 h-8 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-base transition-colors shrink-0"
+          className="w-11 h-11 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-base transition-colors shrink-0"
           aria-label="Go back"
         >
           ←
@@ -50,7 +50,7 @@ export function CheckoutTopbar({
         <button
           type="button"
           onClick={onCloseClick}
-          className="w-8 h-8 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-xs transition-colors shrink-0"
+          className="w-11 h-11 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-xs transition-colors shrink-0"
           aria-label="Close checkout"
         >
           ✕

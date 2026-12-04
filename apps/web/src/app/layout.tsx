@@ -103,9 +103,9 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   maximumScale: 5,
 };
-
 // ─── Layout ───────────────────────────────────────────────────
 
 interface RootLayoutProps {
@@ -168,7 +168,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
 
         <Providers>
           <Navbar />
-          <main id="main-content" className="min-h-screen relative">
+          <main id="main-content" className="min-h-screen relative pt-[env(safe-area-inset-top)]">
             {children}
             <BottomNavigationSpacer />
           </main>

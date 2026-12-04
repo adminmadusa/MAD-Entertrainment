@@ -79,8 +79,7 @@ function TicketRetrievalContent() {
   const hasSessionBookings = bookings && bookings.length > 0;
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden py-16 px-4 sm:px-6 lg:px-8">
-      {/* Background decorations */}
+    <div className="min-h-screen bg-background relative overflow-hidden pt-24 pb-16 px-4 sm:px-6 lg:px-8">
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-accent-purple/10 rounded-full blur-[130px] pointer-events-none" />
 
       {/* Accessibility Screen Reader Live Announcement */}
@@ -106,6 +105,7 @@ function TicketRetrievalContent() {
             type="button"
             variant="secondary"
             size="sm"
+            className="min-h-11"
             onClick={() => {
               setErrorMsg('');
               setActiveModal('find');

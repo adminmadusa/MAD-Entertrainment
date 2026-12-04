@@ -34,7 +34,7 @@ export const ErrorState = forwardRef<HTMLDivElement, ErrorStateProps>(
             {action !== undefined ? (
               action
             ) : (
-              <Button variant="outline" size="sm" onClick={activeRetry}>
+              <Button variant="outline" size="sm" className="min-h-11" onClick={activeRetry}>
                 Retry
               </Button>
             )}

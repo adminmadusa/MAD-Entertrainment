@@ -82,7 +82,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="p-2.5 glass rounded-xl border border-border-subtle hover:border-accent-purple hover:text-accent-purple-light transition-all duration-200 text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="p-2.5 glass rounded-xl border border-border-subtle hover:border-accent-purple hover:text-link-light transition-all duration-200 text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {social.icon}
                 </a>
@@ -188,7 +188,7 @@ export function Footer() {
           </p>
           <div className="flex items-center gap-4">
             <span className="text-text-muted text-xs">
-              Secured by <span className="text-accent-purple font-semibold">Stripe</span>
+              Secured by <span className="text-link font-semibold">Stripe</span>
             </span>
           </div>
         </div>

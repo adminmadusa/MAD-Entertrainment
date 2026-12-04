@@ -48,7 +48,7 @@ export default async function ContactPage({
 
         <div className="mt-12 text-center">
           <p className="text-text-muted text-sm">
-            Looking for quick answers? Check our <a href="/support" className="text-accent-purple hover:underline">Help Center</a>.
+            Looking for quick answers? Check our <a href="/support" className="text-link hover:underline">Help Center</a>.
           </p>
         </div>
       </div>

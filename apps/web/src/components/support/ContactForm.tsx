@@ -164,7 +164,7 @@ export function ContactForm() {
       </button>
 
       <p className="text-center text-text-muted text-xs">
-        By submitting this form, you agree to our <a href="/legal/privacy" className="text-accent-purple hover:underline">Privacy Policy</a>.
+        By submitting this form, you agree to our <a href="/legal/privacy" className="text-link hover:underline">Privacy Policy</a>.
       </p>
     </form>
   );

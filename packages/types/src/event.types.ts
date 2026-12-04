@@ -1,4 +1,4 @@
-import type { BookingMode, EventCategory, EventStatus, MediaType, MediaVisibility, TicketTier } from '@mad/shared';
+import type { BookingMode, EventBookingCTA, EventCategory, EventStatus, MediaType, MediaVisibility, TicketTier } from '@mad/shared';
 
 import type { ImageAsset } from './common.types';
 
@@ -86,12 +86,7 @@ export type EventPricingInput = {
   convenienceFee?: number | null;
 };
 
-export interface EventBookingCTA {
-  text: string;
-  disabled: boolean;
-  variant: 'primary' | 'secondary' | 'disabled';
-  action: 'BOOK' | 'VIEW' | 'NONE' | 'GALLERY';
-}
+export type { EventBookingCTA } from '@mad/shared';
 
 export type Event = {
   _id: string;

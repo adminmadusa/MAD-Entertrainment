@@ -10,7 +10,7 @@ export const modalSizes = {
 // Use transition-[transform,opacity] instead of transition-all to avoid
 // triggering unnecessary style recalculations on layout properties.
 export const modalBackdropBaseClasses = 'fixed inset-0 z-50 flex bg-black/80 backdrop-blur-[2px] transition-opacity duration-fast ease-smooth';
-export const modalContentBaseClasses = 'bg-surface-secondary relative w-full shadow-2xl focus:outline-none cursor-default transition-[transform,opacity] duration-base ease-smooth';
+export const modalContentBaseClasses = 'bg-surface-secondary relative w-full shadow-2xl focus:outline-none cursor-default transition-[transform,opacity] duration-base ease-smooth motion-reduce:transition-none';
 
 // Presentation Styles
 export const modalBackdropPresentations = {
@@ -35,7 +35,7 @@ export const modalContentActiveStates = {
   'bottom-sheet': 'translate-y-0 opacity-100 scale-100',
 };
 
-export const modalCloseButtonClasses = 'absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 text-white bg-white/10 hover:bg-white/20 border border-white/15 w-8 h-8 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full transition-all duration-fast shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple cursor-pointer';
+export const modalCloseButtonClasses = 'absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 text-white bg-white/10 hover:bg-white/20 border border-white/15 w-11 h-11 flex items-center justify-center rounded-full transition-all duration-fast shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple cursor-pointer';
 export const modalCloseIconClasses = 'h-4 w-4 text-white';
-export const modalDragHandleClasses = 'w-12 h-1.5 bg-white/20 hover:bg-white/30 rounded-full mx-auto mb-4 sm:hidden cursor-grab active:cursor-grabbing transition-colors';
+export const modalDragHandleClasses = 'flex h-11 shrink-0 touch-none cursor-grab items-center justify-center sm:hidden before:h-1.5 before:w-12 before:rounded-full before:bg-white/30';
 

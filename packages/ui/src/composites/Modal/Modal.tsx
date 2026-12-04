@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useDelayedUnmount } from '../../hooks/useDelayedUnmount';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useOverlayScrollLock } from '../../hooks/useOverlayScrollLock';
 import { X } from '../../icons';
 import { cn } from '../../lib/cn';
 import { MotionTokens } from '../../lib/motionTokens';
@@ -30,10 +32,12 @@ export function Modal({
   closeOnBackdropClick = false,
   enableSwipeToClose = false,
   presentation = 'centered',
+  ariaLabel,
   ariaLabelledBy,
   ariaDescribedBy,
   className,
   lockScroll = true,
+  portal = false,
 }: ModalProps) {
   const { isRendered, isVisible } = useDelayedUnmount(
     isOpen,
@@ -42,79 +46,42 @@ export function Modal({
   );
 
   const modalRef = useFocusTrap<HTMLDivElement>({
-    isActive: isOpen,
+    isActive: isOpen && isRendered,
     onClose,
   });
+  useOverlayScrollLock(isOpen && lockScroll);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !isOpen || !lockScroll) return;
+  const canSwipe = presentation === 'bottom-sheet' && enableSwipeToClose;
+  const dragStart = useRef<number | null>(null);
+  const [dragDistance, setDragDistance] = useState(0);
 
-    const originalStyle = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragStart.current = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
 
-    return () => {
-      document.body.style.overflow = originalStyle === 'hidden' ? '' : originalStyle;
-    };
-  }, [isOpen, lockScroll]);
+  function moveDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || dragStart.current === null) return;
+    setDragDistance(Math.max(0, event.clientY - dragStart.current));
+  }
 
-  const touchStartY = useRef(0);
-  const touchStartTime = useRef(0);
-  const touchCurrentY = useRef(0);
-  const isDragging = useRef(false);
+  function finishDrag(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || dragStart.current === null) return;
+    const shouldClose = event.type === 'pointerup' && event.clientY - dragStart.current >= 96;
+    dragStart.current = null;
+    setDragDistance(0);
+    if (shouldClose) onClose();
+  }
 
   if (!isRendered) return null;
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!enableSwipeToClose || presentation !== 'bottom-sheet') return;
-    if (e.currentTarget.scrollTop > 0) return;
-    touchStartY.current = e.touches[0].clientY;
-    touchStartTime.current = Date.now();
-    isDragging.current = true;
-    e.currentTarget.style.transition = 'none';
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!enableSwipeToClose || presentation !== 'bottom-sheet' || !isDragging.current) return;
-    const currentY = e.touches[0].clientY;
-    const diffY = currentY - touchStartY.current;
-
-    if (diffY > 0) {
-      touchCurrentY.current = diffY;
-      e.currentTarget.style.transform = `translateY(${diffY}px)`;
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!enableSwipeToClose || presentation !== 'bottom-sheet' || !isDragging.current) return;
-    isDragging.current = false;
-
-    const diffY = touchCurrentY.current;
-    const duration = Date.now() - touchStartTime.current;
-    const velocity = duration > 0 ? diffY / duration : 0;
-    const element = e.currentTarget;
-
-    if (diffY > 120 && velocity > 0.5) {
-      // Swipe dismiss: animate out then call onClose
-      element.style.transition = `transform ${MotionTokens.modal.exit}ms ease-in`;
-      element.style.transform = 'translateY(100%)';
-      setTimeout(() => {
-        onClose();
-      }, MotionTokens.modal.exit);
-    } else {
-      // Swipe cancel: bounce back using design system bounce token
-      element.style.transition = `transform ${MotionTokens.modal.enter}ms var(--transition-bounce)`;
-      element.style.transform = 'translateY(0)';
-    }
-
-    touchCurrentY.current = 0;
-  };
-
-  return (
+  const overlay = (
     <div
       className={cn(
         modalBackdropBaseClasses,
         modalBackdropPresentations[presentation],
-        isVisible ? 'opacity-100' : 'opacity-0',
+        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
         closeOnBackdropClick && 'cursor-pointer'
       )}
       role="presentation"
@@ -130,11 +97,10 @@ export function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : 'Dialog')}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        style={dragDistance > 0 ? { transform: `translateY(${dragDistance}px)`, transition: 'none' } : undefined}
         className={cn(
           modalContentBaseClasses,
           modalContentPresentations[presentation],
@@ -143,8 +109,16 @@ export function Modal({
           className
         )}
       >
-        {presentation === 'bottom-sheet' && (
-          <div className={modalDragHandleClasses} aria-hidden="true" />
+        {canSwipe && (
+          <div
+            className={modalDragHandleClasses}
+            aria-hidden="true"
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}
+          />
         )}
         {showCloseButton && (
           <button
@@ -160,6 +134,8 @@ export function Modal({
       </div>
     </div>
   );
+
+  return portal && typeof document !== 'undefined' ? createPortal(overlay, document.body) : overlay;
 }
 
 Modal.displayName = 'Modal';

@@ -73,7 +73,7 @@ export function FindTicketsModal({
               disabled={isSubmitting}
               aria-invalid={!!errorMsg && !transactionIdInput}
               aria-describedby={errorMsg && !transactionIdInput ? "find-error-message" : undefined}
-              className="w-full bg-white/5 border border-border-subtle rounded-xl px-4 py-3 text-base lg:text-sm text-white placeholder:text-text-secondary focus:outline-none focus:border-accent-purple focus:ring-1 focus:ring-accent-purple transition-all font-mono uppercase tracking-wider"
+              className="w-full bg-white/5 border border-border-subtle rounded-xl px-4 py-3 text-base text-white placeholder:text-text-secondary focus:outline-none focus:border-accent-purple focus:ring-1 focus:ring-accent-purple transition-all font-mono uppercase tracking-wider"
             />
           </div>
 
@@ -99,7 +99,7 @@ export function FindTicketsModal({
               disabled={isSubmitting}
               aria-invalid={!!errorMsg && !bookingRefInput}
               aria-describedby={errorMsg && !bookingRefInput ? "find-error-message" : undefined}
-              className="w-full bg-white/5 border border-border-subtle rounded-xl px-4 py-3 text-base lg:text-sm text-white placeholder:text-text-secondary focus:outline-none focus:border-accent-purple focus:ring-1 focus:ring-accent-purple transition-all font-mono tracking-wider"
+              className="w-full bg-white/5 border border-border-subtle rounded-xl px-4 py-3 text-base text-white placeholder:text-text-secondary focus:outline-none focus:border-accent-purple focus:ring-1 focus:ring-accent-purple transition-all font-mono tracking-wider"
             />
           </div>
 
@@ -124,7 +124,7 @@ export function FindTicketsModal({
           <button
             type="button"
             onClick={onOpenSupport}
-            className="text-xs font-bold text-red-400 hover:text-red-300 underline underline-offset-4 transition-colors py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 rounded-lg cursor-pointer"
+            className="text-xs font-bold text-red-400 hover:text-red-300 underline underline-offset-4 transition-colors min-h-11 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 rounded-lg cursor-pointer"
           >
             Having issues? Contact Support
           </button>

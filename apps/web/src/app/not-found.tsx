@@ -49,7 +49,7 @@ export default function NotFound() {
       <div className="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-8 pb-16">
 
         {/* Left: DJ Console illustration */}
-        <div className="lg:col-span-6 flex flex-col items-center justify-center">
+        <div className="order-last lg:order-first lg:col-span-6 flex flex-col items-center justify-center">
           <div className="relative group max-w-md w-full aspect-square rounded-3xl overflow-hidden border border-border-subtle shadow-glow-hover transition-all duration-300">
             <ImageWrapper
               src="/images/dj_turntables_404.png"
@@ -79,8 +79,6 @@ export default function NotFound() {
             Looks like the DJ pulled the fader and you got lost in the crowd. The track you are searching for is no longer in the playlist. Let&apos;s get you back to the main stage.
           </p>
 
-          {/* Interactive client widget — only this part loads JS */}
-          <NotFoundDJWidget />
 
           {/* Navigation Links */}
           <div className="flex flex-col sm:flex-row gap-3 pt-3 justify-center lg:justify-start">
@@ -97,6 +95,7 @@ export default function NotFound() {
               Browse Live Events
             </Link>
           </div>
+          <NotFoundDJWidget />
         </div>
 
       </div>

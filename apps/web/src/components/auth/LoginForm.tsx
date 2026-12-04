@@ -118,13 +118,13 @@ export function LoginForm({
         </div>
       </form>
 
-      <p className="text-[11px] text-text-muted text-center leading-normal">
+      <p className="text-xs text-text-muted text-center leading-normal">
         By continuing, you agree to our{' '}
-        <Link href="/legal/terms" className="text-accent-purple hover:underline font-semibold" aria-label="Terms of Service (opens in same tab)">
+        <Link href="/legal/terms" className="text-link hover:underline font-semibold" aria-label="Terms of Service (opens in same tab)">
           Terms of Service
         </Link>{' '}
         and{' '}
-        <Link href="/legal/privacy" className="text-accent-purple hover:underline font-semibold" aria-label="Privacy Policy (opens in same tab)">
+        <Link href="/legal/privacy" className="text-link hover:underline font-semibold" aria-label="Privacy Policy (opens in same tab)">
           Privacy Policy
         </Link>
         .

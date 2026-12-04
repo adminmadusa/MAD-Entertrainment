@@ -119,7 +119,7 @@ export function Navbar() {
           : unscrolledNavClass,
       ].join(' ')}
     >
-      <nav className="container-mad flex items-center justify-between">
+      <nav className="container-mad flex items-center justify-between pt-[env(safe-area-inset-top)]">
         {/* Logo */}
         <Link
           href="/"

@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 
 import { validateReturnTo } from '@/utils/safe-redirect';
-import { Modal } from '@mad/ui';
+import { LoadingState, Modal } from '@mad/ui';
 
 const AuthForm = dynamic(() => import('@/components/auth/AuthForm').then(mod => mod.AuthForm), {
   ssr: false,
+  loading: () => <LoadingState className="min-h-56" label="Loading sign-in…" />,
 });
 
 export interface OpenAuthModalOptions {
@@ -167,9 +168,9 @@ export function AuthModalProvider({ children }: AuthModalProviderProps) {
         closeOnBackdropClick={true}
         enableSwipeToClose={true}
         ariaLabelledBy="auth-modal-title"
-        ariaDescribedBy="auth-modal-description"
         className="sm:max-w-[400px]"
       >
+        <h2 id="auth-modal-title" className="sr-only">Sign in</h2>
         <div className="pt-2 sm:pt-1">
           <AuthForm
             mode="login"

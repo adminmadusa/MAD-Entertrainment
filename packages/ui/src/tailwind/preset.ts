@@ -25,6 +25,7 @@ const preset: Partial<Config> = {
         'text-primary': 'var(--color-text-primary)',
         'text-secondary': 'var(--color-text-secondary)',
         'text-muted': 'var(--color-text-muted)',
+        link: 'var(--color-link)',
         primary: 'var(--color-accent-purple)',
         accent: 'var(--color-accent-pink)',
         cyan: 'var(--color-accent-cyan)',

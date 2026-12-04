@@ -4,6 +4,7 @@ import React from 'react';
 
 import { formatMoney } from '@mad/shared';
 import type { Event as EventData } from '@mad/types';
+import { IconButton } from '@mad/ui';
 import { formatDate } from '@mad/utils';
 
 export type TicketTierWithOptionalFields = EventData['ticketTiers'][number] & {
@@ -61,7 +62,7 @@ export function TicketTierList({
                 return (
                   <div
                     key={tier.tier}
-                    className="py-4 border-b border-white/10 last:border-b-0 flex items-center justify-between gap-4 transition-colors"
+                    className="py-4 border-b border-white/10 last:border-b-0 flex items-center justify-between gap-2 transition-colors"
                   >
                     <div className="space-y-1 flex-1 min-w-0">
                       {/* Line 1: Tier Name & Price */}
@@ -109,25 +110,27 @@ export function TicketTierList({
 
                     {/* Stepper Counter */}
                     <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg p-0.5 shrink-0">
-                      <button
+                      <IconButton
+                        size="lg"
+                        variant="ghost"
                         type="button"
                         onClick={() => onQtyChange(tier.tier, -1)}
                         aria-label={`Decrease ${tier.name} tickets`}
-                        className="w-8 h-8 rounded-md hover:bg-white/10 flex items-center justify-center text-white text-sm font-bold active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple cursor-pointer"
                       >
                         −
-                      </button>
+                      </IconButton>
                       <span className="w-6 text-center text-xs font-bold text-white">
                         {quantities[tier.tier] || 0}
                       </span>
-                      <button
+                      <IconButton
+                        size="lg"
+                        variant="ghost"
                         type="button"
                         onClick={() => onQtyChange(tier.tier, 1)}
                         aria-label={`Increase ${tier.name} tickets`}
-                        className="w-8 h-8 rounded-md hover:bg-white/10 flex items-center justify-center text-white text-sm font-bold active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple cursor-pointer"
                       >
                         +
-                      </button>
+                      </IconButton>
                     </div>
                   </div>
                 );

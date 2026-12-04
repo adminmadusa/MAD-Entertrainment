@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useImperativeHandle, type Ref } from 'react';
 
 import { useCheckoutViewportController } from '@/hooks/use-checkout-viewport-controller';
 import { useCountdown } from '@/hooks/use-countdown.hook';
@@ -11,6 +11,7 @@ import { publicGetBookingDetails, getStoredGuestBookingSession } from '@/lib/api
 import { BookingStatus, QUERY_KEYS } from '@mad/shared';
 import type { Booking, Event } from '@mad/types';
 import { Alert } from '@mad/ui';
+import { extractApiError } from '@mad/utils';
 
 import { CheckoutForm } from './checkout/CheckoutForm';
 import { CheckoutPricing } from './checkout/CheckoutPricing';
@@ -22,7 +23,7 @@ import { CheckoutEventSummaryCard } from './checkout/CheckoutEventSummaryCard';
 import { CheckoutDesktopOrderBox } from './checkout/CheckoutDesktopOrderBox';
 import { CheckoutMobileFooter } from './checkout/CheckoutMobileFooter';
 import { CheckoutProcessingBackdrop } from './checkout/CheckoutProcessingBackdrop';
-import { CheckoutExpiredSessionView } from './checkout/CheckoutExpiredSessionView';
+import { CheckoutLookupState } from './checkout/CheckoutLookupState';
 import { CheckoutConfirmationView } from './CheckoutConfirmationView';
 
 const LeaveCheckoutModal = dynamic(
@@ -42,6 +43,7 @@ interface CheckoutContentProps {
   onBack?: () => void;
   onClose?: () => void;
   onConfirmed?: () => void;
+  closeRequestRef?: Ref<() => void>;
 }
 
 export function CheckoutContent({
@@ -50,6 +52,7 @@ export function CheckoutContent({
   onBack,
   onClose,
   onConfirmed,
+  closeRequestRef,
 }: CheckoutContentProps) {
   const router = useRouter();
   const viewport = useCheckoutViewportController();
@@ -63,18 +66,16 @@ export function CheckoutContent({
     allowNavigation,
   } = useCheckoutNavGuard({ isModal, onBack, onClose });
 
-  const { data: details, isLoading } = useQuery({
+  const { data: details, isPending, error: lookupError, refetch } = useQuery({
     queryKey: QUERY_KEYS.public.bookings.checkout(bookingId),
     queryFn: () => {
       const sessionToken = getStoredGuestBookingSession()?.token;
       return publicGetBookingDetails(bookingId, sessionToken);
     },
     enabled: !!bookingId,
-    retry: (failureCount, error: unknown) => {
-      if ((error as { response?: { status: number } })?.response?.status === 404) {
-        return false;
-      }
-      return failureCount < 2;
+    retry: (failureCount, error) => {
+      const { statusCode } = extractApiError(error);
+      return (!statusCode || statusCode >= 500) && failureCount < 2;
     },
   });
 
@@ -111,7 +112,11 @@ export function CheckoutContent({
   };
 
   const countdown = useCountdown(booking?.logicalExpiresAt || booking?.expiresAt);
-  const isExpired = countdown.isExpired;
+  const isExpired = countdown.isExpired || booking?.status === BookingStatus.EXPIRED;
+
+  useImperativeHandle(closeRequestRef, () => booking && !isExpired && booking.status !== BookingStatus.CONFIRMED
+    ? handleCloseClick
+    : () => onClose?.());
   const timeLeft = isExpired
     ? 'Expired'
     : `Time left ${countdown.minutes}:${String(countdown.seconds).padStart(2, '0')}`;
@@ -141,16 +146,17 @@ export function CheckoutContent({
     );
   }
 
-  if (isLoading) {
+  if (!booking || booking.status === BookingStatus.EXPIRED) {
     return (
-      <div className="flex items-center justify-center p-12 bg-transparent" role="status" aria-live="polite">
-        <div className="text-white/40 animate-pulse text-sm">Loading checkout...</div>
-      </div>
+      <CheckoutLookupState
+        isModal={isModal}
+        isPending={isPending}
+        expired={booking?.status === BookingStatus.EXPIRED}
+        error={booking ? undefined : lookupError}
+        onClose={onClose}
+        onRetry={() => void refetch()}
+      />
     );
-  }
-
-  if (!booking) {
-    return <CheckoutExpiredSessionView onClose={onClose} />;
   }
 
   return (
@@ -158,14 +164,13 @@ export function CheckoutContent({
       className={
         isModal
           ? 'flex flex-col h-full overflow-hidden text-white bg-background relative'
-          : 'pt-16 pb-24 min-h-screen bg-background text-white relative overflow-x-hidden flex flex-col items-center justify-center'
+          : 'pt-16 min-h-screen bg-background text-white relative overflow-x-hidden flex flex-col items-center justify-center'
       }
     >
       {!isModal && (
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-accent-purple/5 rounded-full blur-[150px] pointer-events-none" />
       )}
 
-      {/* Pinned Topbar */}
       <CheckoutTopbar
         isModal={isModal}
         timeLeft={timeLeft}
@@ -174,12 +179,11 @@ export function CheckoutContent({
         onCloseClick={handleCloseClick}
       />
 
-      {/* Scrollable Middle Body */}
       <div
         className={
           isModal
             ? 'flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-3'
-            : 'container-mad max-w-4xl space-y-4 relative z-10 px-4 mt-16 pb-28 w-full'
+            : 'container-mad max-w-4xl space-y-4 relative z-10 px-4 pt-4 pb-6 w-full'
         }
       >
         {error && (
@@ -189,7 +193,6 @@ export function CheckoutContent({
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-          {/* Left Column: Event summary card & Billing details */}
           <div className="lg:col-span-8 space-y-3">
             {event && (
               <CheckoutEventSummaryCard
@@ -238,7 +241,6 @@ export function CheckoutContent({
             </div>
           </div>
 
-          {/* Right Column: Pricing breakdown & Desktop submit */}
           <div className="lg:col-span-4 space-y-3">
             <CheckoutPricing booking={booking} />
 
@@ -252,7 +254,6 @@ export function CheckoutContent({
         </div>
       </div>
 
-      {/* Mobile Sticky Footer */}
       <CheckoutMobileFooter
         isModal={isModal}
         totalAmount={booking.totalAmount}
@@ -264,13 +265,11 @@ export function CheckoutContent({
         isKeyboardOpen={viewport.isKeyboardOpen}
       />
 
-      {/* Payment Processing Loader Backdrop */}
       <CheckoutProcessingBackdrop
         isProcessing={isProcessing}
         isMockPaymentNotice={isMockPaymentNotice}
       />
 
-      {/* Leave Checkout Confirmation Modal */}
       <LeaveCheckoutModal
         isOpen={isLeaveModalOpen}
         onClose={() => setIsLeaveModalOpen(false)}
