@@ -16,6 +16,7 @@ const { mockUseAuth, mockUpdateUser, mockLogin, mockLogout, mockSetOnboardingReq
     mockSetOnboardingRequired: setOnboardingRequired,
     mockUseAuth: vi.fn(() => ({
       login,
+      updateUser: vi.fn(),
       logout,
       token: 'jwt_token',
       onboardingRequired: false,

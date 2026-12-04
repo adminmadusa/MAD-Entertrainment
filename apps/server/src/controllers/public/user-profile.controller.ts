@@ -12,7 +12,16 @@ import {
   extractCloudinaryPublicId,
 } from '../../utils/file-security';
 import { logger } from '../../utils/logger';
-import { formatCustomerProfile, requiresOnboarding } from '../../utils/user';
+import { formatCustomerProfile, getActiveCustomer, requiresOnboarding } from '../../utils/user';
+
+async function removePhotoAsset(publicId: string | null | undefined) {
+  if (!publicId) return;
+  try {
+    await UploadService.deleteImage(publicId);
+  } catch (err) {
+    logger.error({ err }, 'Failed to clean up a profile photo');
+  }
+}
 
 export class UserProfileController {
   /**
@@ -22,8 +31,7 @@ export class UserProfileController {
     const userId = req.user?.sub;
     if (!userId) throw AppError.unauthorized('Authentication required');
 
-    const user = await UserModel.findById(userId);
-    if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
+    const user = await getActiveCustomer(userId);
 
     res.status(200).json({
       success: true,
@@ -41,8 +49,7 @@ export class UserProfileController {
     const userId = req.user?.sub;
     if (!userId) throw AppError.unauthorized('Authentication required');
 
-    const user = await UserModel.findById(userId);
-    if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
+    const user = await getActiveCustomer(userId);
 
     const { firstName, lastName, mobileNumber }: UpdateProfileInput = req.body;
     user.firstName = firstName.trim();
@@ -64,8 +71,7 @@ export class UserProfileController {
     const userId = req.user?.sub;
     if (!userId) throw AppError.unauthorized('Authentication required');
 
-    const user = await UserModel.findById(userId);
-    if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
+    const user = await getActiveCustomer(userId);
 
     if (!req.file) throw AppError.badRequest('No image file provided');
     const { originalname, buffer, mimetype } = req.file;
@@ -73,21 +79,21 @@ export class UserProfileController {
     validateFilenameAndExtension(originalname);
     validateMagicBytes(buffer, mimetype);
 
-    if (user.picture) {
-      const oldPublicId = extractCloudinaryPublicId(user.picture);
-      if (oldPublicId) {
-        try { await UploadService.deleteImage(oldPublicId); } catch (err) {
-          logger.error(`Failed to delete old profile photo: ${err}`);
-        }
-      }
+    const previousPicture = user.picture;
+    const result = await UploadService.uploadImageBuffer(buffer, generateSecureFilename(), 'profile-photos');
+    try {
+      const update = await UserModel.updateOne(
+        { _id: user._id, isActive: true, picture: previousPicture ?? null },
+        { $set: { picture: result.url } }
+      );
+      if (!update.matchedCount) throw AppError.conflict('Profile photo changed. Reload your profile and try again.');
+    } catch (err) {
+      await removePhotoAsset(result.publicId);
+      throw err;
     }
 
-    const secureFilename = generateSecureFilename();
-    const result = await UploadService.uploadImageBuffer(buffer, secureFilename, 'profile-photos');
-    user.picture = result.url;
-    await user.save();
-
-    res.status(200).json({ success: true, data: { picture: user.picture } });
+    await removePhotoAsset(previousPicture && extractCloudinaryPublicId(previousPicture));
+    res.status(200).json({ success: true, data: { picture: result.url } });
   }
 
   /**
@@ -97,14 +103,15 @@ export class UserProfileController {
     const userId = req.user?.sub;
     if (!userId) throw AppError.unauthorized('Authentication required');
 
-    const user = await UserModel.findById(userId);
-    if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
+    const user = await getActiveCustomer(userId);
 
     if (user.picture) {
-      const oldPublicId = extractCloudinaryPublicId(user.picture);
-      if (oldPublicId) await UploadService.deleteImage(oldPublicId);
-      user.picture = undefined;
-      await user.save();
+      const update = await UserModel.updateOne(
+        { _id: user._id, isActive: true, picture: user.picture },
+        { $unset: { picture: 1 } }
+      );
+      if (!update.matchedCount) throw AppError.conflict('Profile photo changed. Reload your profile and try again.');
+      await removePhotoAsset(extractCloudinaryPublicId(user.picture));
     }
 
     res.status(200).json({ success: true, message: 'Profile photo deleted successfully' });
@@ -117,8 +124,7 @@ export class UserProfileController {
     const userId = req.user?.sub;
     if (!userId) throw AppError.unauthorized('Authentication required');
 
-    const user = await UserModel.findById(userId);
-    if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
+    const user = await getActiveCustomer(userId);
 
     const { confirmation } = req.body;
     const confirmVal = confirmation?.trim().toLowerCase();
@@ -126,14 +132,7 @@ export class UserProfileController {
       throw AppError.badRequest('Please type "DELETE" or your email address to confirm account deletion');
     }
 
-    if (user.picture) {
-      const oldPublicId = extractCloudinaryPublicId(user.picture);
-      if (oldPublicId) {
-        try { await UploadService.deleteImage(oldPublicId); } catch (e) {
-          logger.error(`Failed to delete profile photo on account delete: ${e}`);
-        }
-      }
-    }
+    const previousPicture = user.picture;
 
     user.isActive = false;
     user.isEmailVerified = false;
@@ -145,6 +144,7 @@ export class UserProfileController {
     user.googleId = undefined;
     user.email = `deleted_${user._id}_${Date.now()}@deleted.madentertainments.net`;
     await user.save();
+    await removePhotoAsset(previousPicture && extractCloudinaryPublicId(previousPicture));
 
     res.clearCookie('refreshToken');
     clearXsrfCookie(res);

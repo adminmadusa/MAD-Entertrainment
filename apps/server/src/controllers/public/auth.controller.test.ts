@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 vi.mock('../../models/user.schema', () => ({
   UserModel: {
     findById: vi.fn(),
+    updateOne: vi.fn(),
   },
 }));
 
@@ -477,6 +478,7 @@ describe('Public Auth Controller - Profile Management Tests', () => {
     let mockUser: any;
 
     beforeEach(() => {
+      vi.mocked(UserModel.updateOne).mockResolvedValue({ matchedCount: 1 } as any);
       mockUser = {
         _id: 'user-123',
         picture: 'https://res.cloudinary.com/demo/image/upload/v1570975253/mad-entertrainment/profile-photos/old-photo.webp',
@@ -513,9 +515,33 @@ describe('Public Auth Controller - Profile Management Tests', () => {
       expect(UserModel.findById).toHaveBeenCalledWith('user-123');
       expect(UploadService.deleteImage).toHaveBeenCalledWith('mad-entertrainment/profile-photos/old-photo');
       expect(UploadService.uploadImageBuffer).toHaveBeenCalled();
-      expect(mockUser.picture).toBe('https://cloudinary.com/new-photo.jpg');
-      expect(mockUser.save).toHaveBeenCalled();
+      expect(UserModel.updateOne).toHaveBeenCalledWith(
+        { _id: 'user-123', isActive: true, picture: mockUser.picture },
+        { $set: { picture: 'https://cloudinary.com/new-photo.jpg' } }
+      );
+      expect(UserModel.updateOne).toHaveBeenCalledBefore(UploadService.deleteImage);
       expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it('cleans up the new photo and retains the old asset when the update loses a race', async () => {
+      const { UploadService } = await import('../../services/admin/upload.service');
+      vi.mocked(UserModel.findById).mockResolvedValue(mockUser);
+      vi.mocked(UserModel.updateOne).mockResolvedValueOnce({ matchedCount: 0 } as any);
+      vi.mocked(UploadService.uploadImageBuffer).mockResolvedValue({
+        url: 'https://cloudinary.com/new.webp', publicId: 'new-photo', hash: 'hash',
+      });
+      const req = {
+        user: { sub: 'user-123' },
+        file: {
+          originalname: 'avatar.png',
+          buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
+          mimetype: 'image/png',
+        },
+      };
+      const res = mockResponse();
+
+      await expect(AuthController.uploadProfilePhoto(req as any, res)).rejects.toThrow('Profile photo changed');
+      expect(UploadService.deleteImage).toHaveBeenCalledExactlyOnceWith('new-photo');
     });
 
     it('deleteProfilePhoto deletes the photo and sets user picture to undefined', async () => {
@@ -529,8 +555,10 @@ describe('Public Auth Controller - Profile Management Tests', () => {
       await AuthController.deleteProfilePhoto(req, res);
 
       expect(UploadService.deleteImage).toHaveBeenCalledWith('mad-entertrainment/profile-photos/old-photo');
-      expect(mockUser.picture).toBeUndefined();
-      expect(mockUser.save).toHaveBeenCalled();
+      expect(UserModel.updateOne).toHaveBeenCalledWith(
+        { _id: 'user-123', isActive: true, picture: mockUser.picture },
+        { $unset: { picture: 1 } }
+      );
       expect(res.status).toHaveBeenCalledWith(200);
     });
 

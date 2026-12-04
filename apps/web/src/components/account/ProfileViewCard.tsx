@@ -7,7 +7,8 @@ import { publicUploadProfilePhoto, publicDeleteProfilePhoto } from '@/lib/api/pu
 import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import type { AuthUser } from '@/types/auth';
-import { Button } from '@mad/ui';
+import { Button, Modal } from '@mad/ui';
+import { UPLOAD_CONSTANTS } from '@mad/validations';
 
 import { DeleteAccountModal } from './DeleteAccountModal';
 
@@ -23,6 +24,7 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isRemovePhotoOpen, setIsRemovePhotoOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const { updateUser } = useAuth();
@@ -35,9 +37,10 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.currentTarget.value = '';
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('File size must be less than 5MB');
+    if (file.size > UPLOAD_CONSTANTS.MAX_FILE_SIZE_BYTES) {
+      setErrorMsg(`Choose an image up to ${UPLOAD_CONSTANTS.MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB.`);
       return;
     }
 
@@ -55,7 +58,7 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
   };
 
   const handleDeletePhoto = async () => {
-    if (!confirm('Are you sure you want to delete your profile photo?')) return;
+    setIsRemovePhotoOpen(false);
     setIsUploading(true);
     setErrorMsg('');
     try {
@@ -110,15 +113,15 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
                 type="file"
                 ref={fileInputRef}
                 onChange={handleFileChange}
-                accept="image/png, image/jpeg, image/webp"
+                accept={UPLOAD_CONSTANTS.ALLOWED_MIME_TYPES.join(',')}
                 className="hidden"
               />
             </div>
             {user?.picture && !isUploading && (
               <button
                 type="button"
-                onClick={handleDeletePhoto}
-                className="text-[11px] font-medium text-text-muted hover:text-red-400 transition-colors min-h-[20px] flex items-center justify-center pt-0.5"
+                onClick={() => setIsRemovePhotoOpen(true)}
+                className="text-[11px] font-medium text-text-muted hover:text-red-400 transition-colors min-h-11 flex items-center justify-center pt-0.5"
               >
                 Remove photo
               </button>
@@ -203,6 +206,23 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
           </Button>
         </div>
       </div>
+
+      <Modal
+        isOpen={isRemovePhotoOpen}
+        onClose={() => setIsRemovePhotoOpen(false)}
+        showCloseButton
+        closeOnBackdropClick
+        ariaLabelledBy="remove-profile-photo-title"
+      >
+        <div className="space-y-4 p-6">
+          <h3 id="remove-profile-photo-title" className="text-lg font-semibold">Remove profile photo?</h3>
+          <p className="text-sm text-text-secondary">Your initials will appear in its place.</p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button variant="outline" className="min-h-11" onClick={() => setIsRemovePhotoOpen(false)}>Cancel</Button>
+            <Button variant="danger" className="min-h-11" onClick={handleDeletePhoto}>Remove photo</Button>
+          </div>
+        </div>
+      </Modal>
 
       {user?.email && (
         <DeleteAccountModal

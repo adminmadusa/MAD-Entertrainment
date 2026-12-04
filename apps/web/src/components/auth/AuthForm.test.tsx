@@ -15,6 +15,7 @@ const { mockUseAuth, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoi
     mockSetOnboardingRequired: setOnboardingRequired,
     mockUseAuth: vi.fn(() => ({
       login,
+      updateUser: vi.fn(),
       logout,
       token: null as string | null,
       onboardingRequired: false,
@@ -84,6 +85,7 @@ describe('AuthForm Component Smoke Tests', () => {
     mockUseAuth.mockReset();
     mockUseAuth.mockReturnValue({
       login: mockLogin,
+      updateUser: vi.fn(),
       logout: mockLogout,
       token: null,
       onboardingRequired: false,
