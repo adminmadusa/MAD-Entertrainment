@@ -387,8 +387,8 @@ import { PublicBookingService } from './booking.service';
 
       // 50% discount on $100 ticket -> subtotal $100, discount $50, netTicketSubtotal $50
       // netTicketGst = 10% of $50 = $5
-      // convenienceFee = $5 (1 ticket), feeGst = 10% of $5 = $1 (round(0.5) = 1)
-      // totalAmount = 50 + 5 + (5 + 1) = $61
+      // The $5 convenience fee contributes $0.50 tax at 10%.
+      // totalAmount = 50 + 5 + (5 + 0.50) = $60.50
       const mockCoupon = {
         _id: new Types.ObjectId('60c72b2f9b1d8e25b8d29b88'),
         code: 'HALF50',
@@ -414,8 +414,8 @@ import { PublicBookingService } from './booking.service';
       expect(booking.subtotal).toBe(100);
       expect(booking.discount).toBe(50);
       expect(booking.convenienceFee).toBe(5);
-      expect(booking.gst).toBe(6); // $5 net ticket tax + $1 fee tax
-      expect(booking.totalAmount).toBe(61);
+      expect(booking.gst).toBe(5.50); // $5 net ticket tax + $0.50 fee tax
+      expect(booking.totalAmount).toBe(60.50);
     });
 
     it('Fixed Coupon: calculates discount and net tax accurately', async () => {
@@ -423,8 +423,8 @@ import { PublicBookingService } from './booking.service';
 
       // $20 fixed discount on $100 ticket -> subtotal $100, discount $20, netTicketSubtotal $80
       // netTicketGst = 10% of $80 = $8
-      // fee = $5, feeGst = $1, total gst = $9
-      // totalAmount = 80 + 5 + 9 = $94
+      // fee = $5, feeGst = $0.50, total gst = $8.50
+      // totalAmount = 80 + 5 + 8.50 = $93.50
       const mockCoupon = {
         _id: new Types.ObjectId('60c72b2f9b1d8e25b8d29b89'),
         code: 'FLAT20',
@@ -450,8 +450,8 @@ import { PublicBookingService } from './booking.service';
       expect(booking.subtotal).toBe(100);
       expect(booking.discount).toBe(20);
       expect(booking.convenienceFee).toBe(5);
-      expect(booking.gst).toBe(9);
-      expect(booking.totalAmount).toBe(94);
+      expect(booking.gst).toBe(8.50);
+      expect(booking.totalAmount).toBe(93.50);
     });
 
     it('Max Discount: caps percentage discount to maxDiscount', async () => {
