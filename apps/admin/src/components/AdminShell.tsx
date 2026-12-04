@@ -102,11 +102,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         {/* Topbar */}
         <header className="h-16 flex-shrink-0 flex items-center justify-between px-6 border-b border-border-subtle glass-strong z-40">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {/* Hamburger Toggle for Mobile (Touch target at least 44x44px) */}
             <button
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden w-11 h-11 flex items-center justify-center rounded-xl text-text-muted hover:text-white hover:bg-white/5 transition-all -ml-2"
+              className="md:hidden w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-text-muted hover:text-white hover:bg-white/5 transition-all -ml-2"
               aria-label="Open navigation menu"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -115,11 +115,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <line x1="4" x2="20" y1="18" y2="18" />
               </svg>
             </button>
-            <h1 className="text-white font-semibold text-sm capitalize">
+            <h1 className="truncate text-white font-semibold text-sm capitalize">
               {pathname.split('/').slice(1).join(' / ') || 'Dashboard'}
             </h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="ml-3 flex shrink-0 items-center gap-4">
             <span className="text-text-muted text-sm hidden md:block">
               {admin?.name}
               <span className="ml-2 text-xs px-2 py-0.5 glass border border-accent-purple/30 text-accent-purple rounded-full capitalize">
@@ -129,7 +129,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               id="admin-topbar-logout"
               onClick={handleLogout}
-              className="px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-white glass border border-border-subtle rounded-lg transition-all hover:border-error/40 hover:text-red-400"
+              className="whitespace-nowrap px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-white glass border border-border-subtle rounded-lg transition-all hover:border-error/40 hover:text-red-400"
             >
               Sign out
             </button>
