@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 
 import { PaymentStatus } from '@mad/shared';
+import type { UserDetailResponse, UserListItem, UsersResponse } from '@mad/types';
 
 import { AppError } from '../../middleware/error.middleware';
 import { Booking } from '../../models/booking.schema';
@@ -9,6 +10,7 @@ import { Refund } from '../../models/refund.schema';
 import { Ticket } from '../../models/ticket.schema';
 import { UserModel } from '../../models/user.schema';
 import { auditLog } from '../../utils/audit';
+import { registeredCustomerBookingFilter } from '../../utils/user';
 
 export class AdminUserService {
   /**
@@ -21,7 +23,7 @@ export class AdminUserService {
     type: 'registered' | 'guest' = 'registered',
     sortField?: 'name' | 'email' | 'createdAt' | 'lastLogin',
     sortOrder: 'asc' | 'desc' = 'desc'
-  ) {
+  ): Promise<UsersResponse['data']> {
     const skip = (page - 1) * limit;
 
     if (type === 'registered') {
@@ -77,7 +79,7 @@ export class AdminUserService {
         },
       ]);
 
-      const items = users.map(user => ({
+      const items = users.map<UserListItem>(user => ({
         id: user._id.toString(),
         name: user.name || '—',
         email: user.email,
@@ -85,8 +87,8 @@ export class AdminUserService {
         accountType: 'registered',
         loginVia: user.googleId ? 'google' : 'otp',
         totalBookings: user.totalBookings,
-        createdAt: user.createdAt,
-        lastLogin: user.lastLogin || null,
+        createdAt: user.createdAt?.toJSON(),
+        lastLogin: user.lastLogin?.toJSON() ?? null,
         isActive: user.isActive ?? true,
       }));
 
@@ -165,7 +167,7 @@ export class AdminUserService {
         { $limit: limit },
       ]);
 
-      const items = guests.map(guest => {
+      const items = guests.map<UserListItem>(guest => {
         let name = guest.guestName;
         if (!name && (guest.firstName || guest.lastName)) {
           name = `${guest.firstName || ''} ${guest.lastName || ''}`.trim();
@@ -177,7 +179,7 @@ export class AdminUserService {
           phone: guest.guestPhone || '—',
           accountType: 'guest',
           totalBookings: guest.totalBookings,
-          createdAt: guest.createdAt,
+          createdAt: guest.createdAt?.toJSON(),
         };
       });
 
@@ -193,10 +195,7 @@ export class AdminUserService {
     }
   }
 
-  /**
-   * Fetches detailed profile of a registered user
-   */
-  static async getRegisteredUserDetail(id: string) {
+  static async getRegisteredUserDetail(id: string): Promise<UserDetailResponse['data'] | null> {
     if (!Types.ObjectId.isValid(id)) {
       throw AppError.badRequest('Invalid user ID format');
     }
@@ -206,8 +205,7 @@ export class AdminUserService {
       return null;
     }
 
-    // Retrieve all bookings placed by this user
-    const bookings = await Booking.find({ userId: user._id })
+    const bookings = await Booking.find(registeredCustomerBookingFilter(user))
       .populate('eventId', 'title startDate')
       .sort({ createdAt: -1 })
       .lean();
@@ -232,10 +230,10 @@ export class AdminUserService {
         eventId: b.eventId ? {
           _id: (b.eventId as any)._id.toString(),
           title: (b.eventId as any).title,
-          startDate: (b.eventId as any).startDate,
+          startDate: (b.eventId as any).startDate?.toJSON(),
         } : null,
         status: b.status,
-        purchaseDate: b.createdAt,
+        purchaseDate: b.createdAt.toISOString(),
         ticketCount: b.totalTickets,
         totalAmount: b.totalAmount,
         currency: b.currency || 'INR',
@@ -244,7 +242,7 @@ export class AdminUserService {
           tierName: t.tierName,
           admits: t.admits,
           seatInfo: t.seatId ? { row: t.row, number: t.seatNumber, section: t.section } : null,
-          scannedAt: t.scannedAt || null,
+          scannedAt: t.scannedAt?.toJSON() ?? null,
         })),
         ticketsScanned,
         ticketsRemaining: Math.max(0, totalTicketsCount - ticketsScanned),
@@ -254,7 +252,7 @@ export class AdminUserService {
           currency: r.currency || 'INR',
           reason: r.reason || '',
           status: r.status,
-          processedAt: r.processedAt || null,
+          processedAt: r.processedAt?.toJSON() ?? null,
         })),
       };
     });
@@ -283,8 +281,8 @@ export class AdminUserService {
         accountType: 'registered',
         loginVia: user.googleId ? 'google' : 'otp',
         isActive: user.isActive ?? true,
-        lastLogin: user.lastLogin || null,
-        createdAt: user.createdAt,
+        lastLogin: user.lastLogin?.toJSON() ?? null,
+        createdAt: user.createdAt?.toJSON(),
         totalBookings: bookings.length,
         totalTickets,
         lifetimeGrossSpend,
@@ -299,7 +297,7 @@ export class AdminUserService {
   /**
    * Fetches detailed profile of a guest purchaser
    */
-  static async getGuestUserDetail(email: string) {
+  static async getGuestUserDetail(email: string): Promise<UserDetailResponse['data'] | null> {
     const cleanEmail = email.trim().toLowerCase();
 
     // Fetch all guest bookings matching this email
@@ -344,10 +342,10 @@ export class AdminUserService {
         eventId: b.eventId ? {
           _id: (b.eventId as any)._id.toString(),
           title: (b.eventId as any).title,
-          startDate: (b.eventId as any).startDate,
+          startDate: (b.eventId as any).startDate?.toJSON(),
         } : null,
         status: b.status,
-        purchaseDate: b.createdAt,
+        purchaseDate: b.createdAt.toISOString(),
         ticketCount: b.totalTickets,
         totalAmount: b.totalAmount,
         currency: b.currency || 'INR',
@@ -356,7 +354,7 @@ export class AdminUserService {
           tierName: t.tierName,
           admits: t.admits,
           seatInfo: t.seatId ? { row: t.row, number: t.seatNumber, section: t.section } : null,
-          scannedAt: t.scannedAt || null,
+          scannedAt: t.scannedAt?.toJSON() ?? null,
         })),
         ticketsScanned,
         ticketsRemaining: Math.max(0, totalTicketsCount - ticketsScanned),
@@ -366,7 +364,7 @@ export class AdminUserService {
           currency: r.currency || 'INR',
           reason: r.reason || '',
           status: r.status,
-          processedAt: r.processedAt || null,
+          processedAt: r.processedAt?.toJSON() ?? null,
         })),
       };
     });
@@ -393,7 +391,8 @@ export class AdminUserService {
         email: cleanEmail,
         phone: latestBooking.guestPhone || '—',
         accountType: 'guest',
-        createdAt: bookings[bookings.length - 1].createdAt, // Date of first guest booking
+        lastLogin: null,
+        createdAt: bookings[bookings.length - 1].createdAt.toISOString(), // Date of first guest booking
         totalBookings: bookings.length,
         totalTickets,
         lifetimeGrossSpend,

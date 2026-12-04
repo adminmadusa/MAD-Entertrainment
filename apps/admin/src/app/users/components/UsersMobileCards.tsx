@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import React from 'react';
 
-import type { UserListItem } from '@/lib/api/admin/user.service';
+import type { UserListItem } from '@mad/types';
 
 interface UsersMobileCardsProps {
   items: UserListItem[];

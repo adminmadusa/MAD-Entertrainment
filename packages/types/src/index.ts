@@ -6,3 +6,4 @@ export * from './auth.types';
 export * from './admin.types';
 export * from './scanner.types';
 
+export * from './admin-customer.types';

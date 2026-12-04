@@ -336,6 +336,12 @@ The Web and Admin Axios clients use [`createFrontendHttpDefaults`](packages/shar
 
 The [validation middleware](apps/server/src/middleware/validation.middleware.ts) and [route registrations](apps/server/src/routes/) define request validation. Controllers map responses and errors from services. Check middleware and route-specific tests before changing status codes or role requirements. Support active clients through the stated deprecation window in [Governance](GOVERNANCE.md#10-repository-change--deprecation-policy).
 
+Customer sign-in and recovered bookings return the shared customer profile fields, including the verification state and canonical `userId`. Existing sign-in responses also retain the `id` alias. `GET /api/auth/me` adds onboarding status. `PATCH /api/auth/profile` uses the shared profile input schema and returns the current customer profile. Web profile saves update that profile in the existing session, and logout consumes the top-level API result.
+
+Customer booking history and the admin registered-customer detail use the same lookup for owned bookings and unlinked confirmed bookings matching the customer's email. Registered customer booking list, detail, download, and resend check the account's active state. Customer-issued PDF download tokens retain the issuing customer ID so the server can check suspension at redemption. Guest session ownership rules remain in the booking access service.
+
+Profile photo uploads use the shared upload limits. MongoDB only replaces the previously read photo for an active customer. After persistence succeeds, the server removes the old asset. If the replacement fails, the server cleans up the new upload.
+
 The [booking and health OpenAPI registrations](apps/server/src/config/booking-health.openapi.ts) reuse the reserve-tickets and booking-reference validators. Booking creation documents `200` for reuse and `201` for a new booking. Booking lookup accepts the public booking reference and returns the booking, active tickets, and ticket readiness.
 
 Admin event create and update share the [ticketing input schemas](packages/validations/src/admin/event-ticketing.validator.ts) with the event wizard. Event updates require `eventVersion`. Omitted ticket fields preserve the stored configuration. A submitted override array replaces the existing overrides, and an empty array clears them. Submitted custom tiers retain server-owned inventory and unspecified settings for matching tiers.

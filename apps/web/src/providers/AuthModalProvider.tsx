@@ -139,10 +139,9 @@ export function AuthModalProvider({ children }: AuthModalProviderProps) {
 
   const handleSuccess = useCallback(() => {
     closeAuthModal();
-    if (returnTo) {
-      router.push(returnTo);
-    } else {
-      router.push('/dashboard');
+    const destination = returnTo ?? '/dashboard';
+    if (destination !== window.location.pathname + window.location.search) {
+      router.push(destination);
     }
   }, [closeAuthModal, returnTo, router]);
 

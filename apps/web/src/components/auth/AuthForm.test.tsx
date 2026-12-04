@@ -15,6 +15,7 @@ const { mockUseAuth, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoi
     mockSetOnboardingRequired: setOnboardingRequired,
     mockUseAuth: vi.fn(() => ({
       login,
+      updateUser: vi.fn(),
       logout,
       token: null as string | null,
       onboardingRequired: false,
@@ -23,12 +24,10 @@ const { mockUseAuth, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoi
   };
 });
 
-// ─── Mock Auth Provider ───────────────────────────────────────
 vi.mock('@/providers/AuthProvider', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-// ─── Mock public service endpoints ─────────────────────────────
 const mockRequestVerificationCode = vi.fn();
 const mockVerifyVerificationCodeOrOTP = vi.fn();
 const mockGoogleLogin = vi.fn();
@@ -84,6 +83,7 @@ describe('AuthForm Component Smoke Tests', () => {
     mockUseAuth.mockReset();
     mockUseAuth.mockReturnValue({
       login: mockLogin,
+      updateUser: vi.fn(),
       logout: mockLogout,
       token: null,
       onboardingRequired: false,
@@ -171,7 +171,7 @@ describe('AuthForm Component Smoke Tests', () => {
 
       expect(mockRequestVerificationCode).toHaveBeenCalledWith('user@example.com');
       // Assert transition to verify step
-      expect(await screen.findByRole('heading', { name: /secure login/i })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: /enter your verification code/i })).toBeInTheDocument();
     });
   });
 
@@ -345,6 +345,7 @@ describe('AuthForm Component Smoke Tests', () => {
         logout: mockLogout,
         token: 'jwt_token',
         onboardingRequired: true,
+        updateUser: vi.fn(),
         setOnboardingRequired: mockSetOnboardingRequired,
       });
 
@@ -376,6 +377,5 @@ describe('AuthForm Component Smoke Tests', () => {
       });
     });
   });
-
 
 });

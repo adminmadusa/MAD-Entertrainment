@@ -226,10 +226,6 @@ describe('PublicBookingService.getBookingByReference — ticketsReady', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────
-// getMyBookings — ticketsReadyMap
-// ─────────────────────────────────────────────────────────────
-
 describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
   const userId = new Types.ObjectId().toString();
 
@@ -238,6 +234,7 @@ describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
     vi.mocked(UserModel.findById).mockResolvedValue({
       _id: new Types.ObjectId(userId),
       email: 'user@example.com',
+      isActive: true,
     } as any);
   });
 
@@ -285,14 +282,11 @@ describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────
-// getMyBookings — ownership and reconciliation matching
-// ─────────────────────────────────────────────────────────────
-
 describe('PublicBookingService.getMyBookings — ownership and reconciliation matching', () => {
   const mockUser = {
     _id: new Types.ObjectId(),
     email: 'testuser@example.com',
+    isActive: true,
   };
 
   beforeEach(() => {

@@ -1,232 +1,172 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, Suspense, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
 
 import { useBookings } from '@/hooks/use-bookings.hook';
+import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
-import { BookingStatus } from '@mad/shared';
+import { Button, EmptyState } from '@mad/ui';
+import { Lock } from '@mad/ui/icons';
 
 import {
-  DashboardTicketsTab,
   BookingCardSkeleton,
   DashboardAccountTab,
+  DashboardAlerts,
   DashboardHeader,
   DashboardNavTabs,
-  DashboardStickyToolbar,
   DashboardOnboardingView,
-  DashboardAlerts,
+  DashboardStickyToolbar,
+  DashboardTicketsTab,
 } from './_components';
+import type { TabType } from './_components/DashboardNavTabs';
 
-type TabType = 'tickets' | 'account';
+const dashboardLayout = 'container-mad max-w-5xl space-y-5 px-4 pb-12 pt-24 sm:space-y-7 sm:pb-16 sm:pt-28';
+
+function DashboardLoading() {
+  return (
+    <div className={dashboardLayout} role="status" aria-label="Loading your account">
+      <DashboardHeader />
+      <BookingCardSkeleton />
+      <BookingCardSkeleton />
+    </div>
+  );
+}
 
 function DashboardContent() {
-  const { user, isAuthenticated, isLoading: isAuthLoading, onboardingRequired, logout } = useAuth();
-  const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, isAuthenticated, isLoading, onboardingRequired, logout } = useAuth();
+  const { openAuthModal } = useAuthModal();
+  const openedSignIn = useRef(false);
+  const activeTab = searchParams.get('tab') === 'account' ? 'account' : 'tickets';
+  const bookingRef = searchParams.get('ref');
+  const [expandedBookingId, setExpandedBookingId] = useState(bookingRef);
+  const ticketData = useBookings();
 
-  // Tab and Expand states
-  const [activeTab, setActiveTab] = useState<TabType>('tickets');
-  const [expandedBookingId, setExpandedBookingId] = useState<string | null>(null);
+  const returnParams = new URLSearchParams();
+  if (activeTab === 'account') returnParams.set('tab', activeTab);
+  if (bookingRef) returnParams.set('ref', bookingRef);
+  const target = returnParams.size ? `/dashboard?${returnParams}` : '/dashboard';
 
-  // Consume SSOT hook for booking retrieval and actions
-  const {
-    bookings,
-    tickets,
-    ticketsReadyMap,
-    isLoading: isBookingsLoading,
-    isError: bookingsError,
-    refetch,
-    downloadingId,
-    resendingId,
-    resendCooldowns,
-    errorMsg,
-    infoMsg,
-    setErrorMsg,
-    setInfoMsg,
-    handleDownloadPDF,
-    handleResendTickets,
-    upcomingBookings,
-    liveBookings,
-    pastBookings,
-    cancelledBookings,
-    refundedBookings,
-  } = useBookings();
-
-  // Auth Redirect check — send unauthenticated users to home, not legacy /login
   useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      router.replace('/');
+    if (isAuthenticated) {
+      openedSignIn.current = false;
+    } else if (!isLoading && !openedSignIn.current) {
+      openedSignIn.current = true;
+      openAuthModal({ returnTo: target });
     }
-  }, [isAuthenticated, isAuthLoading, router]);
+  }, [isLoading, isAuthenticated, target, openAuthModal]);
 
-  // Sync tab & reference from query parameters
   useEffect(() => {
-    const tabParam = searchParams.get('tab') as TabType;
-    const refParam = searchParams.get('ref');
+    setExpandedBookingId(bookingRef);
+  }, [bookingRef]);
 
-    if (tabParam && ['tickets', 'account'].includes(tabParam)) {
-      setActiveTab(tabParam);
-    } else if (refParam) {
-      setActiveTab('tickets');
-    }
-
-    if (refParam) {
-      setExpandedBookingId(refParam);
-    }
-  }, [searchParams]);
-
-  // Auto-scroll expanded accordion into view
+  const linkedBookingFound = ticketData.bookings.some((booking) => booking.bookingId === bookingRef);
   useEffect(() => {
-    if (activeTab === 'tickets' && expandedBookingId) {
-      const timer = setTimeout(() => {
-        const el = document.getElementById(`booking-accordion-${expandedBookingId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 300);
-      return () => clearTimeout(timer);
+    if (activeTab === 'tickets' && bookingRef && linkedBookingFound) {
+      document.getElementById(`booking-accordion-${bookingRef}`)?.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
-  }, [expandedBookingId, activeTab]);
+  }, [activeTab, bookingRef, linkedBookingFound]);
 
-  // Update tab in URL
-  const handleTabChange = (tab: TabType) => {
-    setActiveTab(tab);
-    if (tab !== 'tickets') {
+  function changeTab(tab: TabType) {
+    if (tab !== activeTab) {
       setExpandedBookingId(null);
+      window.history.pushState(null, '', `/dashboard?tab=${tab}`);
     }
-    router.push(`/dashboard?tab=${tab}`);
-  };
+  }
 
-  // Share handler: navigator.share primary, clipboard fallback, AbortError silenced
-  const handleShare = async (bookingId: string) => {
-    const shareUrl = `${window.location.origin}/dashboard?ref=${bookingId}`;
+  async function shareBooking(bookingId: string) {
+    const shareUrl = new URL('/dashboard', window.location.origin);
+    shareUrl.searchParams.set('ref', bookingId);
+    ticketData.setErrorMsg('');
+    ticketData.setInfoMsg('');
     try {
-      setErrorMsg('');
-      setInfoMsg('');
-      setExpandedBookingId(bookingId);
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({
-          title: 'MAD Entertainments — My Ticket',
-          url: shareUrl,
-        });
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        setInfoMsg('Link copied to clipboard.');
+      if (navigator.share) {
+        await navigator.share({ title: 'My MAD booking', url: shareUrl.href });
+        return;
       }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') return;
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        setInfoMsg('Link copied to clipboard.');
-      } catch {
-        // clipboard unavailable — fail silently
-      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
     }
-  };
+    try {
+      await navigator.clipboard.writeText(shareUrl.href);
+      ticketData.setInfoMsg('Booking link copied. Only people with booking access can open it.');
+    } catch {
+      ticketData.setErrorMsg('Could not share the booking link. Please try again.');
+    }
+  }
 
-  const showSkeleton = isAuthLoading || !isAuthenticated;
-  const userName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Account User';
+  if (isLoading) return <DashboardLoading />;
 
-  // Sticky bar guard: only when confirmed booking expanded AND tickets ready
-  const expandedBooking = useMemo(() => {
-    return expandedBookingId
-      ? bookings.find((b) => b.bookingId === expandedBookingId) ?? null
-      : null;
-  }, [expandedBookingId, bookings]);
-
-  const stickyBarVisible = useMemo(() => {
+  if (!isAuthenticated) {
     return (
-      expandedBooking !== null &&
-      expandedBooking.status === BookingStatus.CONFIRMED &&
-      (ticketsReadyMap[expandedBooking._id?.toString() ?? ''] ?? false)
+      <div className={dashboardLayout}>
+        <DashboardHeader />
+        <EmptyState
+          title="Sign in to your account"
+          description="Access your tickets and profile with your email."
+          icon={<Lock aria-hidden />}
+          action={<Button className="min-h-11" onClick={() => openAuthModal({ returnTo: target })}>Sign in</Button>}
+        />
+      </div>
     );
-  }, [expandedBooking, ticketsReadyMap]);
+  }
 
-  if (isAuthenticated && onboardingRequired) {
+  if (onboardingRequired) {
     return (
       <DashboardOnboardingView
         initialFirstName={user?.firstName || ''}
         initialLastName={user?.lastName || ''}
         initialMobileNumber={user?.mobileNumber || ''}
-        onCancel={() => logout()}
+        onCancel={logout}
       />
     );
   }
 
+  const groups = {
+    live: ticketData.liveBookings,
+    upcoming: ticketData.upcomingBookings,
+    past: ticketData.pastBookings,
+    cancelled: ticketData.cancelledBookings,
+    refunded: ticketData.refundedBookings,
+  };
+  const expanded = [...groups.live, ...groups.upcoming].find((booking) => booking.bookingId === expandedBookingId);
+  const mobileDownloadBookingId = activeTab === 'tickets' && expanded &&
+    ticketData.ticketsReadyMap[String(expanded._id)] &&
+    ticketData.tickets.some((ticket) => String(ticket.bookingId) === String(expanded._id))
+    ? expanded.bookingId
+    : undefined;
+
   return (
-    <div className="pt-28 sm:pt-32 pb-16 min-h-screen bg-background relative overflow-hidden">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-accent-purple/10 rounded-full blur-[130px] pointer-events-none" />
-      <div className="absolute -bottom-10 -right-10 w-[300px] h-[300px] bg-purple-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-      <div className={`container-mad max-w-5xl relative z-10 px-4 space-y-8${stickyBarVisible ? ' pb-28 sm:pb-0' : ''}`}>
-        <DashboardHeader
-          userName={userName}
-          bookings={bookings}
-          upcomingBookings={upcomingBookings}
-        />
-
-        <DashboardAlerts errorMsg={errorMsg} infoMsg={infoMsg} />
-
-        {showSkeleton ? (
-          <div className="space-y-6">
-            <div className="w-full h-12 bg-white/10 rounded-2xl animate-pulse" />
-            <BookingCardSkeleton />
-            <BookingCardSkeleton />
-          </div>
-        ) : (
-          <div className="space-y-6">
-            <DashboardNavTabs
-              activeTab={activeTab}
-              bookingsCount={bookings.length}
-              onTabChange={handleTabChange}
-            />
-
-            {/* Active Tab View */}
-            <div className="space-y-6">
-              {activeTab === 'tickets' && (
-                <div role="tabpanel" id="subtab-panel-tickets" aria-labelledby="subtab-tickets">
-                  <DashboardTicketsTab
-                    bookings={bookings}
-                    tickets={tickets}
-                    ticketsReadyMap={ticketsReadyMap}
-                    isBookingsLoading={isBookingsLoading}
-                    bookingsError={bookingsError}
-                    expandedBookingId={expandedBookingId}
-                    onToggleExpand={(id) => setExpandedBookingId(expandedBookingId === id ? null : id)}
-                    downloadingId={downloadingId}
-                    resendingId={resendingId}
-                    resendCooldowns={resendCooldowns}
-                    refetch={refetch}
-                    onDownload={handleDownloadPDF}
-                    onResend={handleResendTickets}
-                    upcomingBookings={upcomingBookings}
-                    liveBookings={liveBookings}
-                    pastBookings={pastBookings}
-                    cancelledBookings={cancelledBookings}
-                    refundedBookings={refundedBookings}
-                  />
-                </div>
-              )}
-              {activeTab === 'account' && (
-                <div role="tabpanel" id="subtab-panel-account" aria-labelledby="subtab-account">
-                  <DashboardAccountTab />
-                </div>
-              )}
-            </div>
-          </div>
+    <div className={dashboardLayout}>
+      <DashboardHeader firstName={user?.firstName} />
+      <DashboardNavTabs activeTab={activeTab} onTabChange={changeTab} />
+      <DashboardAlerts errorMsg={ticketData.errorMsg} infoMsg={ticketData.infoMsg} />
+      <div role="tabpanel" id={`subtab-panel-${activeTab}`} aria-labelledby={`subtab-${activeTab}`}>
+        {activeTab === 'account' ? <DashboardAccountTab /> : (
+          <DashboardTicketsTab
+            groups={groups}
+            tickets={ticketData.tickets}
+            ticketsReadyMap={ticketData.ticketsReadyMap}
+            isBookingsLoading={ticketData.isLoading}
+            bookingsError={ticketData.isError}
+            expandedBookingId={expandedBookingId}
+            onToggleExpand={setExpandedBookingId}
+            downloadingId={ticketData.downloadingId}
+            resendingId={ticketData.resendingId}
+            resendCooldowns={ticketData.resendCooldowns}
+            refetch={ticketData.refetch}
+            onDownload={ticketData.handleDownloadPDF}
+            onResend={ticketData.handleResendTickets}
+            onShare={shareBooking}
+            mobileDownloadBookingId={mobileDownloadBookingId}
+          />
         )}
       </div>
-
-      {stickyBarVisible && expandedBooking && (
+      {mobileDownloadBookingId && (
         <DashboardStickyToolbar
-          expandedBooking={expandedBooking}
-          downloadingId={downloadingId}
-          resendingId={resendingId}
-          resendCooldowns={resendCooldowns}
-          onDownload={handleDownloadPDF}
-          onResend={handleResendTickets}
-          onShare={handleShare}
+          isDownloading={ticketData.downloadingId === mobileDownloadBookingId}
+          onDownload={() => ticketData.handleDownloadPDF(mobileDownloadBookingId)}
         />
       )}
     </div>
@@ -234,13 +174,5 @@ function DashboardContent() {
 }
 
 export default function UserDashboardPage() {
-  return (
-    <Suspense fallback={
-      <div className="pt-20 sm:pt-28 pb-16 min-h-screen bg-background flex items-center justify-center">
-        <div className="text-purple-300 animate-pulse text-sm">Loading Account...</div>
-      </div>
-    }>
-      <DashboardContent />
-    </Suspense>
-  );
+  return <Suspense fallback={<DashboardLoading />}><DashboardContent /></Suspense>;
 }

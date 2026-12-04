@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import React from 'react';
 
-import type { UserListItem } from '@/lib/api/admin/user.service';
+import type { UserListItem } from '@mad/types';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, EmptyState } from '@mad/ui';
 import { Users, Search } from '@mad/ui/icons';
 import { formatDateTime } from '@mad/utils';

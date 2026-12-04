@@ -1,7 +1,7 @@
 import { STORAGE_KEYS, STORAGE_VERSION } from '@mad/shared';
-import type { Booking, BookingDetailsResponse, MyBookingsResponse, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse } from '@mad/types';
+import type { CustomerProfile, CustomerSessionProfile, Booking, BookingDetailsResponse, MyBookingsResponse, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse } from '@mad/types';
 import { isTokenExpired } from '@mad/utils';
-import { CheckoutDetailsInput, ReserveTicketsInput } from '@mad/validations';
+import { CheckoutDetailsInput, ReserveTicketsInput, UpdateProfileInput } from '@mad/validations';
 
 import type { AuthResponse, AuthUser, VerificationCodeRequestResponse, VerifyVerificationCodeOrOTPPayload } from '../../types/auth';
 import { apiClient } from './client';
@@ -319,27 +319,19 @@ export async function publicVerifyVerificationCodeOrOTP(payload: VerifyVerificat
 }
 
 
-export interface UpdateProfilePayload {
-  firstName: string;
-  lastName: string;
-  mobileNumber?: string;
-}
-
-export async function publicUpdateProfile(
-  payload: UpdateProfilePayload
-): Promise<AuthUser> {
-  const { data } = await apiClient.patch<{ data: AuthUser }>('/auth/profile', payload);
+export async function publicUpdateProfile(payload: UpdateProfileInput): Promise<CustomerProfile> {
+  const { data } = await apiClient.patch<{ data: CustomerProfile }>('/auth/profile', payload);
   return data.data;
 }
 
-export async function publicGetMe(): Promise<AuthUser & { onboardingRequired?: boolean }> {
-  const { data } = await apiClient.get<{ data: AuthUser & { onboardingRequired?: boolean } }>('/auth/me');
+export async function publicGetMe(): Promise<CustomerSessionProfile> {
+  const { data } = await apiClient.get<{ data: CustomerSessionProfile }>('/auth/me');
   return data.data;
 }
 
-export async function publicLogout(): Promise<{ success: boolean }> {
-  const { data } = await apiClient.post<{ data: { success: boolean } }>('/auth/logout');
-  return data.data;
+export async function publicLogout(): Promise<{ success: boolean; message: string }> {
+  const { data } = await apiClient.post<{ success: boolean; message: string }>('/auth/logout');
+  return data;
 }
 
 export async function publicResendTicketEmail(bookingId: string, sessionToken?: string): Promise<{ success: boolean; message: string }> {

@@ -132,7 +132,7 @@ describe('AdminUserService unit tests', () => {
         phone: '9876543210',
         accountType: 'guest',
         totalBookings: 2,
-        createdAt: expect.any(Date),
+        createdAt: expect.any(String),
       });
     });
   });

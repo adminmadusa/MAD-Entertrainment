@@ -51,12 +51,10 @@ export function OtpVerifyForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col">
-      {/* Content Area */}
       <div className="flex-grow">
-        {/* Title & Subtitle Section: 16px separation */}
         <div className="text-center space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-8">
-            Secure Login
+            Enter your verification code
           </h2>
           <p className="text-xs sm:text-sm text-text-secondary leading-6 font-normal max-w-[340px] mx-auto">
             Code sent to <span className="font-semibold text-white">{email}</span>
@@ -64,7 +62,7 @@ export function OtpVerifyForm({
               <button
                 type="button"
                 onClick={onBack}
-                className="ml-1.5 text-accent-purple hover:text-accent-purple-light hover:underline font-semibold cursor-pointer"
+                className="ml-1.5 inline-flex min-h-11 items-center px-2 font-semibold text-link hover:underline"
                 aria-label="Edit email address"
               >
                 (Edit)
@@ -83,6 +81,7 @@ export function OtpVerifyForm({
             {/* Interactive 6-Slot Segmented OTP Display */}
             <div
               className="relative flex justify-center items-center cursor-text py-1"
+              id="otp-slots"
               role="presentation"
               tabIndex={-1}
               onClick={() => inputRef.current?.focus()}
@@ -103,7 +102,7 @@ export function OtpVerifyForm({
                 onPaste={handlePaste}
                 onFocus={() => setIsFocused(true)}
                 onBlur={() => setIsFocused(false)}
-                className="absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer pointer-events-auto"
+                className="absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer pointer-events-auto text-base"
                 aria-label="6-Digit Passcode"
               />
 
@@ -124,7 +123,7 @@ export function OtpVerifyForm({
                   if (digit) {
                     slotContent = digit;
                   } else if (isCurrent) {
-                    slotContent = <span className="animate-pulse text-accent-purple font-light">|</span>;
+                    slotContent = <span className="motion-safe:animate-pulse text-link font-light">|</span>;
                   }
 
                   return (

@@ -22,7 +22,6 @@ export interface AuthFormProps {
 }
 
 export function AuthForm({
-  mode,
   onSuccess,
   className = '',
   initialEmail,
@@ -72,7 +71,6 @@ export function AuthForm({
       {/* SCREEN 1: Request OTP Form */}
       {step === 'request' && (
         <LoginForm
-          mode={mode}
           email={email}
           setEmail={setEmail}
           onSubmit={handleSubmitEmail}

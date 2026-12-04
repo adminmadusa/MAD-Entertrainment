@@ -161,6 +161,7 @@ export type CheckoutDetailsInput = z.infer<typeof checkoutDetailsSchema>;
 export type PaymentVerificationInput = z.infer<typeof paymentVerificationSchema>;
 export type StripePaymentIntentInput = z.infer<typeof stripePaymentIntentSchema>;
 export type AdminDlqRetryInput = z.infer<typeof adminDlqRetrySchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export * from './upload.validator';
 export * from './normalizers';

@@ -4,12 +4,12 @@ import Link from 'next/link';
 import React, { useEffect, useRef } from 'react';
 
 import { Button, FormField, Input } from '@mad/ui';
+import { Lock } from '@mad/ui/icons';
 
 import { useGoogleSignIn } from './hooks/useGoogleSignIn';
 
 
 export interface LoginFormProps {
-  mode: 'login';
   email: string;
   setEmail: (val: string) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -24,7 +24,6 @@ export interface LoginFormProps {
 }
 
 export function LoginForm({
-  mode,
   email,
   setEmail,
   onSubmit,
@@ -43,28 +42,27 @@ export function LoginForm({
   });
 
   useEffect(() => {
-    if (gsiLoaded && googleBtnRef.current) {
-      renderButton(googleBtnRef.current);
-    }
+    const node = googleBtnRef.current;
+    if (!gsiLoaded || !node) return;
+    const width = Math.min(320, node.clientWidth);
+    renderButton(node, { width: String(width) });
   }, [gsiLoaded, renderButton]);
-
-  // mode is always 'login' — retained as prop for future extensibility and test compatibility
-  void mode;
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="text-center space-y-3">
-        <h2 className="text-lg font-bold text-white tracking-tight leading-7">
+      <div className="space-y-2">
+        <span className="grid size-11 place-items-center rounded-xl bg-primary/15 text-link"><Lock size={20} aria-hidden /></span>
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
           {readonlyEmail ? 'Verify Account' : 'Sign In'}
         </h2>
-        <p className="text-xs text-text-secondary leading-5 font-normal">
-          {readonlyEmail ? 'A 6-digit verification code will be sent to your email.' : 'Enter your email to continue'}
+        <p className="text-sm text-text-secondary">
+          {readonlyEmail ? 'A 6-digit verification code will be sent to your email.' : 'Use your email to access your tickets and profile.'}
         </p>
       </div>
 
       {/* Cooldown Banners */}
       {requestCooldownRemaining > 0 && (
-        <p role="status" className="text-xs text-center text-purple-300/80 animate-in fade-in duration-300">
+        <p role="status" className="text-xs text-center text-text-secondary animate-in fade-in duration-300">
           Verification code sent. New code available in {formatTime(requestCooldownRemaining)}.
         </p>
       )}
@@ -118,21 +116,9 @@ export function LoginForm({
         </div>
       </form>
 
-      <p className="text-xs text-text-muted text-center leading-normal">
-        By continuing, you agree to our{' '}
-        <Link href="/legal/terms" className="text-link hover:underline font-semibold" aria-label="Terms of Service (opens in same tab)">
-          Terms of Service
-        </Link>{' '}
-        and{' '}
-        <Link href="/legal/privacy" className="text-link hover:underline font-semibold" aria-label="Privacy Policy (opens in same tab)">
-          Privacy Policy
-        </Link>
-        .
-      </p>
 
-      {!readonlyEmail && (
+      {!readonlyEmail && gsiLoaded && (
         <>
-          {/* Stacked Divider */}
           <div className="flex items-center my-4 sm:my-6">
             <div className="flex-grow border-t border-border-subtle" />
             <span className="mx-4 text-xs font-bold text-text-muted uppercase tracking-widest">or</span>
@@ -147,13 +133,25 @@ export function LoginForm({
               className="w-full min-h-[44px] flex justify-center items-center overflow-hidden hover:opacity-90 active:scale-98 transition-all duration-200"
             />
             {googleLoginIsPending && (
-              <p className="text-center text-xs text-purple-300/80 animate-pulse mt-2">
+              <p className="text-center text-xs text-text-secondary animate-pulse mt-2">
                 Signing in with Google...
               </p>
             )}
           </div>
         </>
       )}
+      <p className="text-xs text-text-secondary leading-normal">
+        By continuing, you agree to our{' '}
+        <Link href="/legal/terms" className="text-link hover:underline font-semibold" aria-label="Terms of Service (opens in same tab)">
+          Terms of Service
+        </Link>{' '}
+        and{' '}
+        <Link href="/legal/privacy" className="text-link hover:underline font-semibold" aria-label="Privacy Policy (opens in same tab)">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+
     </div>
   );
 }

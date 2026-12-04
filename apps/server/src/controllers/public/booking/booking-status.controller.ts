@@ -4,6 +4,7 @@ import { AppError } from '../../../middleware/error.middleware';
 import { PublicBookingService } from '../../../services/public/booking.service';
 import { buildQrCodeImageUrl } from '../../../services/public/ticket-ownership.service';
 import { sendSuccess } from '../../../utils/response';
+import { getActiveCustomer } from '../../../utils/user';
 
 // ─────────────────────────────────────────────
 // Get Logged-in User Bookings
@@ -72,6 +73,7 @@ export async function getBooking(
     const { bookingId } = req.params;
     const reqUserId = req.user?.sub;
     const reqSessionId = req.session?.sessionId || undefined;
+    if (reqUserId) await getActiveCustomer(reqUserId);
 
     const result = await PublicBookingService.getBookingByReference(
       bookingId

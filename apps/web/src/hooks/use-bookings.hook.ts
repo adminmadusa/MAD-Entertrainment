@@ -139,6 +139,12 @@ export function useBookings() {
       }
     });
 
+    upcoming.sort((left, right) => {
+      const leftDate = (left as unknown as BookingForLifecycle).eventId?.startDate;
+      const rightDate = (right as unknown as BookingForLifecycle).eventId?.startDate;
+      return new Date(leftDate ?? 0).getTime() - new Date(rightDate ?? 0).getTime();
+    });
+
     return {
       upcomingBookings: upcoming,
       liveBookings: live,

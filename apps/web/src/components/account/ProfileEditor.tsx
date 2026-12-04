@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -10,38 +10,40 @@ import { ProfileViewCard } from './ProfileViewCard';
 export function ProfileEditor() {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
 
-  // Focus management: move keyboard focus to the first input field (firstName) when entering edit mode
   useEffect(() => {
-    if (isEditing) {
-      const timer = setTimeout(() => {
-        const firstNameInput = document.getElementById('firstName');
-        if (firstNameInput) {
-          firstNameInput.focus();
-        }
-      }, 50);
-      return () => clearTimeout(timer);
+    if (!isEditing && restoreFocus.current) {
+      editButtonRef.current?.focus();
+      restoreFocus.current = false;
     }
   }, [isEditing]);
 
   if (isEditing) {
     return (
-      <div className="animate-in fade-in duration-300">
+      <section className="max-w-2xl rounded-3xl border border-border-subtle bg-surface-secondary p-5 sm:p-8">
         <ProfileCompletionForm
           mode="edit"
           initialFirstName={user?.firstName || ''}
           initialLastName={user?.lastName || ''}
           initialMobileNumber={user?.mobileNumber || ''}
-          onSuccess={() => setIsEditing(false)}
+          onSuccess={() => { setSaved(true); setIsEditing(false); }}
           onCancel={() => setIsEditing(false)}
         />
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="animate-in fade-in duration-300">
-      <ProfileViewCard user={user} onEditClick={() => setIsEditing(true)} />
+    <div className="space-y-4">
+      {saved && <p role="status" className="text-sm text-text-secondary">Profile updated.</p>}
+      <ProfileViewCard user={user} editButtonRef={editButtonRef} onEditClick={() => {
+        restoreFocus.current = true;
+        setSaved(false);
+        setIsEditing(true);
+      }} />
     </div>
   );
 }

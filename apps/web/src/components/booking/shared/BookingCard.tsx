@@ -4,7 +4,6 @@ import { BookingHeaderCard } from '@/components/booking/shared/BookingHeaderCard
 import { getBookingLifecycle, type BookingForLifecycle } from '@mad/shared';
 import type { Booking, Ticket, Event } from '@mad/types';
 
-import { getEventCategoryStyles } from './booking-card.utils';
 import { BookingCardAccordionHeader } from './BookingCardAccordionHeader';
 import { BookingCardExpandedContent } from './BookingCardExpandedContent';
 
@@ -26,6 +25,8 @@ interface BookingCardProps {
   resendCooldown: number;
   onDownload: () => void;
   onResend: () => void;
+  onShare?: () => void;
+  mobileDownload?: boolean;
 
   // Custom context e.g. for guest lookup / token passing
   pollCount?: number;
@@ -46,12 +47,13 @@ export function BookingCard({
   resendCooldown,
   onDownload,
   onResend,
+  onShare,
+  mobileDownload,
   pollCount = 0,
   isFetchingSingle = false,
 }: BookingCardProps) {
   const eventInfo = booking.eventId as unknown as Partial<Event>;
   const imageUrl = eventInfo?.bannerImage?.url;
-  const catStyles = getEventCategoryStyles(eventInfo?.category);
 
   // Derive booking lifecycle state
   const lifecycle = getBookingLifecycle(booking as unknown as BookingForLifecycle);
@@ -59,13 +61,13 @@ export function BookingCard({
 
   let cardStyleClasses = '';
   if (collapsible) {
-    let stateBorderClass = 'border-white/5 hover:border-white/10';
+    let stateBorderClass = 'border-border-subtle hover:border-border';
     if (isExpanded && !isLapsed) {
-      stateBorderClass = 'border-accent-purple shadow-glow-purple/10 bg-white/[0.02]';
+      stateBorderClass = 'border-primary/50';
     } else if (isLapsed) {
-      stateBorderClass = 'border-white/5';
+      stateBorderClass = 'border-border-subtle';
     }
-    cardStyleClasses = `glass rounded-2xl border transition-all duration-300 overflow-hidden ${stateBorderClass} ${
+    cardStyleClasses = `scroll-mt-24 rounded-2xl border bg-surface-secondary transition-colors overflow-hidden ${stateBorderClass} ${
       isPast ? 'opacity-85' : ''
     }`;
   } else {
@@ -87,10 +89,12 @@ export function BookingCard({
     resendCooldown,
     onDownload,
     onResend,
+    onShare,
+    mobileDownload,
   };
 
   if (collapsible) {
-    const showExpanded = isExpanded && !isLapsed;
+    const showExpanded = isExpanded;
 
     return (
       <div id={`booking-accordion-${booking.bookingId}`} className={cardStyleClasses}>
@@ -98,12 +102,9 @@ export function BookingCard({
           booking={booking}
           eventInfo={eventInfo}
           imageUrl={imageUrl}
-          catEmoji={catStyles.emoji}
           isLapsed={isLapsed}
           showExpanded={showExpanded}
-          downloading={downloading}
           onToggleExpand={onToggleExpand}
-          onDownload={onDownload}
         />
 
         {showExpanded && (

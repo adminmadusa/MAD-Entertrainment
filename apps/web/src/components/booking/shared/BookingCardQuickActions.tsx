@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { buildVenueMapLink } from '@mad/shared';
 import type { Event } from '@mad/types';
-import { Spinner } from '@mad/ui';
+import { Button, Spinner } from '@mad/ui';
+import { Share2 } from '@mad/ui/icons';
 
 interface BookingCardQuickActionsProps {
   lifecycle: string;
@@ -14,6 +15,8 @@ interface BookingCardQuickActionsProps {
   resendCooldown: number;
   onDownload: () => void;
   onResend: () => void;
+  onShare?: () => void;
+  mobileDownload?: boolean;
 }
 
 export function BookingCardQuickActions({
@@ -25,6 +28,8 @@ export function BookingCardQuickActions({
   resendCooldown,
   onDownload,
   onResend,
+  onShare,
+  mobileDownload,
 }: BookingCardQuickActionsProps) {
   if (lifecycle === 'upcoming' || lifecycle === 'live') {
     let resendContent;
@@ -52,7 +57,7 @@ export function BookingCardQuickActions({
             rel="noopener noreferrer"
             title="Get Directions"
             onClick={(e) => e.stopPropagation()}
-            className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-[38px] transition-all font-semibold"
+            className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-11 transition-all font-semibold"
           >
             <svg className="w-3.5 h-3.5 text-accent-purple-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -69,7 +74,7 @@ export function BookingCardQuickActions({
           }}
           disabled={downloading || !ticketsReady}
           title="Download PDF"
-          className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-[38px] transition-all disabled:opacity-50 font-semibold"
+          className={`px-3.5 py-2 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-secondary hover:bg-surface-primary text-text-primary text-xs min-h-11 transition-colors disabled:opacity-50 font-semibold ${mobileDownload ? 'hidden md:flex' : 'flex'}`}
         >
           {downloading ? (
             <Spinner size="sm" aria-label="Downloading ticket" />
@@ -90,10 +95,13 @@ export function BookingCardQuickActions({
           }}
           disabled={!ticketsReady || resending || resendCooldown > 0}
           title="Resend Tickets"
-          className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-[38px] transition-all disabled:opacity-50 font-semibold"
+          className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-11 transition-all disabled:opacity-50 font-semibold"
         >
           {resendContent}
         </button>
+        {onShare && ticketsReady && (
+          <Button variant="ghost" className="min-h-11" onClick={onShare}><Share2 size={16} aria-hidden /> Share link</Button>
+        )}
       </div>
     );
   }
@@ -106,8 +114,8 @@ export function BookingCardQuickActions({
           e.stopPropagation();
           onDownload();
         }}
-        disabled={downloading}
-        className="px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-white min-h-[36px] flex items-center justify-center transition-all disabled:opacity-50"
+        disabled={downloading || !ticketsReady}
+        className="px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-white min-h-11 flex items-center justify-center transition-all disabled:opacity-50"
       >
         {downloading ? '...' : 'Receipt'}
       </button>
@@ -118,7 +126,7 @@ export function BookingCardQuickActions({
     <Link
       href="/contact?from=dashboard"
       onClick={(e) => e.stopPropagation()}
-      className={`px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg border min-h-[36px] flex items-center justify-center transition-all ${
+      className={`px-3 py-1.5 text-[10px] sm:text-xs font-bold rounded-lg border min-h-11 flex items-center justify-center transition-all ${
         lifecycle === 'cancelled'
           ? 'border-red-500/30 bg-red-500/5 hover:bg-red-500/10 text-red-400'
           : 'border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-300'
