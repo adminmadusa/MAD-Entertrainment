@@ -8,6 +8,7 @@ import { FormField, Input } from '@mad/ui';
 import { CheckoutDetailsInput, checkoutDetailsSchema } from '@mad/validations';
 
 interface CheckoutFormProps {
+  id: string;
   event?: Event | null;
   isExpired: boolean;
   isDisabled: boolean;
@@ -15,7 +16,7 @@ interface CheckoutFormProps {
   onErrorSet: (err: string) => void;
 }
 
-export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSet }: CheckoutFormProps) {
+export function CheckoutForm({ id, event, isExpired, isDisabled, onSubmit, onErrorSet }: CheckoutFormProps) {
   const { user, isAuthenticated } = useAuth();
   const isRegisteredUser = Boolean(isAuthenticated && user?.email);
 
@@ -116,9 +117,8 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
     onSubmit(cleanedData);
   };
 
-
   return (
-    <form id="checkout-form" onSubmit={handlePlaceOrderSubmit} className="space-y-3 [&_input]:scroll-mb-6">
+    <form id={id} onSubmit={handlePlaceOrderSubmit} className="space-y-3 [&_input]:scroll-mb-6">
       <div className="bg-white/5 rounded-2xl border border-white/10 p-4 sm:p-5 space-y-4">
         <div className="flex justify-between items-center border-b border-white/10 pb-2.5">
           <h2 className="text-white font-bold text-sm sm:text-base">Billing information</h2>
