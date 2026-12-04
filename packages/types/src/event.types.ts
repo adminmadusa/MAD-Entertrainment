@@ -81,6 +81,11 @@ export type TicketOverride = {
   minPerBooking?: number;
 };
 
+export type EventPricingInput = {
+  taxPercentage?: number;
+  convenienceFee?: number | null;
+};
+
 export interface EventBookingCTA {
   text: string;
   disabled: boolean;

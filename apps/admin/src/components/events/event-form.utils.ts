@@ -1,6 +1,6 @@
-import type { AdminEvent, CloudinaryImage } from '@/lib/api/admin/event.service';
+import type { AdminEvent, AdminEventWritePayload, CloudinaryImage } from '@/lib/api/admin/event.service';
 import { BookingMode, EventStatus, getCountryConfig } from '@mad/shared';
-import { eventTicketOverrideSchema, eventTicketTierSchema } from '@mad/validations';
+import { eventPricingSchema, eventTicketOverrideSchema, eventTicketTierSchema } from '@mad/validations';
 
 import {
   buildTicketTier,
@@ -13,7 +13,9 @@ import {
   type TicketTierInput,
 } from './event-ticketing-form';
 
-export interface EventFormValidationState {
+type EventPricingState = Partial<Pick<BuildEventPayloadParams, 'countryCode' | 'taxPercentage' | 'convenienceFee'>>;
+
+export interface EventFormValidationState extends EventPricingState {
   title: string;
   description: string;
   venue: string;
@@ -27,6 +29,18 @@ export interface EventFormValidationState {
   overrides: EventTicketOverrideValues;
   initialValues?: Partial<AdminEvent>;
   bannerImage: CloudinaryImage | null;
+}
+
+function getPricingInput(state: EventPricingState, initial?: Partial<AdminEvent>) {
+  const { taxPercentage, countryCode, convenienceFee } = state;
+  const useDefaultTax = !initial || initial.taxPercentage != null;
+  const defaultTax = useDefaultTax ? getCountryConfig(countryCode).defaultTax : undefined;
+  const tax = taxPercentage === '' ? defaultTax : taxPercentage ?? defaultTax;
+  const fee = convenienceFee === '' ? null : convenienceFee;
+  return {
+    taxPercentage: tax === initial?.taxPercentage ? undefined : tax,
+    convenienceFee: fee === (initial?.convenienceFee ?? null) ? undefined : fee,
+  };
 }
 
 function validateDateOrder(state: EventFormValidationState): string | undefined {
@@ -53,6 +67,12 @@ export function validateEventFormStep(
     }
     if (!state.venue.trim()) {
       return { valid: false, error: 'Venue name is required.' };
+    }
+    const pricing = eventPricingSchema.safeParse(getPricingInput(state, state.initialValues));
+    if (!pricing.success) {
+      const issue = pricing.error.issues[0];
+      const field = issue.path[0] === 'taxPercentage' ? 'Tax rate' : 'Convenience fee';
+      return { valid: false, error: `${field}. ${issue.message}` };
     }
   } else if (step === 1) {
     const error = validateDateOrder(state);
@@ -114,10 +134,8 @@ export function normalizeInitialEventForm(initialValues: Partial<AdminEvent>) {
     refundPolicy: initialValues.refundPolicy || '',
     highlightsInput: initialValues.highlights?.join(', ') || '',
     countryCode: initialValues.countryCode || 'US',
-    convenienceFee:
-      (initialValues.convenienceFee !== undefined ? initialValues.convenienceFee : '') as number | '',
-    taxPercentage:
-      (initialValues.taxPercentage !== undefined ? initialValues.taxPercentage : '') as number | '',
+    convenienceFee: initialValues.convenienceFee ?? ('' as const),
+    taxPercentage: initialValues.taxPercentage ?? ('' as const),
     tags: initialValues.tags?.join(', ') || '',
     requireTerms: initialValues.requireTerms ?? true,
     requireAgeConfirmation: !!initialValues.requireAgeConfirmation,
@@ -161,16 +179,11 @@ export interface BuildEventPayloadParams {
   tiers: TicketTierInput[];
 }
 
-export function buildEventFormPayload(params: BuildEventPayloadParams, initialValues?: Partial<AdminEvent>): Partial<AdminEvent> {
+export function buildEventFormPayload(params: BuildEventPayloadParams, initialValues?: Partial<AdminEvent>): AdminEventWritePayload {
   const generatedSlug = params.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[-]+|[-]+$/g, '');
   const isProfileType = params.ticketingType === 'profile';
   const country = getCountryConfig(params.countryCode);
-  const resolvedTaxPercentage =
-    params.taxPercentage !== undefined && params.taxPercentage !== ''
-      ? Number(params.taxPercentage)
-      : country.defaultTax;
-
-  const payload: Partial<AdminEvent> = {
+  const payload: AdminEventWritePayload = {
     title: params.title.trim(),
     slug: generatedSlug,
     description: params.description.trim(),
@@ -195,9 +208,8 @@ export function buildEventFormPayload(params: BuildEventPayloadParams, initialVa
     countryCode: country.countryCode,
     currency: country.currency,
     taxLabel: country.taxLabel,
-    taxPercentage: resolvedTaxPercentage,
     locale: country.locale,
-    convenienceFee: params.convenienceFee !== undefined && params.convenienceFee !== '' ? Number(params.convenienceFee) : undefined,
+    ...eventPricingSchema.parse(getPricingInput(params, initialValues)),
   };
 
   if (isProfileType) {

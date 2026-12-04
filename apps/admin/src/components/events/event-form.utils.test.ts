@@ -230,5 +230,11 @@ describe('event-form.utils', () => {
         expect(validateEventFormAll(state).valid).toBe(price !== '');
       }
     });
+
+    it('validates entered pricing values against the shared event pricing rules', () => {
+      expect(validateEventFormStep(0, { ...validState, taxPercentage: 101 }).valid).toBe(false);
+      expect(validateEventFormStep(0, { ...validState, convenienceFee: -0.01 }).valid).toBe(false);
+      expect(validateEventFormStep(0, { ...validState, taxPercentage: 8.25, convenienceFee: 2.35 }).valid).toBe(true);
+    });
   });
 });

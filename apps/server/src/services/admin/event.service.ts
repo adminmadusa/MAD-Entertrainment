@@ -1,7 +1,7 @@
 import mongoose, { Types, type FilterQuery } from 'mongoose';
 
 import { EventStatus, EVENT_STATUS_TRANSITIONS, type EventLifecycleStatus, deriveEventCapabilities, EventLifecycle } from '@mad/shared';
-import type { BulkOperationResult } from '@mad/types';
+import type { BulkOperationResult, EventPricingInput } from '@mad/types';
 
 import { AppError } from '../../middleware/error.middleware';
 import { Booking } from '../../models/booking.schema';
@@ -13,6 +13,8 @@ import { CacheService } from '../cache.service';
 import { applyEventTicketingUpdate } from './event-ticketing.service';
 import { safeDeleteImages } from './media-cleanup.service';
 import { resolveEventTickets } from './ticket-profile.service';
+
+type EventWriteInput = Omit<Partial<IEvent>, keyof EventPricingInput> & EventPricingInput;
 
 export const validateEventImagesPayload = (
   bannerImage?: { publicId?: string; hash?: string },
@@ -104,7 +106,7 @@ const getEventAttendanceMetrics = async (event: IEvent): Promise<EventAttendance
   };
 };
 
-export const createEvent = async (data: Partial<IEvent>): Promise<IEvent> => {
+export const createEvent = async (data: EventWriteInput): Promise<IEvent> => {
   validateEventImagesPayload(data.bannerImage, data.posterImage);
   assertInitialEventStatus(data.status);
 
@@ -142,7 +144,7 @@ export const createEvent = async (data: Partial<IEvent>): Promise<IEvent> => {
     }
   }
 
-  const event = new Event(data);
+  const event = new Event({ ...data, ...(data.convenienceFee === null ? { convenienceFee: undefined } : {}) });
   const result = await event.save();
   await CacheService.delPattern('events:*');
   return result;
@@ -235,7 +237,7 @@ export const getEventById = async (id: string): Promise<EventWithAttendance | nu
   } as any;
 };
 
-export const updateEvent = async (id: string, data: Partial<IEvent>): Promise<EventWithAttendance | null> => {
+export const updateEvent = async (id: string, data: EventWriteInput): Promise<EventWithAttendance | null> => {
   const existing = await Event.findById(String(id));
   if (!existing) return null;
 
@@ -265,6 +267,8 @@ export const updateEvent = async (id: string, data: Partial<IEvent>): Promise<Ev
       'ticketOverrides',
       'ticketTiers',
       'totalCapacity',
+      'taxPercentage',
+      'convenienceFee',
       'bannerImage',
       'posterImage'
     ];
@@ -332,11 +336,17 @@ export const updateEvent = async (id: string, data: Partial<IEvent>): Promise<Ev
   if (data.bookingMode !== undefined) updateDoc.bookingMode = data.bookingMode;
   if (data.seatLayoutId !== undefined) updateDoc.seatLayoutId = data.seatLayoutId;
   if (data.galleryImages !== undefined) updateDoc.galleryImages = data.galleryImages;
+  if (data.taxPercentage !== undefined) updateDoc.taxPercentage = data.taxPercentage;
+  if (data.convenienceFee != null) updateDoc.convenienceFee = data.convenienceFee;
 
   const safeId = String(id);
   const updated = await Event.findOneAndUpdate(
     { _id: Types.ObjectId.isValid(safeId) ? new Types.ObjectId(safeId) : safeId, eventVersion: Number(expectedVersion) },
-    { $set: updateDoc, $inc: { eventVersion: 1 } },
+    {
+      $set: updateDoc,
+      $inc: { eventVersion: 1 },
+      ...(data.convenienceFee === null ? { $unset: { convenienceFee: 1 } } : {}),
+    },
     { new: true }
   );
   if (!updated) {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { EventCategory, EventStatus, BookingMode, type EventLifecycleStatus } from '@mad/shared';
-import { eventTicketOverrideSchema, eventTicketTierSchema, objectIdSchema } from '@mad/validations';
+import { eventPricingSchema, eventTicketOverrideSchema, eventTicketTierSchema, objectIdSchema } from '@mad/validations';
 
 // ─── Common / Helpers ──────────────────────────────────────────
 
@@ -180,7 +180,7 @@ const eventBodySchema = z.object({
   bookingStartDate: z.string().datetime().optional(),
   bookingEndDate: z.string().datetime().optional(),
   venue: z.string().min(1),
-  convenienceFee: z.number().min(0).optional(),
+  ...eventPricingSchema.shape,
 
   djOperatorIds: z.array(z.string()).optional(),
   ticketTiers: z.array(eventTicketTierSchema).optional(),

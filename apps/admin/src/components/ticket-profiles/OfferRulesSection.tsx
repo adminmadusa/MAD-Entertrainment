@@ -36,12 +36,14 @@ export const OfferRulesSection = React.memo(function OfferRulesSection({
         {ticket.discountType !== 'none' && (
           <>
             <div className="space-y-1.5">
-              <label className="text-text-muted text-xs">
+              <label htmlFor={`offer-discount-${gIdx}-${tIdx}`} className="text-text-muted text-xs">
                 {ticket.discountType === 'percentage' ? 'Discount Percentage (%)' : 'Discount Value ($)'}
               </label>
               <input
+                id={`offer-discount-${gIdx}-${tIdx}`}
                 type="number"
                 min={0}
+                step={ticket.discountType === 'flat' ? '0.01' : '1'}
                 value={ticket.discountValue}
                 onChange={(e) =>
                   onUpdateField(

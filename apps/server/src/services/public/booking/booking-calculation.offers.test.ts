@@ -172,9 +172,8 @@ describe('calculateBookingPricing — offerRules & pricing engine', () => {
 
     expect(res.subtotal).toBe(120);
     expect(res.discount).toBe(12);
-    // netTicketSubtotal = $108, netTicketGst = 108 * (12 / 120) = 10.8 -> 11, fee = $10, feeGst = 1
-    expect(res.gst).toBe(12);
-    expect(res.totalAmount).toBe(108 + 10 + 12);
+    expect(res.gst).toBe(11.80); // $10.80 net ticket tax and $1.00 fee tax
+    expect(res.totalAmount).toBe(129.80);
   });
 
   it('Group Tickets & Inactive Offers: handles capacity multiplier and inactive rules', async () => {
@@ -198,5 +197,34 @@ describe('calculateBookingPricing — offerRules & pricing engine', () => {
     expect(res.subtotal).toBe(300); // offerRules 'none' ignored
     expect(res.totalTicketsCount).toBe(4); // 1 ticket * groupSize 4
     expect(res.convenienceFee).toBe(20); // 4 * $5 fee
+  });
+
+  it('applies an inherited USD event rate to cents after a flat offer', async () => {
+    const event = {
+      ...baseEvent,
+      taxPercentage: 8.25,
+      convenienceFee: 2.35,
+      ticketTiers: [createTier({
+        price: 49.50,
+        taxPercent: undefined,
+        offerRules: { discountType: 'flat', discountValue: 2.15, minQtyRequired: 1 },
+      })],
+    };
+    const result = await calculateBookingPricing({ event, consolidatedTickets: [{ tier: 'GA', quantity: 1 }] });
+    expect(result).toMatchObject({ subtotal: 47.35, convenienceFee: 2.35, gst: 4.10, totalAmount: 53.80 });
+    expect(result.finalTickets[0]).toMatchObject({ pricePerTicket: 49.50, subtotal: 47.35 });
+
+    event.ticketTiers[0].taxPercent = 0;
+    const exempt = await calculateBookingPricing({ event, consolidatedTickets: [{ tier: 'GA', quantity: 1 }] });
+    expect(exempt).toMatchObject({ gst: 0.19, totalAmount: 49.89 });
+  });
+
+  it('distinguishes an explicit zero fee from the country default', async () => {
+    const event = { ...baseEvent, taxPercentage: 0, ticketTiers: [createTier({ price: 0.10, taxPercent: undefined })] };
+    const selection = [{ tier: 'GA', quantity: 3 }];
+    const noFee = await calculateBookingPricing({ event: { ...event, convenienceFee: 0 }, consolidatedTickets: selection });
+    const defaultFee = await calculateBookingPricing({ event: { ...event, convenienceFee: undefined }, consolidatedTickets: selection });
+    expect(noFee).toMatchObject({ subtotal: 0.30, convenienceFee: 0, gst: 0, totalAmount: 0.30 });
+    expect(defaultFee).toMatchObject({ subtotal: 0.30, convenienceFee: 6, totalAmount: 6.30 });
   });
 });

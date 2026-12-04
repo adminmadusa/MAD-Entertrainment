@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 
 import { adminGetCategories } from '@/lib/api/admin/category.service';
-import { type CloudinaryImage, type AdminEvent } from '@/lib/api/admin/event.service';
+import type { AdminEvent, AdminEventWritePayload, CloudinaryImage } from '@/lib/api/admin/event.service';
 import {
   EventStatus,
   EVENT_STATUS_TRANSITIONS,
@@ -85,6 +85,9 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
     title,
     description,
     venue,
+    countryCode,
+    taxPercentage,
+    convenienceFee,
     startDate,
     endDate,
     bookingStartDate,
@@ -109,7 +112,7 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
     return result.valid;
   };
 
-  const getPayload = (): Partial<AdminEvent> =>
+  const getPayload = (): AdminEventWritePayload =>
     buildEventFormPayload({
       title,
       description,

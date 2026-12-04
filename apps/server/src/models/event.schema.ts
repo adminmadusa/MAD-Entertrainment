@@ -1,6 +1,6 @@
 import { Schema, model, Document, Types, type FilterQuery } from 'mongoose';
 
-import { EventCategory, BookingMode, EventStatus, PUBLIC_EVENT_STATUSES, TicketTier } from '@mad/shared';
+import { DEFAULT_COUNTRY, EventCategory, BookingMode, EventStatus, PUBLIC_EVENT_STATUSES, TicketTier } from '@mad/shared';
 
 const cloudinaryImageSchema = new Schema(
   {
@@ -162,9 +162,9 @@ const eventSchema = new Schema<IEvent>(
     countryCode: { type: String, default: 'US' },
     currency: { type: String, default: 'USD' },
     taxLabel: { type: String, default: 'Sales Tax' },
-    taxPercentage: { type: Number, default: 0 },
+    taxPercentage: { type: Number, default: DEFAULT_COUNTRY.defaultTax, min: 0, max: 100 },
     locale: { type: String, default: 'en-US' },
-    convenienceFee: { type: Number },
+    convenienceFee: { type: Number, min: 0 },
 
     bannerImage: { type: cloudinaryImageSchema, required: true },
     posterImage: cloudinaryImageSchema,

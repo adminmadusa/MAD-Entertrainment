@@ -68,7 +68,7 @@ export function buildTicketTier(input: TicketTierInput) {
   return {
     ...(input.existing && input.name === getTierSelection(input.existing)
       ? input.existing
-      : { tier, slug, name: input.name, discount: 0, taxPercent: 0 }),
+      : { tier, slug, name: input.name, discount: 0 }),
     price: input.price,
     totalCapacity: input.capacity,
   };
