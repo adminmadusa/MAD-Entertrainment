@@ -21,3 +21,17 @@ export interface VerificationCodeRequestResponse {
   success: boolean;
   message: string;
 }
+
+export interface CustomerProfile extends AuthUser {
+  email: string;
+  firstName: string;
+  lastName: string;
+  mobileNumber: string;
+  phone: string;
+  isEmailVerified: boolean;
+  isGuest: false;
+}
+
+export interface CustomerSessionProfile extends CustomerProfile {
+  onboardingRequired: boolean;
+}

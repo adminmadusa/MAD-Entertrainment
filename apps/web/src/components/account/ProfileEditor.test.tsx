@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProfileEditor } from './ProfileEditor';
 
-const { mockUseAuth, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoisted(() => {
+const { mockUseAuth, mockUpdateUser, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoisted(() => {
   const login = vi.fn();
   const logout = vi.fn();
   const setOnboardingRequired = vi.fn();
   return {
     mockLogin: login,
+    mockUpdateUser: vi.fn(),
     mockLogout: logout,
     mockSetOnboardingRequired: setOnboardingRequired,
     mockUseAuth: vi.fn(() => ({
@@ -51,6 +52,7 @@ describe('ProfileEditor Component', () => {
     mockUseAuth.mockReset();
     mockUseAuth.mockReturnValue({
       login: mockLogin,
+      updateUser: mockUpdateUser,
       logout: mockLogout,
       token: 'jwt_token',
       onboardingRequired: false,
@@ -159,7 +161,8 @@ describe('ProfileEditor Component', () => {
       lastName: 'Smith',
       mobileNumber: '+15555555555',
     });
-    expect(mockLogin).toHaveBeenCalledWith('jwt_token', updatedUser);
+    expect(mockUpdateUser).toHaveBeenCalledWith(updatedUser);
+    expect(mockLogin).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: /update profile/i })).not.toBeInTheDocument();
   });
 });

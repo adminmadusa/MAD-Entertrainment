@@ -158,6 +158,7 @@ describe('Public Auth Controller - Profile Management Tests', () => {
         firstName: 'Ada',
         lastName: 'Lovelace',
         mobileNumber: '+918888888888',
+        isEmailVerified: true,
         isActive: true,
         save: vi.fn(),
       };
@@ -200,6 +201,7 @@ describe('Public Auth Controller - Profile Management Tests', () => {
           mobileNumber: '+14155552671',
           phone: '+14155552671', // Response alias only
           picture: undefined,
+          isEmailVerified: true,
           isGuest: false,
         },
       });
@@ -427,6 +429,9 @@ describe('Public Auth Controller - Profile Management Tests', () => {
         data: {
           user: {
             id: 'user-123',
+            userId: 'user-123',
+            phone: '+919876543210',
+            isGuest: false,
             email: 'test@example.com',
             name: 'Jane Smith',
             picture: 'https://lh3.googleusercontent.com/a/photo',
@@ -450,6 +455,9 @@ describe('Public Auth Controller - Profile Management Tests', () => {
         data: {
           user: {
             id: 'user-123',
+            userId: 'user-123',
+            phone: '+919876543210',
+            isGuest: false,
             email: 'test@example.com',
             name: 'Jane Smith',
             picture: 'https://lh3.googleusercontent.com/a/photo',

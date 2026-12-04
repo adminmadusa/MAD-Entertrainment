@@ -7,9 +7,9 @@ import { extractApiError } from '@/lib/api/client';
 import { publicUpdateProfile } from '@/lib/api/public.service';
 import { mapZodErrorToFields } from '@/lib/validation/mapZodError';
 import { useAuth } from '@/providers/AuthProvider';
-import type { AuthUser } from '@/types/auth';
+import type { CustomerProfile } from '@mad/types';
 import { Button, Alert, FormField, Input } from '@mad/ui';
-import { updateProfileSchema, normalizePhone } from '@mad/validations';
+import { updateProfileSchema, normalizePhone, type UpdateProfileInput } from '@mad/validations';
 
 interface ProfileCompletionFormProps {
   mode?: 'onboarding' | 'edit';
@@ -28,17 +28,17 @@ export function ProfileCompletionForm({
   onSuccess,
   onCancel,
 }: ProfileCompletionFormProps) {
-  const { token, login, setOnboardingRequired } = useAuth();
+  const { updateUser, setOnboardingRequired } = useAuth();
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState(initialLastName);
   const [mobileNumber, setMobileNumber] = useState(initialMobileNumber);
   const [validationError, setValidationError] = useState('');
   const [onboardError, setOnboardError] = useState('');
 
-  const updateProfileMutation = useMutation<AuthUser, Error, { firstName: string; lastName: string; mobileNumber?: string }>({
+  const updateProfileMutation = useMutation<CustomerProfile, Error, UpdateProfileInput>({
     mutationFn: (payload) => publicUpdateProfile(payload),
     onSuccess: (updatedUser) => {
-      login(token!, updatedUser);
+      updateUser(updatedUser);
       if (mode === 'onboarding') {
         setOnboardingRequired(false);
       }

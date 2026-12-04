@@ -5,7 +5,7 @@ import { AppError } from '../../middleware/error.middleware';
 import { AuthService } from '../../services/public/auth.service';
 import { clearXsrfCookie, setXsrfCookie } from '../../utils/cookie';
 import { logger } from '../../utils/logger';
-import { requiresOnboarding } from '../../utils/user';
+import { formatCustomerProfile, requiresOnboarding } from '../../utils/user';
 import { UserProfileController } from './user-profile.controller';
 
 function setAuthCookies(res: Response, refreshToken: string, csrfToken: string): void {
@@ -19,19 +19,6 @@ function setAuthCookies(res: Response, refreshToken: string, csrfToken: string):
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
   setXsrfCookie(res, csrfToken);
-}
-
-function formatAuthUser(user: any) {
-  return {
-    id: user._id,
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-    firstName: user.firstName ?? '',
-    lastName: user.lastName ?? '',
-    mobileNumber: user.mobileNumber ?? '',
-    isEmailVerified: !!user.isEmailVerified,
-  };
 }
 
 export class AuthController {
@@ -67,7 +54,7 @@ export class AuthController {
     res.status(200).json({
       success: true,
       data: {
-        user: formatAuthUser(result.user),
+        user: { ...formatCustomerProfile(result.user), id: String(result.user._id) },
         token: result.accessToken,
         onboardingRequired: requiresOnboarding(result.user),
       },
@@ -86,7 +73,7 @@ export class AuthController {
     res.status(200).json({
       success: true,
       data: {
-        user: formatAuthUser(result.user),
+        user: { ...formatCustomerProfile(result.user), id: String(result.user._id) },
         token: result.accessToken,
         onboardingRequired: requiresOnboarding(result.user),
       },

@@ -6,7 +6,7 @@ import { AuthService } from '../../../services/public/auth.service';
 import { BookingRecoveryService } from '../../../services/public/booking-recovery.service';
 import { auditLog } from '../../../utils/audit';
 import { setXsrfCookie } from '../../../utils/cookie';
-import { requiresOnboarding } from '../../../utils/user';
+import { formatCustomerProfile, requiresOnboarding } from '../../../utils/user';
 
 export const maskTransactionId = (id: string): string => {
   if (!id || id.length <= 8) return '****';
@@ -72,12 +72,7 @@ export async function verifyRecoveredBookingOTP(
     res.status(200).json({
       success: true,
       data: {
-        user: {
-          id: result.user._id,
-          email: result.user.email,
-          name: result.user.name,
-          picture: result.user.picture,
-        },
+        user: { ...formatCustomerProfile(result.user), id: String(result.user._id) },
         token: result.accessToken,
         onboardingRequired,
       },

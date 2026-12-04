@@ -1,3 +1,4 @@
+import type { UpdateProfileInput } from '@mad/validations';
 import { Request, Response } from 'express';
 
 import { AppError } from '../../middleware/error.middleware';
@@ -11,7 +12,7 @@ import {
   extractCloudinaryPublicId,
 } from '../../utils/file-security';
 import { logger } from '../../utils/logger';
-import { requiresOnboarding } from '../../utils/user';
+import { formatCustomerProfile, requiresOnboarding } from '../../utils/user';
 
 export class UserProfileController {
   /**
@@ -27,16 +28,7 @@ export class UserProfileController {
     res.status(200).json({
       success: true,
       data: {
-        userId: user._id,
-        email: user.email,
-        name: user.name,
-        firstName: user.firstName ?? '',
-        lastName: user.lastName ?? '',
-        mobileNumber: user.mobileNumber ?? '',
-        phone: user.mobileNumber ?? '',
-        picture: user.picture,
-        isEmailVerified: !!user.isEmailVerified,
-        isGuest: false,
+        ...formatCustomerProfile(user),
         onboardingRequired: requiresOnboarding(user),
       },
     });
@@ -52,7 +44,7 @@ export class UserProfileController {
     const user = await UserModel.findById(userId);
     if (!user || !user.isActive) throw AppError.unauthorized('User is deactivated or does not exist');
 
-    const { firstName, lastName, mobileNumber } = req.body;
+    const { firstName, lastName, mobileNumber }: UpdateProfileInput = req.body;
     user.firstName = firstName.trim();
     user.lastName = lastName.trim();
     user.mobileNumber = (mobileNumber && mobileNumber.trim() !== '') ? mobileNumber.trim() : undefined;
@@ -61,17 +53,7 @@ export class UserProfileController {
 
     res.status(200).json({
       success: true,
-      data: {
-        userId: user._id,
-        email: user.email,
-        name: user.name,
-        firstName: user.firstName ?? '',
-        lastName: user.lastName ?? '',
-        mobileNumber: user.mobileNumber ?? '',
-        phone: user.mobileNumber ?? '',
-        picture: user.picture,
-        isGuest: false,
-      },
+      data: formatCustomerProfile(user),
     });
   }
 

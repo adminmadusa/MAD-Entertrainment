@@ -345,6 +345,7 @@ describe('AuthForm Component Smoke Tests', () => {
         logout: mockLogout,
         token: 'jwt_token',
         onboardingRequired: true,
+        updateUser: vi.fn(),
         setOnboardingRequired: mockSetOnboardingRequired,
       });
 
