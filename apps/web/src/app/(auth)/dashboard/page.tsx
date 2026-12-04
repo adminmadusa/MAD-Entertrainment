@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 import { useBookings } from '@/hooks/use-bookings.hook';
@@ -34,7 +34,6 @@ function DashboardLoading() {
 }
 
 function DashboardContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading, onboardingRequired, logout } = useAuth();
   const { openAuthModal } = useAuthModal();
@@ -72,7 +71,7 @@ function DashboardContent() {
   function changeTab(tab: TabType) {
     if (tab !== activeTab) {
       setExpandedBookingId(null);
-      router.push(`/dashboard?tab=${tab}`, { scroll: false });
+      window.history.pushState(null, '', `/dashboard?tab=${tab}`);
     }
   }
 

@@ -24,12 +24,10 @@ const { mockUseAuth, mockLogin, mockLogout, mockSetOnboardingRequired } = vi.hoi
   };
 });
 
-// ─── Mock Auth Provider ───────────────────────────────────────
 vi.mock('@/providers/AuthProvider', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-// ─── Mock public service endpoints ─────────────────────────────
 const mockRequestVerificationCode = vi.fn();
 const mockVerifyVerificationCodeOrOTP = vi.fn();
 const mockGoogleLogin = vi.fn();
@@ -379,6 +377,5 @@ describe('AuthForm Component Smoke Tests', () => {
       });
     });
   });
-
 
 });

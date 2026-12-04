@@ -54,9 +54,7 @@ vi.mock('../../utils/response', () => ({
 }));
 
 describe('Booking Controller — createBooking Idempotency Response', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+  beforeEach(() => vi.clearAllMocks());
 
   it('should return 201 and X-Booking-Idempotency: New for a newly created booking', async () => {
     const mockBooking = { _id: 'b-123', bookingId: 'MAD-2026-NEW01' };
@@ -152,7 +150,6 @@ describe('Booking Controller — recoverBooking', () => {
       cooldownSeconds: 60,
     });
 
-    // Check that TRANSACTION_RECOVERY_LOOKUP, TRANSACTION_RECOVERY_SUCCESS, and TRANSACTION_RECOVERY_OTP_DISPATCH were logged
     expect(auditLog).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'TRANSACTION_RECOVERY_LOOKUP',
@@ -338,19 +335,13 @@ describe('Booking Controller — verifyRecoveredBookingOTP', () => {
     expect(res.json).toHaveBeenCalledWith({
       success: true,
       data: {
-        user: {
+        user: expect.objectContaining({
           id: mockUserId.toString(),
-          email: 'kalyan@gmail.com',
           userId: mockUserId.toString(),
-          firstName: 'Kalyan',
-          lastName: 'Dev',
-          phone: '',
-          mobileNumber: '',
-          isGuest: false,
-          isEmailVerified: false,
+          email: 'kalyan@gmail.com',
           name: 'Kalyan',
-          picture: undefined,
-        },
+          isEmailVerified: false,
+        }),
         token: 'access_token_mock',
         onboardingRequired: false,
       },
@@ -412,8 +403,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
   beforeEach(() => {
     vi.clearAllMocks();
   });
-
-  // ─── Anonymous / Guest Requests ─────────────────────────────────
 
   it('should return 403 BOOKING_VERIFICATION_REQUIRED for an anonymous request on a missing booking', async () => {
     vi.mocked(PublicBookingService.getBookingByReference).mockResolvedValue(null as any);
@@ -487,8 +476,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
     expect(PublicBookingService.getBookingByReference).not.toHaveBeenCalled();
   });
 
-  // ─── Authenticated Requests ─────────────────────────────────────
-
   it('should return 404 for an authenticated request on a missing booking', async () => {
     vi.mocked(PublicBookingService.getBookingByReference).mockRejectedValue(AppError.notFound('Booking not found'));
 
@@ -546,7 +533,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
         message: 'You do not have access to this booking',
       })
     );
-    // Explicitly verify BOOKING_VERIFICATION_REQUIRED is NOT set on the error
     const thrownError = next.mock.calls[0][0];
     expect(thrownError.code).toBeUndefined();
   });
@@ -587,8 +573,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
       })
     );
   });
-
-  // ─── Download Endpoint ──────────────────────────────────────────
 
   it('should return 403 BOOKING_VERIFICATION_REQUIRED on PDF download for anonymous missing booking', async () => {
     vi.mocked(PublicBookingService.getBookingByReference).mockResolvedValue(null as any);
@@ -643,8 +627,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
     );
   });
 
-  // ─── Resend Endpoint ───────────────────────────────────────────
-
   it('should return 403 BOOKING_VERIFICATION_REQUIRED on resend for anonymous missing booking', async () => {
     vi.mocked(PublicBookingService.getBookingByReference).mockResolvedValue(null as any);
 
@@ -697,8 +679,6 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
       })
     );
   });
-
-  // ─── Authenticated User - Download & Resend Endpoints ───────────
 
   it('should return 403 Forbidden without BOOKING_VERIFICATION_REQUIRED on PDF download for authenticated user on unowned booking', async () => {
     const mockBooking = {

@@ -29,6 +29,8 @@ vi.mock('../../models/booking.schema', () => ({
   },
 }));
 
+vi.mock('../../models/user.schema', () => ({ UserModel: { findById: vi.fn().mockResolvedValue({ isActive: true }) } }));
+
 vi.mock('../../models/ticket.schema', () => ({
   Ticket: {
     find: vi.fn(),
@@ -64,9 +66,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
   });
 
   describe('PublicBookingService.assertBookingAccess', () => {
-    // ----------------------------------------------------
     // Active / Pending States (Indefinite Guest Access)
-    // ----------------------------------------------------
     it('should allow guest session access to AWAITING_PAYMENT bookings indefinitely', () => {
       const booking = {
         status: BookingStatus.AWAITING_PAYMENT,
@@ -109,9 +109,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       expect(assertCall).toThrow(AppError);
     });
 
-    // ----------------------------------------------------
     // Confirmed Grace Window Boundaries
-    // ----------------------------------------------------
     it('should allow guest session access to CONFIRMED bookings within grace window (9m 59s)', () => {
       const booking = {
         status: BookingStatus.CONFIRMED,
@@ -164,9 +162,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       }).toThrow(expect.objectContaining({ statusCode: 403, code: 'BOOKING_VERIFICATION_REQUIRED' }));
     });
 
-    // ----------------------------------------------------
     // Expired / Expiring Grace Window Boundaries
-    // ----------------------------------------------------
     it('should allow guest session access to EXPIRED bookings within grace window (9m 59s)', () => {
       const booking = {
         status: BookingStatus.EXPIRED,
@@ -197,9 +193,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       expect(assertCall).toThrow(AppError);
     });
 
-    // ----------------------------------------------------
     // Denied States (Cancelled & Refunded)
-    // ----------------------------------------------------
     it('should reject guest session access to CANCELLED bookings immediately (no grace)', () => {
       const booking = {
         status: BookingStatus.CANCELLED,
@@ -230,9 +224,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       expect(assertCall).toThrow(AppError);
     });
 
-    // ----------------------------------------------------
     // Metadata Update Access Extension Prevention
-    // ----------------------------------------------------
     it('should not extend guest access when admin/metadata updates occur (leaving confirmedAt unchanged)', () => {
       const booking = {
         status: BookingStatus.CONFIRMED,
@@ -250,9 +242,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       expect(assertCall).toThrow(expect.objectContaining({ statusCode: 403 }));
     });
 
-    // ----------------------------------------------------
     // Registered Owner Checks
-    // ----------------------------------------------------
     it('should allow access to logged-in matching user regardless of grace window expiration', () => {
       const ownerUserId = new Types.ObjectId();
       const booking = {
@@ -377,9 +367,7 @@ describe('PR 4b: Ownership Consolidation & Hybrid Grace Window Tests', () => {
       );
     });
 
-    // ----------------------------------------------------
     // OTP Integration Flow Verification
-    // ----------------------------------------------------
     it('should allow access to guest session post-OTP verification when linked as registered owner', async () => {
       const expiredBooking = {
         ...linkedBooking,

@@ -51,9 +51,7 @@ export function OtpVerifyForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col">
-      {/* Content Area */}
       <div className="flex-grow">
-        {/* Title & Subtitle Section: 16px separation */}
         <div className="text-center space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-8">
             Enter your verification code

@@ -195,9 +195,6 @@ export class AdminUserService {
     }
   }
 
-  /**
-   * Fetches detailed profile of a registered user
-   */
   static async getRegisteredUserDetail(id: string): Promise<UserDetailResponse['data'] | null> {
     if (!Types.ObjectId.isValid(id)) {
       throw AppError.badRequest('Invalid user ID format');
@@ -208,7 +205,6 @@ export class AdminUserService {
       return null;
     }
 
-    // Retrieve all bookings placed by this user
     const bookings = await Booking.find(registeredCustomerBookingFilter(user))
       .populate('eventId', 'title startDate')
       .sort({ createdAt: -1 })

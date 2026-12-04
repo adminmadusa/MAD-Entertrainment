@@ -11,10 +11,6 @@ import { generateTicketPDF } from '../../../utils/pdf';
 import { sendSuccess } from '../../../utils/response';
 import { getActiveCustomer } from '../../../utils/user';
 
-// ─────────────────────────────────────────────
-// Download Booking PDF
-// ─────────────────────────────────────────────
-
 export async function downloadBookingPDF(
   req: Request,
   res: Response,
@@ -96,10 +92,6 @@ export async function downloadBookingPDF(
   }
 }
 
-// ─────────────────────────────────────────────
-// Generate Download Token (OTD)
-// ─────────────────────────────────────────────
-
 export async function generateDownloadToken(
   req: Request,
   res: Response,
@@ -138,10 +130,6 @@ export async function generateDownloadToken(
     next(err);
   }
 }
-
-// ─────────────────────────────────────────────
-// Resend Booking Tickets
-// ─────────────────────────────────────────────
 
 export async function resendBookingTickets(
   req: Request,

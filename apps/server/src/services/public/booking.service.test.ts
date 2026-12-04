@@ -226,10 +226,6 @@ describe('PublicBookingService.getBookingByReference — ticketsReady', () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────
-// getMyBookings — ticketsReadyMap
-// ─────────────────────────────────────────────────────────────
-
 describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
   const userId = new Types.ObjectId().toString();
 
@@ -285,10 +281,6 @@ describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
     expect(result.ticketsReadyMap.get(bookingId.toString())).toBe(false);
   });
 });
-
-// ─────────────────────────────────────────────────────────────
-// getMyBookings — ownership and reconciliation matching
-// ─────────────────────────────────────────────────────────────
 
 describe('PublicBookingService.getMyBookings — ownership and reconciliation matching', () => {
   const mockUser = {
