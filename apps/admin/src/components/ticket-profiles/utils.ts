@@ -1,5 +1,6 @@
 import { TicketTier } from '@mad/shared';
 import type { TicketGroup } from '@mad/types';
+import { ticketMoneyAmountSchema } from '@mad/validations';
 
 export interface TicketInput {
   tier: TicketTier;
@@ -65,6 +66,9 @@ export function validateTicketProfile(name: string, groups: GroupInput[]): strin
     if (g.tickets.length === 0) return `Group "${g.name}" must contain at least one ticket tier.`;
     for (const t of g.tickets) {
       if (!t.name.trim()) return `Ticket name is required in group "${g.name}".`;
+      if (!t.isFree && !ticketMoneyAmountSchema.safeParse(t.price).success) {
+        return `Enter a valid price for "${t.name}" in group "${g.name}".`;
+      }
     }
   }
   return null;
@@ -87,7 +91,7 @@ export function buildTicketProfilePayload(name: string, description: string, gro
         tier: t.tier,
         name: t.name.trim(),
         description: t.description.trim() || undefined,
-        price: t.isFree ? 0 : Number(t.price || 0),
+        price: t.isFree ? 0 : ticketMoneyAmountSchema.parse(t.price),
         isFree: t.isFree,
         totalCapacity: Number(t.totalCapacity || 100),
         minPerBooking: Number(t.minPerBooking || 1),

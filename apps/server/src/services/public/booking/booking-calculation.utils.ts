@@ -1,6 +1,9 @@
 import crypto from 'crypto';
+
 import { Types } from 'mongoose';
-import { getCountryConfig } from '@mad/shared';
+
+import { DEFAULT_COUNTRY, fromMinorUnits, getCountryConfig, toMinorUnits } from '@mad/shared';
+
 import { AppError } from '../../../middleware/error.middleware';
 import { Coupon } from '../../../models/coupon.schema';
 
@@ -50,9 +53,13 @@ export async function calculateBookingPricing(params: {
   couponCode?: string;
 }) {
   const { event, consolidatedTickets, couponCode } = params;
-  const eventCountry = event.countryCode || 'US';
-  const countryConfig = getCountryConfig(eventCountry);
+  const countryConfig = getCountryConfig(event.countryCode);
+  // Existing non-USD rates round to major units. USD rates round to cents.
+  const adjustmentUnit = countryConfig.currency === DEFAULT_COUNTRY.currency ? 1 : toMinorUnits(1);
+  const roundAdjustment = (minorUnits: number) => Math.round(minorUnits / adjustmentUnit) * adjustmentUnit;
+  const eventTaxRate = event.taxPercentage ?? countryConfig.defaultTax;
 
+  // Keep amounts in minor units until writing the booking response fields.
   let subtotal = 0;
   let totalTicketsCount = 0;
   let totalGst = 0;
@@ -98,7 +105,8 @@ export async function calculateBookingPricing(params: {
       );
     }
 
-    const baseTierPrice = Math.max(0, tierConfig.price - (tierConfig.discount || 0));
+    const pricePerTicket = toMinorUnits(tierConfig.price);
+    const baseTierPrice = Math.max(0, pricePerTicket - toMinorUnits(tierConfig.discount ?? 0));
     const grossTierSubtotal = baseTierPrice * ticketReq.quantity;
 
     let tierOfferDiscount = 0;
@@ -121,9 +129,9 @@ export async function calculateBookingPricing(params: {
           tierOfferDiscount = Math.min(grossTierSubtotal, freeTicketsCount * baseTierPrice);
         } else if (offer.discountType === 'percentage') {
           const pct = Math.min(100, Math.max(0, offer.discountValue || 0));
-          tierOfferDiscount = Math.round((grossTierSubtotal * pct) / 100);
+          tierOfferDiscount = roundAdjustment((grossTierSubtotal * pct) / 100);
         } else if (offer.discountType === 'flat') {
-          const perTicketDisc = Math.min(baseTierPrice, Math.max(0, offer.discountValue || 0));
+          const perTicketDisc = Math.min(baseTierPrice, Math.max(0, toMinorUnits(offer.discountValue ?? 0)));
           tierOfferDiscount = perTicketDisc * ticketReq.quantity;
         }
       }
@@ -131,8 +139,8 @@ export async function calculateBookingPricing(params: {
 
     const tierSubtotal = Math.max(0, grossTierSubtotal - tierOfferDiscount);
 
-    const tierTaxPercent = tierConfig.taxPercent ?? event.taxPercentage ?? countryConfig.defaultTax;
-    const tierGst = Math.round((tierSubtotal * tierTaxPercent) / 100);
+    const tierTaxPercent = tierConfig.taxPercent ?? eventTaxRate;
+    const tierGst = roundAdjustment((tierSubtotal * tierTaxPercent) / 100);
 
     subtotal += tierSubtotal;
     totalGst += tierGst;
@@ -142,8 +150,8 @@ export async function calculateBookingPricing(params: {
       tier: ticketReq.tier,
       tierName: tierConfig.name,
       quantity: ticketReq.quantity,
-      pricePerTicket: tierConfig.price,
-      subtotal: tierSubtotal,
+      pricePerTicket: fromMinorUnits(pricePerTicket),
+      subtotal: fromMinorUnits(tierSubtotal),
       seats: ticketReq.seats || [],
     });
   }
@@ -152,14 +160,9 @@ export async function calculateBookingPricing(params: {
     throw AppError.badRequest('Must book at least 1 ticket');
   }
 
-  const baseFee =
-    event.convenienceFee !== undefined
-      ? event.convenienceFee
-      : countryConfig.defaultConvenienceFee;
+  const baseFee = toMinorUnits(event.convenienceFee ?? countryConfig.defaultConvenienceFee);
   const convenienceFee = baseFee * totalTicketsCount;
-  const taxPercentage =
-    event.taxPercentage !== undefined ? event.taxPercentage : countryConfig.defaultTax;
-  const convenienceFeeGst = Math.round((convenienceFee * taxPercentage) / 100);
+  const convenienceFeeGst = roundAdjustment((convenienceFee * eventTaxRate) / 100);
 
   let discount = 0;
   let couponId: Types.ObjectId | undefined;
@@ -178,7 +181,7 @@ export async function calculateBookingPricing(params: {
       throw AppError.badRequest('Coupon usage limit reached');
     }
 
-    if (coupon.minOrderAmount && subtotal < coupon.minOrderAmount) {
+    if (coupon.minOrderAmount && subtotal < toMinorUnits(coupon.minOrderAmount)) {
       throw AppError.badRequest(
         `Minimum subtotal order amount of ${countryConfig.symbol}${coupon.minOrderAmount} is required for this coupon`
       );
@@ -200,12 +203,12 @@ export async function calculateBookingPricing(params: {
     }
 
     if (coupon.discountType === 'percentage') {
-      discount = Math.round((subtotal * coupon.discountValue) / 100);
-      if (coupon.maxDiscount && discount > coupon.maxDiscount) {
-        discount = coupon.maxDiscount;
+      discount = roundAdjustment((subtotal * coupon.discountValue) / 100);
+      if (coupon.maxDiscount) {
+        discount = Math.min(discount, toMinorUnits(coupon.maxDiscount));
       }
     } else {
-      discount = coupon.discountValue;
+      discount = toMinorUnits(coupon.discountValue);
     }
 
     if (discount > subtotal) {
@@ -217,17 +220,17 @@ export async function calculateBookingPricing(params: {
 
   const netTicketSubtotal = Math.max(0, subtotal - discount);
   const netTicketGst =
-    subtotal > 0 ? Math.round(netTicketSubtotal * (totalGst / subtotal)) : 0;
+    subtotal > 0 ? roundAdjustment(netTicketSubtotal * (totalGst / subtotal)) : 0;
   const gst = netTicketGst + convenienceFeeGst;
   const totalAmount = Math.max(0, netTicketSubtotal + convenienceFee + gst);
 
   return {
     finalTickets,
-    subtotal,
-    convenienceFee,
-    gst,
-    discount,
-    totalAmount,
+    subtotal: fromMinorUnits(subtotal),
+    convenienceFee: fromMinorUnits(convenienceFee),
+    gst: fromMinorUnits(gst),
+    discount: fromMinorUnits(discount),
+    totalAmount: fromMinorUnits(totalAmount),
     totalTicketsCount,
     couponId,
     countryConfig,

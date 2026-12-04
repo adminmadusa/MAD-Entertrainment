@@ -74,18 +74,11 @@ export const TicketTierCardFields = React.memo(function TicketTierCardFields({
             id={`ticket-price-${gIdx}-${tIdx}`}
             type="number"
             min={0}
+            step="0.01"
             value={ticket.price}
             disabled={ticket.isFree}
-            onChange={(e) => {
-              const val = e.target.value === '' ? '' : Number(e.target.value);
-              onUpdateField(gIdx, tIdx, 'price', val);
-              if (val === 0) {
-                onUpdateField(gIdx, tIdx, 'isFree', true);
-              } else if (typeof val === 'number' && val > 0) {
-                onUpdateField(gIdx, tIdx, 'isFree', false);
-              }
-            }}
-            placeholder="e.g. 1500"
+            onChange={(e) => onUpdateField(gIdx, tIdx, 'price', e.target.value === '' ? '' : Number(e.target.value))}
+            placeholder="e.g. 49.50"
             required={!ticket.isFree}
             className={`${inputCls} disabled:opacity-50`}
           />
@@ -116,12 +109,7 @@ export const TicketTierCardFields = React.memo(function TicketTierCardFields({
               id={`ticket-isfree-${gIdx}-${tIdx}`}
               type="checkbox"
               checked={ticket.isFree}
-              onChange={(e) => {
-                onUpdateField(gIdx, tIdx, 'isFree', e.target.checked);
-                if (e.target.checked) {
-                  onUpdateField(gIdx, tIdx, 'price', 0);
-                }
-              }}
+              onChange={(e) => onUpdateField(gIdx, tIdx, 'isFree', e.target.checked)}
               className="w-4.5 h-4.5 accent-accent-purple rounded bg-background border-border-subtle"
             />
             <span className="text-text-secondary text-xs font-semibold">

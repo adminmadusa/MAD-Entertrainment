@@ -1,6 +1,6 @@
 import { adminApiClient } from '@/lib/api/client';
 import { EventStatus } from '@mad/shared';
-import type { PaginationMeta, TicketOverride, TicketTierConfig } from '@mad/types';
+import type { EventPricingInput, PaginationMeta, TicketOverride, TicketTierConfig } from '@mad/types';
 
 export interface CloudinaryImage {
   url: string;
@@ -103,7 +103,8 @@ export interface EventFilters {
   sortOrder?: 'asc' | 'desc';
 }
 
-export type AdminEventUpdatePayload = Partial<AdminEvent> & Pick<AdminEvent, 'eventVersion'>;
+export type AdminEventWritePayload = Omit<Partial<AdminEvent>, keyof EventPricingInput> & EventPricingInput;
+export type AdminEventUpdatePayload = AdminEventWritePayload & Pick<AdminEvent, 'eventVersion'>;
 
 export async function adminGetEvents(filters: EventFilters = {}): Promise<{ items: AdminEvent[]; pagination: PaginationMeta }> {
   const params = new URLSearchParams();
@@ -128,7 +129,7 @@ export async function adminGetEvent(id: string): Promise<AdminEvent> {
   return data.data.event;
 }
 
-export async function adminCreateEvent(payload: Partial<AdminEvent>): Promise<AdminEvent> {
+export async function adminCreateEvent(payload: AdminEventWritePayload): Promise<AdminEvent> {
   const { data } = await adminApiClient.post<EventResponse>('/admin/events', payload);
   return data.data.event;
 }

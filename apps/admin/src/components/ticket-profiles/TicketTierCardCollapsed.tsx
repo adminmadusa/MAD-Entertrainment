@@ -1,5 +1,8 @@
 import React from 'react';
+
+import { formatMoney } from '@mad/shared';
 import { Button } from '@mad/ui';
+
 import type { TicketInput } from './utils';
 
 export interface TicketTierCardCollapsedProps {
@@ -29,7 +32,7 @@ export const TicketTierCardCollapsed = React.memo(function TicketTierCardCollaps
           {ticket.name || <span className="text-text-muted/40 italic">Unnamed Tier</span>}
         </span>
         <span className="text-accent-purple-light text-xs font-semibold">
-          ({ticket.isFree ? 'Free' : ticket.price !== '' ? `$${ticket.price}` : '$0'})
+          ({ticket.isFree ? 'Free' : ticket.price === '' ? '—' : formatMoney(ticket.price)})
         </span>
       </div>
 

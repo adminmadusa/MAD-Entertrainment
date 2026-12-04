@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import React, { useImperativeHandle, forwardRef } from 'react';
-import { type AdminEvent } from '@/lib/api/admin/event.service';
+import type { AdminEvent, AdminEventWritePayload } from '@/lib/api/admin/event.service';
 
 import { useEventFormState } from './useEventFormState';
 import { EventFormWizardView } from './EventFormWizardView';
@@ -17,7 +17,7 @@ export interface EventFormProps {
 export interface EventFormHandle {
   validateStep: (step: number) => boolean;
   validateAll: () => boolean;
-  getPayload: () => Partial<AdminEvent>;
+  getPayload: () => AdminEventWritePayload;
 }
 
 export const EventForm = forwardRef<EventFormHandle, EventFormProps>(function EventForm(

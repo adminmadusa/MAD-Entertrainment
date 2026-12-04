@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import { TicketTier } from '@mad/shared';
+
+import { ticketMoneyAmountSchema } from './event-ticketing.validator';
 import { adminIdParamSchema } from './operations.validator';
 
 export const cloudinaryImageSchema = z.object({
@@ -46,7 +48,7 @@ export const deleteUploadSchema = z.object({
 // ─── Ticket Profile Validation ────────────────────────────────────────────────
 const ticketOfferRulesSchema = z.object({
   discountType: z.enum(['percentage', 'flat', 'none']),
-  discountValue: z.number().min(0),
+  discountValue: ticketMoneyAmountSchema,
   minQtyRequired: z.number().int().min(1),
   buyQty: z.number().int().min(1).optional(),
   freeTicketQty: z.number().int().min(1).optional(),
@@ -56,7 +58,7 @@ const ticketConfigSchema = z.object({
   tier: z.nativeEnum(TicketTier),
   name: z.string().min(1),
   description: z.string().optional(),
-  price: z.number().min(0),
+  price: ticketMoneyAmountSchema,
   isFree: z.boolean().optional(),
   totalCapacity: z.number().int().min(1),
   minPerBooking: z.number().int().min(1).optional(),

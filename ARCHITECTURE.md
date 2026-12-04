@@ -340,6 +340,8 @@ The [booking and health OpenAPI registrations](apps/server/src/config/booking-he
 
 Admin event create and update share the [ticketing input schemas](packages/validations/src/admin/event-ticketing.validator.ts) with the event wizard. Event updates require `eventVersion`. Omitted ticket fields preserve the stored configuration. A submitted override array replaces the existing overrides, and an empty array clears them. Submitted custom tiers retain server-owned inventory and unspecified settings for matching tiers.
 
+Event pricing updates preserve omitted fields and accept explicit zero for tax and fees. A `null` convenience fee restores the configured default. A tier inherits event tax when it has no rate override. The [booking pricing service](apps/server/src/services/public/booking/booking-calculation.utils.ts) calculates USD amounts in cents and returns the existing major-unit response fields.
+
 ### Health response
 
 [GET /api/health](apps/server/src/routes/health.routes.ts) reports dependency status and a timestamp. HTTP 200 means `healthy` or email-only `degraded`. A database or Redis failure returns HTTP 503 and `unhealthy`.

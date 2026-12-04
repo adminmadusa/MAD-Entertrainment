@@ -116,9 +116,9 @@ export function TicketProfileForm({
           ...g,
           tickets: g.tickets.map((t, tId) => {
             if (tId !== tIdx) return t;
-            return field === 'price' && value === 0
-              ? { ...t, price: 0, isFree: true }
-              : { ...t, [field]: value as never };
+            if (field === 'price') return { ...t, price: value as TicketInput['price'], isFree: value === 0 };
+            if (field === 'isFree') return { ...t, price: value ? 0 : t.price || '', isFree: value === true };
+            return { ...t, [field]: value as never };
           }),
         };
       })
