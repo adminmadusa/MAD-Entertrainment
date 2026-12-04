@@ -7,13 +7,13 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { publicGetDJs } from '@/lib/api/public.service';
-import { SearchIcon } from '@mad/ui';
+import { Button, EmptyState, ErrorState, SearchIcon } from '@mad/ui';
 
 export default function DJsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['public-djs', search, page],
     queryFn: () =>
       publicGetDJs({
@@ -54,7 +54,7 @@ export default function DJsPage() {
                 setPage(1);
               }}
               placeholder="Search DJ Operators..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border-subtle text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-purple focus-visible:ring-2 focus-visible:ring-accent-purple transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-background border border-border-subtle text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-purple focus-visible:ring-2 focus-visible:ring-accent-purple transition-colors"
             />
             <div className="absolute left-3.5 top-3.5 text-text-muted pointer-events-none" aria-hidden="true">
               <SearchIcon className="w-4 h-4" />
@@ -81,28 +81,22 @@ export default function DJsPage() {
             );
           }
 
+          if (isError && !data) {
+            return <ErrorState title="Unable to load DJs" onRetry={() => void refetch()} />;
+          }
+
           if (djs.length === 0) {
             return (
-              <div className="text-center py-20 glass rounded-2xl border border-border-subtle">
-                <div className="flex justify-center mb-4 text-accent-purple/60" aria-hidden="true">
-                  <svg className="w-14 h-14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <h2 className="text-xl font-bold text-white mb-2">No DJs Found</h2>
-                <p className="text-text-muted text-sm max-w-sm mx-auto mb-6">
-                  We couldn't find any DJ Operators matching your search criteria.
-                </p>
-                <button
-                  onClick={() => {
-                    setSearch('');
-                    setPage(1);
-                  }}
-                  className="px-6 py-2.5 rounded-xl border border-border-subtle text-text-primary text-sm font-semibold hover:bg-white/5 transition-colors"
-                >
-                  Clear Search
-                </button>
-              </div>
+              <EmptyState
+                title={search ? 'No DJs match your search' : 'No DJs available'}
+                description={search ? 'Try a different search term.' : 'Check back for new DJ profiles.'}
+                icon={<SearchIcon className="h-8 w-8" />}
+                action={search && (
+                  <Button variant="outline" className="min-h-11" onClick={() => { setSearch(''); setPage(1); }}>
+                    Clear search
+                  </Button>
+                )}
+              />
             );
           }
 

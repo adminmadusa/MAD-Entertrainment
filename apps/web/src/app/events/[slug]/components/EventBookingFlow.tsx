@@ -7,7 +7,7 @@ import { TicketSelectionContent } from '@/components/booking/TicketSelectionCont
 import { useBookingPromoCode } from '@/components/booking/use-booking-promo-code';
 import { formatMoney } from '@mad/shared';
 import type { Event as EventData } from '@mad/types';
-import { Modal } from '@mad/ui';
+import { Button, Modal } from '@mad/ui';
 
 import { EventBookingSummary } from './EventBookingSummary';
 
@@ -22,11 +22,16 @@ type EventBookingFlowProps = {
 export function EventBookingFlow({ event, showDateTime, ticketsLeft, isBookingOpen, onBookingOpenChange }: EventBookingFlowProps) {
   const currency = event.currency || 'USD';
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [subtotal, setSubtotal] = useState(0);
-  const [selectedCount, setSelectedCount] = useState(0);
+  const { subtotal, selectedCount } = event.ticketTiers.reduce((summary, tier) => {
+    const quantity = quantities[tier.tier] ?? 0;
+    summary.selectedCount += quantity;
+    summary.subtotal += quantity * Math.max(0, tier.price - (tier.discount ?? 0));
+    return summary;
+  }, { subtotal: 0, selectedCount: 0 });
   const [checkoutStatus, setCheckoutStatus] = useState({ isInitializing: true, isPending: false });
   const { isInitializing, isPending } = checkoutStatus;
   const checkoutLabel = isInitializing ? 'Connecting...' : 'Check out';
+  const closeCheckoutRequestRef = useRef<(() => void) | null>(null);
   const checkoutTriggerRef = useRef<(() => void) | null>(null);
 
   const promoCode = useBookingPromoCode();
@@ -55,13 +60,14 @@ export function EventBookingFlow({ event, showDateTime, ticketsLeft, isBookingOp
         isOpen={isBookingOpen}
         onClose={() => onBookingOpenChange(false)}
         size="lg"
-        showCloseButton={true}
+        showCloseButton
+        enableSwipeToClose
         presentation="bottom-sheet"
         closeOnBackdropClick={true}
         ariaLabelledBy="booking-modal-title"
-        className="max-h-[85vh] md:h-[650px] max-w-4xl bg-background md:rounded-2xl border border-white/10 overflow-hidden relative flex flex-col md:flex-row shadow-2xl z-10 focus:outline-none p-0"
+        className="max-h-[85dvh] md:h-[650px] max-w-4xl bg-background md:rounded-2xl border border-white/10 overflow-hidden relative flex flex-col md:flex-row shadow-2xl z-10 focus:outline-none p-0"
       >
-        <div className="w-full md:w-3/5 p-3.5 sm:p-5 flex flex-col max-h-[85vh] md:h-full border-r border-white/5 bg-background overflow-hidden">
+        <div className="w-full min-h-0 md:w-3/5 p-3.5 sm:p-5 flex flex-col max-h-[85dvh] md:h-full border-r border-white/5 bg-background overflow-hidden">
           <div className="pb-2.5 border-b border-white/10 shrink-0 pr-10">
             <h3 id="booking-modal-title" className="text-sm sm:text-base font-bold text-white leading-snug truncate">
               {event.title}
@@ -76,11 +82,7 @@ export function EventBookingFlow({ event, showDateTime, ticketsLeft, isBookingOp
               event={event}
               isModal={true}
               onClose={() => onBookingOpenChange(false)}
-              onQuantitiesChange={(q, s, c) => {
-                setQuantities(q);
-                setSubtotal(s);
-                setSelectedCount(c);
-              }}
+              selection={{ quantities, onChange: setQuantities }}
               checkoutTriggerRef={checkoutTriggerRef}
               onCheckoutStatusChange={setCheckoutStatus}
               onBookingSuccess={setCheckoutBookingId}
@@ -89,16 +91,16 @@ export function EventBookingFlow({ event, showDateTime, ticketsLeft, isBookingOp
             />
           </div>
 
-          <div className="border-t border-white/10 pt-2.5 pb-1 flex items-center justify-between bg-background shrink-0 z-20">
+          <div className="border-t border-white/10 pt-2.5 pb-[env(safe-area-inset-bottom)] flex items-center gap-2 justify-between bg-background shrink-0 z-20">
             {modalFooterBadge}
-            <button
+            <Button
               type="button"
               onClick={() => checkoutTriggerRef.current?.()}
-              disabled={isInitializing || isPending}
-              className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl bg-gradient-to-r from-accent-purple to-accent-pink hover:from-accent-purple-light hover:to-accent-pink/80 text-white font-black text-xs sm:text-sm transition-all hover:scale-105 active:scale-95 shadow-glow disabled:opacity-50"
+              disabled={isInitializing || isPending || selectedCount === 0}
+              className="min-h-11 shrink-0"
             >
               {isPending ? 'Processing...' : checkoutLabel}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -114,20 +116,21 @@ export function EventBookingFlow({ event, showDateTime, ticketsLeft, isBookingOp
 
       <Modal
         isOpen={!!checkoutBookingId}
-        onClose={closeCheckout}
+        onClose={() => closeCheckoutRequestRef.current?.()}
         size={isConfirmed ? "sm" : "lg"}
-        showCloseButton={false}
+        enableSwipeToClose
         presentation="bottom-sheet"
         closeOnBackdropClick={true}
-        ariaLabelledBy="checkout-modal-title"
+        ariaLabel="Checkout"
         className={
           isConfirmed
-            ? "min-h-[85vh] sm:min-h-0 max-w-md bg-background md:rounded-2xl border border-white/10 shadow-2xl relative z-10 p-5 sm:p-6 focus:outline-none flex flex-col justify-between animate-in fade-in zoom-in-95 duration-300"
-            : "h-[90vh] md:h-[680px] max-w-4xl bg-background md:rounded-2xl border border-white/10 overflow-hidden shadow-2xl relative z-10 p-0 focus:outline-none flex flex-col"
+            ? "max-h-[90dvh] overflow-y-auto max-w-md bg-background md:rounded-2xl border border-white/10 shadow-2xl relative z-10 p-5 sm:p-6 focus:outline-none flex flex-col justify-between animate-in fade-in zoom-in-95 duration-300"
+            : "h-[90dvh] md:h-[680px] max-w-4xl bg-background md:rounded-2xl border border-white/10 overflow-hidden shadow-2xl relative z-10 p-0 focus:outline-none flex flex-col"
         }
       >
         <CheckoutContent
           bookingId={checkoutBookingId}
+          closeRequestRef={closeCheckoutRequestRef}
           isModal={true}
           onConfirmed={() => setIsConfirmed(true)}
           onBack={() => {

@@ -34,7 +34,7 @@ export function DashboardStickyToolbar({
 
   return (
     <div
-      className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 md:hidden pointer-events-none"
+      className="fixed bottom-[calc(var(--web-navigation-height,4rem)+var(--web-consent-height,0px))] left-0 right-0 z-50 md:hidden pointer-events-none"
       role="toolbar"
       aria-label="Ticket quick actions"
     >

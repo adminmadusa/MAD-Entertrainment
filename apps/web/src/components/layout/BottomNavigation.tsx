@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { Suspense } from 'react';
 
+import { useBottomInset } from '@/components/layout/use-bottom-inset';
 import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { CalendarIcon } from '@mad/ui';
@@ -25,7 +26,7 @@ export function BottomNavigationSpacer() {
   const pathname = usePathname();
   if (!shouldShowBottomNav(pathname)) return null;
 
-  return <div className="h-16 md:hidden pb-[env(safe-area-inset-bottom)]" aria-hidden="true" />;
+  return <div className="h-[calc(var(--web-navigation-height,calc(4rem+env(safe-area-inset-bottom)))+var(--web-consent-height,0px))] md:hidden" aria-hidden="true" />;
 }
 
 // ─── Main Component ───────────────────────────────────────────
@@ -36,7 +37,9 @@ function BottomNavigationContent() {
   const { openAuthModal } = useAuthModal();
   const searchParams = useSearchParams();
 
-  if (!shouldShowBottomNav(pathname)) return null;
+  const showBottomNav = shouldShowBottomNav(pathname);
+  const navRef = useBottomInset<HTMLElement>('navigation', showBottomNav);
+  if (!showBottomNav) return null;
 
   const isHomeActive = pathname === '/';
   const isEventsActive = pathname?.startsWith('/events');
@@ -59,7 +62,7 @@ function BottomNavigationContent() {
       aria-label="Open Login Modal"
     >
       <User size={20} className="mb-1" />
-      <span className="text-[10px] font-medium tracking-tight">Login</span>
+      <span className="text-xs font-medium tracking-tight">Login</span>
     </button>
   );
 
@@ -68,18 +71,19 @@ function BottomNavigationContent() {
       <Link
         href="/dashboard?tab=account"
         className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-          isProfileActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
+          isProfileActive ? 'text-link' : 'text-text-secondary hover:text-white'
         }`}
         aria-label="Navigate to Profile"
       >
         <User size={20} className="mb-1" />
-        <span className="text-[10px] font-medium tracking-tight">Profile</span>
+        <span className="text-xs font-medium tracking-tight">Profile</span>
       </Link>
     );
   }
 
   return (
     <nav
+      ref={navRef}
       className="fixed bottom-0 left-0 right-0 z-40 bg-background/90 backdrop-blur-md border-t border-white/10 pb-[env(safe-area-inset-bottom)] md:hidden block transition-transform duration-300"
       aria-label="Mobile navigation bar"
     >
@@ -88,26 +92,26 @@ function BottomNavigationContent() {
         <Link
           href="/"
           className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-            isHomeActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
+            isHomeActive ? 'text-link' : 'text-text-secondary hover:text-white'
           }`}
           aria-label="Navigate to Home"
         >
           <Home size={20} className="mb-1" />
-          <span className="text-[10px] font-medium tracking-tight">Home</span>
+          <span className="text-xs font-medium tracking-tight">Home</span>
         </Link>
 
         {/* Browse Events / Book Now */}
         <Link
           href="/events"
           className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-            isEventsActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
+            isEventsActive ? 'text-link' : 'text-text-secondary hover:text-white'
           }`}
           aria-label={isHomeActive ? 'Navigate to Book Now' : 'Navigate to Browse Events'}
         >
           <div className="w-5 h-5 mb-1 flex items-center justify-center">
             <CalendarIcon className="w-full h-full" />
           </div>
-          <span className="text-[10px] font-medium tracking-tight">
+          <span className="text-xs font-medium tracking-tight">
             {isHomeActive ? 'Book Now' : 'Browse Events'}
           </span>
         </Link>
@@ -116,12 +120,12 @@ function BottomNavigationContent() {
         <Link
           href={isAuthenticated ? '/dashboard?tab=tickets' : '/tickets'}
           className={`flex flex-col items-center justify-center flex-1 h-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-inset ${
-            isTicketsActive ? 'text-accent-purple' : 'text-text-secondary hover:text-white'
+            isTicketsActive ? 'text-link' : 'text-text-secondary hover:text-white'
           }`}
           aria-label="Navigate to My Tickets"
         >
           <Ticket size={20} className="mb-1" />
-          <span className="text-[10px] font-medium tracking-tight">My Tickets</span>
+          <span className="text-xs font-medium tracking-tight">My Tickets</span>
         </Link>
 
         {/* Login / Profile */}

@@ -136,7 +136,7 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
                 setFieldErrors((prev) => ({ ...prev, firstName: '' }));
               }}
               placeholder="First name"
-              className="h-10 text-sm"
+              className="min-h-11"
             />
           </FormField>
           <FormField label="Last name" htmlFor="checkout-last-name" required error={fieldErrors.lastName}>
@@ -150,7 +150,7 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
                 setFieldErrors((prev) => ({ ...prev, lastName: '' }));
               }}
               placeholder="Last name"
-              className="h-10 text-sm"
+              className="min-h-11"
             />
           </FormField>
         </div>
@@ -174,7 +174,7 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
                 setFieldErrors((prev) => ({ ...prev, guestEmail: '', guestEmailConfirm: '' }));
               }}
               placeholder="email@example.com"
-              className={isRegisteredUser ? 'h-10 text-sm text-text-muted/60 bg-white/5 cursor-not-allowed border-white/5' : 'h-10 text-sm'}
+              className={isRegisteredUser ? 'min-h-11 text-text-muted bg-white/5 cursor-not-allowed border-white/5' : 'min-h-11'}
             />
           </FormField>
 
@@ -198,7 +198,7 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
                     setFieldErrors((prev) => ({ ...prev, guestEmailConfirm: '' }));
                   }}
                   placeholder="Confirm email address"
-                  className="h-10 text-sm"
+                  className="min-h-11"
                 />
                 {!fieldErrors.guestEmailConfirm && emailsMatch && (
                   <p className="text-emerald-400 text-[11px] mt-0.5 font-semibold" role="status" aria-live="polite">✓ Emails match</p>
@@ -217,18 +217,18 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
               disabled={isDisabled}
               onChange={(e) => setGuestPhone(e.target.value)}
               placeholder="+1 (555) 000-0000"
-              className="h-10 text-sm"
+              className="min-h-11"
             />
           </FormField>
         </div>
 
-        <p className="text-[10px] sm:text-[11px] text-text-muted leading-relaxed pt-2 border-t border-white/5">
+        <p className="text-xs text-text-muted leading-relaxed pt-2 border-t border-white/5">
           By completing your booking, you agree to our{' '}
-          <Link href="/legal/terms" className="text-accent-purple hover:underline font-semibold">
+          <Link href="/legal/terms" className="text-link hover:underline font-semibold">
             Terms of Service
           </Link>{' '}
           and{' '}
-          <Link href="/legal/privacy" className="text-accent-purple hover:underline font-semibold">
+          <Link href="/legal/privacy" className="text-link hover:underline font-semibold">
             Privacy Policy
           </Link>
           .

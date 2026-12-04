@@ -45,6 +45,7 @@ export interface ModalProps {
    * Accessible id referencing the main title element.
    */
   ariaLabelledBy?: string;
+  ariaLabel?: string;
   /**
    * Accessible id referencing the description element.
    */
@@ -58,4 +59,6 @@ export interface ModalProps {
    * @default true
    */
   lockScroll?: boolean;
+  /** Render above the containing overlay when this dialog is nested. */
+  portal?: boolean;
 }

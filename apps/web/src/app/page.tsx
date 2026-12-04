@@ -126,7 +126,7 @@ function HeroSection() {
           <Link
             id="hero-book-now"
             href="/events"
-            className="px-4 py-2.5 sm:px-8 sm:py-3.5 btn-gradient text-white font-bold text-xs xs:text-sm sm:text-base rounded-xl sm:rounded-2xl shadow-glow inline-flex items-center gap-1.5 sm:gap-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
+            className="min-h-11 px-4 py-2.5 sm:px-8 sm:py-3.5 btn-gradient text-white font-bold text-xs xs:text-sm sm:text-base rounded-xl sm:rounded-2xl shadow-glow inline-flex items-center gap-1.5 sm:gap-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
           >
             <span>Browse Events</span>
             <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform" />
@@ -134,7 +134,7 @@ function HeroSection() {
           <Link
             id="hero-my-booking"
             href="/tickets"
-            className="px-4 py-2.5 sm:px-8 sm:py-3.5 glass border border-border-subtle hover:border-accent-purple/50 text-text-primary hover:text-white hover:bg-accent-purple/10 font-semibold text-xs xs:text-sm sm:text-base rounded-xl sm:rounded-2xl transition-all duration-300 hover:shadow-glow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
+            className="min-h-11 px-4 py-2.5 sm:px-8 sm:py-3.5 glass border border-border-subtle hover:border-accent-purple/50 text-text-primary hover:text-white hover:bg-accent-purple/10 font-semibold text-xs xs:text-sm sm:text-base rounded-xl sm:rounded-2xl inline-flex items-center transition-all duration-300 hover:shadow-glow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
           >
             My Tickets
           </Link>

@@ -39,10 +39,12 @@ export function useDelayedUnmount(
       setIsRendered(true);
       // Defer visibility to the next frame (or after enterDuration) to allow
       // the browser to paint the initial state before applying the enter transition.
-      const timer = enterDuration > 0
-        ? setTimeout(() => setIsVisible(true), enterDuration)
-        : requestAnimationFrame(() => setIsVisible(true)) as unknown as ReturnType<typeof setTimeout>;
-      return () => clearTimeout(timer);
+      if (enterDuration > 0) {
+        const timer = setTimeout(() => setIsVisible(true), enterDuration);
+        return () => clearTimeout(timer);
+      }
+      const frame = requestAnimationFrame(() => setIsVisible(true));
+      return () => cancelAnimationFrame(frame);
     } else {
       // Trigger exit transition first, then remove from DOM after it completes.
       setIsVisible(false);

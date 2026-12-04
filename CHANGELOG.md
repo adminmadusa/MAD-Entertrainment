@@ -33,6 +33,7 @@ Release procedures are defined in [Governance](GOVERNANCE.md#release-governance)
 - The Web client and Express router share the booking download contract.
 
 #### Fixed
+- Customer booking controls stay reachable on mobile, ticket and checkout sheets share dismissal behavior, and temporary loading failures offer recovery. Customer forms use readable input sizes, and the ticket and legal pages fit narrow screens.
 - Admins can enter cents for ticket profile prices and flat discounts. Event tax and convenience fee changes persist, and checkout calculates USD totals to the cent.
 - Admin event edits preserve saved ticket tiers and overrides. The event wizard requires a price for every new or edited tier and accepts an explicit zero for free tickets.
 - Admins can cancel selected tickets without a refund. Customers can still access the remaining passes from a partially cancelled booking.

@@ -485,6 +485,8 @@ Requirements:
 
 Applies to any dismissible overlay surface — modal, dialog, drawer, bottom sheet, or popover.
 
+The shared mobile sheet shows a drag handle when downward dismissal is available. The handle routes dismissal through the same callback as the close button, backdrop, and Escape. A checkout sheet uses that callback to open its leave confirmation while the reservation is active.
+
 ### Required close behavior
 
 All three must work on every overlay, with no exceptions:

@@ -15,7 +15,10 @@ interface TicketSelectionContentProps {
   event: EventData;
   onClose?: () => void;
   isModal?: boolean;
-  onQuantitiesChange?: (quantities: Record<string, number>, subtotal: number, selectedCount: number) => void;
+  selection?: {
+    quantities: Record<string, number>;
+    onChange: (quantities: Record<string, number>) => void;
+  };
   checkoutTriggerRef?: React.MutableRefObject<(() => void) | null>;
   onCheckoutStatusChange?: (status: { isInitializing: boolean; isPending: boolean }) => void;
   onBookingSuccess?: (bookingId: string) => void;
@@ -27,7 +30,7 @@ export function TicketSelectionContent({
   event,
   onClose,
   isModal = false,
-  onQuantitiesChange,
+  selection,
   checkoutTriggerRef,
   onCheckoutStatusChange,
   onBookingSuccess,
@@ -36,7 +39,9 @@ export function TicketSelectionContent({
 }: TicketSelectionContentProps) {
   const router = useRouter();
   const currency = event.currency || 'USD';
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [localQuantities, setLocalQuantities] = useState<Record<string, number>>({});
+  const quantities = selection?.quantities ?? localQuantities;
+  const updateQuantities = selection?.onChange ?? setLocalQuantities;
   const internalPromoCode = useBookingPromoCode();
   const promo = promoCode ?? internalPromoCode;
   const { couponApplied, couponCode } = promo;
@@ -60,21 +65,7 @@ export function TicketSelectionContent({
     const newQty = Math.max(0, Math.min(10, prevQty + change));
     if (newQty === prevQty) return;
 
-    const next = { ...quantities, [tier]: newQty };
-    setQuantities(next);
-
-    if (onQuantitiesChange) {
-      let totalCount = 0;
-      let sub = 0;
-      event.ticketTiers.forEach((t) => {
-        const qty = next[t.tier] || 0;
-        if (qty > 0) {
-          totalCount += qty;
-          sub += Math.max(0, t.price - (t.discount || 0)) * qty;
-        }
-      });
-      onQuantitiesChange(next, sub, totalCount);
-    }
+    updateQuantities({ ...quantities, [tier]: newQty });
   }
 
   useEffect(() => {

@@ -1,6 +1,8 @@
 'use client';
 
-import { Modal } from '@mad/ui';
+import { useId } from 'react';
+
+import { Button, Input, Modal } from '@mad/ui';
 
 interface PromoCodeFormProps {
   couponCode: string;
@@ -23,37 +25,43 @@ export function PromoCodeForm({
   onRemoveCoupon,
   onCouponChange,
 }: PromoCodeFormProps) {
+  const inputId = useId();
+
   return (
     <div className="space-y-1.5">
       <form onSubmit={onApplyCoupon} className="flex gap-2">
-        <input
-          id="promo-code-input"
-          type="text"
-          value={couponCode}
-          onChange={onCouponChange}
-          placeholder="Promo code (optional)"
-          aria-label="Promo code"
-          className="flex-1 h-9 px-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono uppercase text-white placeholder:text-text-muted placeholder:font-sans focus:outline-none focus:border-accent-purple transition-colors"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            id={inputId}
+            type="text"
+            value={couponCode}
+            onChange={onCouponChange}
+            placeholder="Promo code (optional)"
+            aria-label="Promo code"
+            className="font-mono uppercase placeholder:font-sans"
+          />
+        </div>
         {!couponApplied ? (
-          <button
+          <Button
             type="submit"
             disabled={!couponCode.trim()}
-            className="h-9 px-3.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 font-semibold text-xs text-white transition-all disabled:opacity-40 cursor-pointer shrink-0"
+            variant="secondary"
+            className="min-h-11 shrink-0"
           >
             Apply
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
             onClick={onRemoveCoupon}
-            className="h-9 px-3 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 font-semibold text-xs transition-all flex items-center gap-1 cursor-pointer shrink-0"
+            variant="outline"
+            className="min-h-11 shrink-0"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
             Remove
-          </button>
+          </Button>
         )}
       </form>
 
@@ -102,14 +110,14 @@ export function PromoCodeForm({
             <p>Code: <span className="text-white font-mono font-bold">{couponCode}</span></p>
             <p className="text-[11px] text-text-muted italic">Discount eligibility will be confirmed during checkout.</p>
           </div>
-          <button
+          <Button
             type="button"
             autoFocus
             onClick={() => setShowCelebration(false)}
             className="w-full bg-gradient-to-r from-accent-purple to-accent-pink py-3 rounded-xl font-bold text-white shadow-glow hover:scale-[1.02] active:scale-95 transition-all"
           >
             OK
-          </button>
+          </Button>
         </div>
       </Modal>
     </div>

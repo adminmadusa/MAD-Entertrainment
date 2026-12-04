@@ -1,9 +1,10 @@
 'use client';
 
-import { forwardRef, useEffect, useRef } from 'react';
+import { forwardRef, useId } from 'react';
 
 import { useDelayedUnmount } from '../../hooks/useDelayedUnmount';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useOverlayScrollLock } from '../../hooks/useOverlayScrollLock';
 import { X } from '../../icons';
 import { cn } from '../../lib/cn';
 import { MotionTokens } from '../../lib/motionTokens';
@@ -26,6 +27,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
       onClose,
       side = 'right',
       title,
+      ariaLabel,
       children,
       className,
       showHeader = true,
@@ -44,45 +46,15 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
     );
 
     const drawerRef = useFocusTrap<HTMLDivElement>({
-      isActive: isOpen,
+      isActive: isOpen && isRendered,
       onClose,
     });
 
-    const triggerRef = useRef<HTMLElement | null>(null);
-
-    useEffect(() => {
-      if (typeof window === 'undefined') return;
-
-      if (isOpen) {
-        triggerRef.current = document.activeElement as HTMLElement;
-      } else {
-        if (triggerRef.current) {
-          triggerRef.current.focus();
-          triggerRef.current = null;
-        }
-      }
-
-      return () => {
-        if (triggerRef.current) {
-          triggerRef.current.focus();
-        }
-      };
-    }, [isOpen]);
-
-    useEffect(() => {
-      if (typeof window === 'undefined' || !isOpen || !lockScroll) return;
-
-      const originalStyle = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-
-      return () => {
-        document.body.style.overflow = originalStyle === 'hidden' ? '' : originalStyle;
-      };
-    }, [isOpen, lockScroll]);
+    useOverlayScrollLock(isOpen && lockScroll);
+    const generatedId = useId();
+    const titleId = showHeader && title ? `${id ?? generatedId}-title` : undefined;
 
     if (!isRendered) return null;
-
-    const titleId = id ? `${id}-title` : undefined;
 
     return (
       <>
@@ -109,6 +81,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
+          aria-label={titleId ? undefined : ariaLabel ?? title ?? 'Drawer'}
           aria-labelledby={titleId}
           id={id}
           className={cn(
@@ -127,7 +100,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(
               )}
               <IconButton
                 variant="ghost"
-                size="sm"
+                size="lg"
                 aria-label="Close drawer"
                 onClick={onClose}
                 className={drawerCloseClasses}

@@ -13,7 +13,7 @@ interface LegalViewerProps {
 
 export function LegalViewer({ title, lastUpdated, markdownContent }: LegalViewerProps) {
   return (
-    <div className="flex-1 w-full max-w-4xl pb-20">
+    <div className="flex-1 w-full max-w-4xl pb-8 sm:pb-20">
       <LegalMobileTabs />
 
       <div className="glass-strong rounded-3xl p-6 sm:p-10 border border-border-subtle">
@@ -33,7 +33,7 @@ export function LegalViewer({ title, lastUpdated, markdownContent }: LegalViewer
           </p>
         </header>
 
-        <div className="prose prose-invert prose-p:text-text-secondary prose-headings:text-white prose-a:text-accent-purple hover:prose-a:text-accent-purple-light prose-strong:text-white max-w-none">
+        <div className="prose prose-invert prose-p:text-text-secondary prose-headings:text-white prose-a:text-link hover:prose-a:text-text-primary [overflow-wrap:anywhere] prose-strong:text-white max-w-none">
           <ReactMarkdown>
             {markdownContent || '*Content is currently being updated.*'}
           </ReactMarkdown>

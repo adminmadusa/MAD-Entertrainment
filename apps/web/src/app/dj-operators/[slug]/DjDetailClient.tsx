@@ -51,7 +51,7 @@ export default function DJDetailClient({ slug, initialDJ }: DJDetailClientProps)
       <DjHeroBanner dj={dj} />
 
       {/* Details Section (Centered Single Column Layout) */}
-      <section className="relative z-20 mt-8 pb-28 md:pb-20">
+      <section className="relative z-20 mt-8 pb-6 md:pb-20">
         <div className="container-mad">
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Media Gallery Carousel */}
