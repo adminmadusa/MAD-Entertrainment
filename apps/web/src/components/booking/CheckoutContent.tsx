@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { useEffect, useId, useImperativeHandle, type Ref } from 'react';
 
 import { revealFocusedCheckoutField, useCheckoutViewportController } from '@/hooks/use-checkout-viewport-controller';
 import { useCountdown } from '@/hooks/use-countdown.hook';
@@ -20,8 +20,7 @@ import { useCheckoutNavGuard } from './checkout/useCheckoutNavGuard';
 import { useCheckoutPaymentFlow } from './checkout/useCheckoutPaymentFlow';
 import { CheckoutTopbar } from './checkout/CheckoutTopbar';
 import { CheckoutEventSummaryCard } from './checkout/CheckoutEventSummaryCard';
-import { CheckoutDesktopOrderBox } from './checkout/CheckoutDesktopOrderBox';
-import { CheckoutMobileFooter } from './checkout/CheckoutMobileFooter';
+import { CheckoutOrderAction } from './checkout/CheckoutOrderAction';
 import { CheckoutProcessingBackdrop } from './checkout/CheckoutProcessingBackdrop';
 import { CheckoutLookupState } from './checkout/CheckoutLookupState';
 import { CheckoutConfirmationView } from './CheckoutConfirmationView';
@@ -55,7 +54,8 @@ export function CheckoutContent({
   closeRequestRef,
 }: CheckoutContentProps) {
   const router = useRouter();
-  const viewport = useCheckoutViewportController();
+  const { isKeyboardOpen } = useCheckoutViewportController();
+  const billingFormId = useId();
 
   const {
     isLeaveModalOpen,
@@ -164,7 +164,7 @@ export function CheckoutContent({
       className={
         isModal
           ? 'flex min-h-0 flex-1 flex-col overflow-hidden text-white bg-background relative'
-          : 'pt-[var(--web-checkout-header-height,4rem)] min-h-screen bg-background text-white relative overflow-x-hidden flex flex-col items-center justify-center'
+          : 'pt-[var(--web-checkout-header-height,4rem)] min-h-screen bg-background text-white relative overflow-x-clip flex flex-col items-center justify-center'
       }
     >
       {!isModal && (
@@ -193,8 +193,8 @@ export function CheckoutContent({
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-          <div className="lg:col-span-8 space-y-3">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-6">
+          <div className="lg:col-span-8 lg:row-span-2 space-y-3">
             {event && (
               <CheckoutEventSummaryCard
                 event={event}
@@ -232,6 +232,7 @@ export function CheckoutContent({
                 </div>
               ) : (
                 <CheckoutForm
+                  id={billingFormId}
                   event={event}
                   isExpired={isExpired}
                   isDisabled={isFormDisabled}
@@ -242,29 +243,22 @@ export function CheckoutContent({
             </div>
           </div>
 
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-4">
             <CheckoutPricing booking={booking} />
-
-            <CheckoutDesktopOrderBox
-              hasStripeData={!!stripeData}
-              isExpired={isExpired}
-              isFormDisabled={isFormDisabled}
-              buttonText={buttonText}
-            />
           </div>
+          {!stripeData && (
+            <CheckoutOrderAction
+              formId={billingFormId}
+              totalAmount={booking.totalAmount}
+              currency={currency}
+              disabled={isExpired || isFormDisabled}
+              label={buttonText}
+              isKeyboardOpen={isKeyboardOpen}
+              inSheet={isModal}
+            />
+          )}
         </div>
       </div>
-
-      <CheckoutMobileFooter
-        isModal={isModal}
-        totalAmount={booking.totalAmount}
-        currency={currency}
-        hasStripeData={!!stripeData}
-        isExpired={isExpired}
-        isDisabled={isFormDisabled}
-        buttonText={buttonText}
-        isKeyboardOpen={viewport.isKeyboardOpen}
-      />
 
       <CheckoutProcessingBackdrop
         isProcessing={isProcessing}
