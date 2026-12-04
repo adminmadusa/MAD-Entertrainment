@@ -22,7 +22,7 @@ export function LegalSidebar() {
     <aside className="hidden md:block w-[300px] shrink-0 sticky top-24 self-start h-[calc(100vh-8rem)] overflow-y-auto hide-scrollbar pr-4 pb-12">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-white font-bold text-lg">Legal Center</h2>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-accent-purple border border-white/10 uppercase tracking-wider">
+        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-link border border-white/10 uppercase tracking-wider">
           US Only
         </span>
       </div>

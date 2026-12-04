@@ -9,7 +9,7 @@ export function LegalSupportCard() {
       </p>
       <Link
         href="/contact"
-        className="text-accent-purple hover:text-accent-purple-light font-semibold text-xs flex items-center gap-1 group transition-colors"
+        className="text-link hover:text-text-primary font-semibold text-xs flex items-center gap-1 group transition-colors"
       >
         Contact Support
         <span className="group-hover:translate-x-0.5 transition-transform">→</span>

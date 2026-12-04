@@ -56,7 +56,7 @@ export const UpcomingEventsSection = memo(function UpcomingEventsSection({
         <Reveal>
           <div className="flex items-end justify-between mb-4 sm:mb-6">
             <div>
-              <p className="text-accent-purple text-xs sm:text-sm font-semibold uppercase tracking-wider mb-1">
+              <p className="text-link text-xs sm:text-sm font-semibold uppercase tracking-wider mb-1">
                 Don&apos;t Miss Out
               </p>
               <h2 id="upcoming-events-heading" className="text-xl sm:text-display-sm font-black text-white">
@@ -66,7 +66,7 @@ export const UpcomingEventsSection = memo(function UpcomingEventsSection({
             <Link
               href="/events"
               id="view-all-events"
-              className="text-text-secondary hover:text-accent-purple-light text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 min-h-[36px] sm:min-h-[44px] px-2 py-1 rounded-lg focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:outline-none cursor-pointer"
+              className="text-text-secondary hover:text-accent-purple-light text-xs sm:text-sm font-medium transition-colors flex items-center gap-1 min-h-11 px-2 py-1 rounded-lg focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:outline-none cursor-pointer"
             >
               View all <ArrowRight size={14} />
             </Link>
