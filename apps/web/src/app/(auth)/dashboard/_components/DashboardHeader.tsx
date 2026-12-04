@@ -1,38 +1,19 @@
-import React from 'react';
-
-import type { Booking } from '@mad/types';
+import { Ticket } from '@mad/ui/icons';
 
 interface DashboardHeaderProps {
-  userName: string;
-  bookings: Booking[];
-  upcomingBookings: Booking[];
+  firstName?: string;
 }
 
-export function DashboardHeader({
-  userName,
-  bookings,
-  upcomingBookings,
-}: DashboardHeaderProps) {
+export function DashboardHeader({ firstName }: DashboardHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-2 border-b border-white/5">
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-          My Dashboard
-        </h1>
-        <p className="text-text-secondary text-sm">
-          Welcome back, <span className="text-white font-semibold">{userName}</span>
-        </p>
+    <header className="flex items-center gap-4 border-b border-border-subtle pb-5 sm:gap-5 sm:pb-7">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-link sm:size-14">
+        <Ticket aria-hidden size={24} />
+      </span>
+      <div className="min-w-0">
+        <h1 className="break-words text-2xl font-bold tracking-tight text-text-primary sm:text-4xl">My Dashboard</h1>
+        {firstName && <p className="mt-1 break-words text-sm text-text-secondary">Welcome back, {firstName}</p>}
       </div>
-      {bookings.length > 0 && (
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-text-secondary font-medium">
-            <span className="text-white font-bold">{upcomingBookings.length}</span> Upcoming {upcomingBookings.length === 1 ? 'Event' : 'Events'}
-          </span>
-          <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-text-secondary font-medium">
-            <span className="text-white font-bold">{bookings.length}</span> Total {bookings.length === 1 ? 'Pass' : 'Passes'}
-          </span>
-        </div>
-      )}
-    </div>
+    </header>
   );
 }

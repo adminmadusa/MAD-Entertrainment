@@ -32,7 +32,7 @@ export function ProfileCompletionForm({
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState(initialLastName);
   const [mobileNumber, setMobileNumber] = useState(initialMobileNumber);
-  const [validationError, setValidationError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof UpdateProfileInput, string>>>({});
   const [onboardError, setOnboardError] = useState('');
 
   const updateProfileMutation = useMutation<CustomerProfile, Error, UpdateProfileInput>({
@@ -57,7 +57,7 @@ export function ProfileCompletionForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setValidationError('');
+    setFieldErrors({});
     setOnboardError('');
 
     // 1. Normalize
@@ -71,44 +71,40 @@ export function ProfileCompletionForm({
     const result = updateProfileSchema.safeParse(cleanedData);
     if (!result.success) {
       const errors = mapZodErrorToFields(result.error);
-      const firstError = Object.values(errors)[0];
-      setValidationError(firstError || 'Invalid profile information');
+      setFieldErrors(errors);
+      const firstField = Object.keys(errors)[0];
+      if (firstField) document.getElementById(firstField)?.focus();
       return;
     }
 
     // 3. Submit
-    updateProfileMutation.mutate({
-      firstName: cleanedData.firstName,
-      lastName: cleanedData.lastName,
-      mobileNumber: cleanedData.mobileNumber || undefined,
-    });
+    updateProfileMutation.mutate(result.data);
   };
 
-  const displayError = validationError || onboardError;
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-      <div className="text-center space-y-1">
-        <h2 className="text-xl font-bold text-white tracking-tight leading-snug">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
           {mode === 'edit' ? 'Update Profile' : 'Complete Your Account Details'}
         </h2>
-        <p className="text-xs text-text-secondary leading-normal font-normal">
+        <p className="text-sm text-text-secondary">
           {mode === 'edit'
             ? 'Update your personal and contact details below.'
             : 'Please provide your name to complete your account registration.'}
         </p>
       </div>
 
-      {displayError && (
+      {onboardError && (
         <Alert variant="danger" className="animate-in fade-in duration-300">
-          {displayError}
+          {onboardError}
         </Alert>
       )}
 
       <div className="space-y-3 sm:space-y-4">
-        <FormField label="First Name" htmlFor="firstName" required>
+        <FormField label="First Name" htmlFor="firstName" error={fieldErrors.firstName} required>
           <Input
             id="firstName"
+            autoFocus={mode === 'edit'}
             type="text"
             required
             autoComplete="given-name"
@@ -116,11 +112,10 @@ export function ProfileCompletionForm({
             enterKeyHint="next"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            placeholder="John"
           />
         </FormField>
 
-        <FormField label="Last Name" htmlFor="lastName" required>
+        <FormField label="Last Name" htmlFor="lastName" error={fieldErrors.lastName} required>
           <Input
             id="lastName"
             type="text"
@@ -130,11 +125,10 @@ export function ProfileCompletionForm({
             enterKeyHint="next"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            placeholder="Doe"
           />
         </FormField>
 
-        <FormField label="Mobile Number" htmlFor="mobileNumber" hint="Include US country code (e.g. +1)">
+        <FormField label="Mobile Number" htmlFor="mobileNumber" error={fieldErrors.mobileNumber} hint="Optional. Include the country code.">
           <Input
             id="mobileNumber"
             type="tel"
@@ -143,7 +137,6 @@ export function ProfileCompletionForm({
             enterKeyHint="done"
             value={mobileNumber}
             onChange={(e) => setMobileNumber(e.target.value)}
-            placeholder="+15551234567"
           />
         </FormField>
       </div>

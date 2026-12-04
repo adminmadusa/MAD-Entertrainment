@@ -39,8 +39,8 @@ describe('DeleteAccountModal Component', () => {
 
     expect(screen.getByText('Delete Account')).toBeInTheDocument();
     expect(screen.getByText(/Permanent & Irreversible/i)).toBeInTheDocument();
-    expect(screen.getByText(/Immediate Signout:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Active Event Tickets:/i)).toBeInTheDocument();
+    expect(screen.getByText(/personal profile details will be removed/i)).toBeInTheDocument();
+    expect(screen.getByText(/save any tickets/i)).toBeInTheDocument();
 
     const deleteBtn = screen.getByRole('button', { name: /Permanently Delete Account/i });
     expect(deleteBtn).toBeDisabled();

@@ -29,6 +29,8 @@ interface BookingCardExpandedContentProps {
   resendCooldown: number;
   onDownload: () => void;
   onResend: () => void;
+  onShare?: () => void;
+  mobileDownload?: boolean;
 }
 
 export function BookingCardExpandedContent({
@@ -44,6 +46,8 @@ export function BookingCardExpandedContent({
   resendCooldown,
   onDownload,
   onResend,
+  onShare,
+  mobileDownload,
 }: BookingCardExpandedContentProps) {
   const availability = booking.ticketAvailability;
   const cancellationCount = availability?.cancelledTickets.length ?? 0;
@@ -135,6 +139,8 @@ export function BookingCardExpandedContent({
         resendCooldown={resendCooldown}
         onDownload={onDownload}
         onResend={onResend}
+        onShare={onShare}
+        mobileDownload={mobileDownload}
       />
     </div>
   );

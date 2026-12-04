@@ -1,52 +1,53 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 
 import { BookingCard } from '@/components/booking/shared/BookingCard';
 import type { Booking, Ticket } from '@mad/types';
-import { Button } from '@mad/ui';
+import { EmptyState, ErrorState, Skeleton } from '@mad/ui';
+import { ArrowRight, Ticket as TicketIcon } from '@mad/ui/icons';
 
 import { DashboardTicketsSubTabs, type TicketSubTabKey } from './DashboardTicketsSubTabs';
 
 export function BookingCardSkeleton() {
   return (
-    <div className="glass rounded-3xl border border-border-subtle p-6 space-y-4 animate-pulse">
-      <div className="flex justify-between items-center pb-4 border-b border-white/5">
-        <div className="space-y-2 flex-grow">
-          <div className="w-1/3 h-4 bg-white/10 rounded" />
-          <div className="w-1/4 h-3 bg-white/5 rounded" />
-        </div>
-        <div className="w-16 h-6 bg-white/10 rounded-full" />
-      </div>
-      <div className="w-full h-8 bg-white/5 rounded" />
+    <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface-secondary p-5">
+      <Skeleton className="h-5 w-1/2" />
+      <Skeleton className="h-4 w-1/3" />
     </div>
   );
 }
 
 interface DashboardTicketsTabProps {
-  bookings: Booking[];
+  groups: Record<TicketSubTabKey, Booking[]>;
   tickets: Ticket[];
   ticketsReadyMap: Record<string, boolean>;
   isBookingsLoading: boolean;
   bookingsError: boolean;
   expandedBookingId: string | null;
-  onToggleExpand: (bookingId: string) => void;
+  onToggleExpand: (bookingId: string | null) => void;
   downloadingId: string | null;
   resendingId: string | null;
   resendCooldowns: Record<string, number>;
   refetch: () => void;
   onDownload: (bookingId: string) => void;
   onResend: (bookingId: string) => void;
-  upcomingBookings: Booking[];
-  liveBookings: Booking[];
-  pastBookings: Booking[];
-  cancelledBookings: Booking[];
-  refundedBookings: Booking[];
+  onShare: (bookingId: string) => void;
+  mobileDownloadBookingId?: string;
 }
 
+const categoryOrder: TicketSubTabKey[] = ['live', 'upcoming', 'past', 'cancelled', 'refunded'];
+const categoryEmpty: Record<TicketSubTabKey, string> = {
+  live: 'No events are live right now.',
+  upcoming: 'You have no upcoming bookings.',
+  past: 'Your past bookings will appear here.',
+  cancelled: 'You have no cancelled bookings.',
+  refunded: 'You have no refunded bookings.',
+};
+
 export function DashboardTicketsTab({
-  bookings,
+  groups,
   tickets,
   ticketsReadyMap,
   isBookingsLoading,
@@ -59,179 +60,92 @@ export function DashboardTicketsTab({
   refetch,
   onDownload,
   onResend,
-  upcomingBookings,
-  liveBookings,
-  pastBookings,
-  cancelledBookings,
-  refundedBookings,
+  onShare,
+  mobileDownloadBookingId,
 }: DashboardTicketsTabProps) {
-  const [activeTicketSubTab, setActiveTicketSubTab] = useState<TicketSubTabKey>('live');
-  const syncedRef = useRef<string | null>(null);
-  const initialDefaultAppliedRef = useRef(false);
+  const [selected, setSelected] = useState<TicketSubTabKey | null>(null);
+  const expandedCategory = categoryOrder.find((key) => groups[key].some((booking) => booking.bookingId === expandedBookingId));
+  const firstCategory = categoryOrder.find((key) => groups[key].length > 0);
+  const active = expandedCategory ?? selected ?? firstCategory ?? 'upcoming';
 
   useEffect(() => {
-    // Graceful initial fallback: if no live events exist on cold load but upcoming do, focus upcoming
-    if (!expandedBookingId && !initialDefaultAppliedRef.current && !isBookingsLoading) {
-      if (liveBookings.length === 0 && upcomingBookings.length > 0) {
-        setActiveTicketSubTab('upcoming');
-      }
-      initialDefaultAppliedRef.current = true;
-    }
-  }, [expandedBookingId, isBookingsLoading, liveBookings.length, upcomingBookings.length]);
-
-  useEffect(() => {
-    if (expandedBookingId && syncedRef.current !== expandedBookingId) {
-      if (liveBookings.some((b) => b.bookingId === expandedBookingId)) {
-        setActiveTicketSubTab('live');
-        syncedRef.current = expandedBookingId;
-      } else if (pastBookings.some((b) => b.bookingId === expandedBookingId)) {
-        setActiveTicketSubTab('past');
-        syncedRef.current = expandedBookingId;
-      } else if (cancelledBookings.some((b) => b.bookingId === expandedBookingId)) {
-        setActiveTicketSubTab('cancelled');
-        syncedRef.current = expandedBookingId;
-      } else if (refundedBookings.some((b) => b.bookingId === expandedBookingId)) {
-        setActiveTicketSubTab('refunded');
-        syncedRef.current = expandedBookingId;
-      } else if (upcomingBookings.some((b) => b.bookingId === expandedBookingId)) {
-        setActiveTicketSubTab('upcoming');
-        syncedRef.current = expandedBookingId;
-      }
-    }
-  }, [expandedBookingId, upcomingBookings, liveBookings, pastBookings, cancelledBookings, refundedBookings]);
+    if (expandedCategory) setSelected(expandedCategory);
+  }, [expandedCategory]);
 
   if (isBookingsLoading) {
-    return (
-      <div className="space-y-4">
-        <BookingCardSkeleton />
-        <BookingCardSkeleton />
-      </div>
-    );
+    return <div role="status" aria-label="Loading tickets" className="grid gap-4 md:grid-cols-2"><BookingCardSkeleton /><BookingCardSkeleton /></div>;
   }
 
   if (bookingsError) {
+    return <ErrorState title="Failed to load tickets" description="Your ticket history is temporarily unavailable." onRetry={refetch} />;
+  }
+
+  if (!firstCategory) {
     return (
-      <div className="glass rounded-3xl border border-error/30 bg-error/5 p-8 text-center space-y-4">
-        <div className="text-2xl">⚠️</div>
-        <h4 className="text-red-400 font-bold">Failed to load tickets</h4>
-        <p className="text-text-secondary text-xs max-w-sm mx-auto">
-          We encountered an issue retrieving your ticket records. Please try again.
-        </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => refetch()}
-          className="px-5 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white text-xs font-bold transition-all"
-        >
-          Retry
-        </Button>
-      </div>
+      <EmptyState
+        title="No tickets yet"
+        description="Your tickets will appear here after you book an event."
+        icon={<TicketIcon aria-hidden />}
+        action={
+          <Link href="/events" className="btn-gradient inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white">
+            Browse events <ArrowRight size={16} aria-hidden />
+          </Link>
+        }
+      />
     );
   }
 
-  let currentTabBookings = upcomingBookings;
-  if (activeTicketSubTab === 'live') {
-    currentTabBookings = liveBookings;
-  } else if (activeTicketSubTab === 'past') {
-    currentTabBookings = pastBookings;
-  } else if (activeTicketSubTab === 'cancelled') {
-    currentTabBookings = cancelledBookings;
-  } else if (activeTicketSubTab === 'refunded') {
-    currentTabBookings = refundedBookings;
-  }
-
-  const getEmptyMessage = () => {
-    switch (activeTicketSubTab) {
-      case 'live':
-        return 'No live events right now.';
-      case 'upcoming':
-        return "You don't have any upcoming event bookings.";
-      case 'past':
-        return 'Your attended events will appear here.';
-      case 'cancelled':
-        return 'No cancelled bookings.';
-      case 'refunded':
-        return 'No refunded bookings.';
-      default:
-        return 'No bookings found.';
-    }
+  const current = groups[active];
+  const counts = {
+    live: groups.live.length,
+    upcoming: groups.upcoming.length,
+    past: groups.past.length,
+    cancelled: groups.cancelled.length,
+    refunded: groups.refunded.length,
   };
 
-  if (bookings.length === 0) {
-    return (
-      <div className="glass rounded-3xl border border-border-subtle p-12 text-center space-y-4">
-        <div className="text-4xl">🎟️</div>
-        <h4 className="text-white font-bold text-base">No tickets found</h4>
-        <p className="text-text-secondary text-xs max-w-sm mx-auto leading-relaxed">
-          You don't have any bookings yet. Once you book tickets for events, they will appear here automatically.
-        </p>
-        <div className="pt-2">
-          <Link
-            href="/events"
-            className="px-6 py-2.5 bg-accent-purple hover:bg-accent-purple-light text-white text-xs font-bold rounded-xl transition-all shadow-md inline-block"
-          >
-            Browse Events
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-5">
-      {/* Sticky Category filter headers (Search removed) */}
-      <div className="sticky top-[80px] z-20 bg-background/95 backdrop-blur-md pb-4 pt-1 border-b border-white/5">
-        <DashboardTicketsSubTabs
-          activeTab={activeTicketSubTab}
-          onTabChange={setActiveTicketSubTab}
-          upcomingCount={upcomingBookings.length}
-          liveCount={liveBookings.length}
-          pastCount={pastBookings.length}
-          cancelledCount={cancelledBookings.length}
-          refundedCount={refundedBookings.length}
-        />
+    <section aria-labelledby="tickets-heading" className="space-y-4">
+      <div>
+        <h2 id="tickets-heading" className="text-lg font-semibold sm:text-xl">Your events</h2>
+        <p className="mt-1 text-sm text-text-secondary">Open a booking to see your passes and event details.</p>
       </div>
-
-      <div
-        role="tabpanel"
-        id={`subtab-panel-${activeTicketSubTab}`}
-        aria-labelledby={`subtab-${activeTicketSubTab}`}
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-      >
-        {currentTabBookings.length === 0 ? (
-          <div className="col-span-full glass rounded-3xl border border-border-subtle p-10 text-center space-y-4">
-            <div className="text-3xl">🎟️</div>
-            <h4 className="text-white font-bold text-sm">No results</h4>
-            <p className="text-text-secondary text-xs max-w-sm mx-auto leading-relaxed">
-              {getEmptyMessage()}
-            </p>
-          </div>
-        ) : (
-          currentTabBookings.map((b) => (
-            <div
-              key={b._id}
-              className={expandedBookingId === b.bookingId ? 'col-span-full' : ''}
-            >
+      <DashboardTicketsSubTabs activeTab={active} counts={counts} onTabChange={(key) => {
+        setSelected(key);
+        if (active !== key) onToggleExpand(null);
+      }} />
+      <div id={`subtab-panel-${active}`} role="tabpanel" aria-labelledby={`subtab-${active}`} className="grid gap-4 md:grid-cols-2">
+        {current.length === 0 && (
+          <EmptyState title={categoryEmpty[active]} variant="inline" icon={<TicketIcon aria-hidden />} className="col-span-full" />
+        )}
+        {current.map((booking, index) => {
+          const { bookingId } = booking;
+          const documentId = String(booking._id);
+          const expanded = expandedBookingId === bookingId;
+          const featured = index === 0 && (active === 'live' || active === 'upcoming');
+          return (
+            <div key={documentId} className={expanded || featured ? 'col-span-full' : undefined}>
+              {featured && <p className="mb-2 text-sm font-semibold text-link">{active === 'live' ? 'Happening now' : 'Next up'}</p>}
               <BookingCard
-                booking={b}
-                tickets={tickets.filter(
-                  (t) => t.bookingId === b._id || t.bookingId?.toString() === b._id?.toString()
-                )}
-                ticketsReady={ticketsReadyMap[b._id?.toString() ?? ''] ?? false}
-                isPast={activeTicketSubTab === 'past'}
-                collapsible={true}
-                isExpanded={expandedBookingId === b.bookingId}
-                onToggleExpand={() => onToggleExpand(b.bookingId)}
-                downloading={downloadingId === b.bookingId}
-                resending={resendingId === b.bookingId}
-                resendCooldown={resendCooldowns[b.bookingId] || 0}
-                onDownload={() => onDownload(b.bookingId)}
-                onResend={() => onResend(b.bookingId)}
+                booking={booking}
+                tickets={tickets.filter((ticket) => String(ticket.bookingId) === documentId)}
+                ticketsReady={ticketsReadyMap[documentId] ?? false}
+                isPast={active === 'past'}
+                collapsible
+                isExpanded={expanded}
+                onToggleExpand={() => onToggleExpand(expanded ? null : bookingId)}
+                downloading={downloadingId === bookingId}
+                resending={resendingId === bookingId}
+                resendCooldown={resendCooldowns[bookingId] ?? 0}
+                onDownload={() => onDownload(bookingId)}
+                onResend={() => onResend(bookingId)}
+                onShare={() => onShare(bookingId)}
+                mobileDownload={mobileDownloadBookingId === bookingId}
               />
             </div>
-          ))
-        )}
+          );
+        })}
       </div>
-    </div>
+    </section>
   );
 }

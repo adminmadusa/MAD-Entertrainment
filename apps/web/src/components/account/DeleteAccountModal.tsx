@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { extractApiError } from '@/lib/api/client';
 import { publicDeleteAccount } from '@/lib/api/public.service';
 import { useAuth } from '@/providers/AuthProvider';
-import { Button, Modal } from '@mad/ui';
+import { Button, Input, Modal } from '@mad/ui';
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -80,19 +80,10 @@ export function DeleteAccountModal({ isOpen, onClose, userEmail }: DeleteAccount
           <p className="font-semibold text-red-300">
             By proceeding, you understand and agree to the following:
           </p>
-          <ul className="space-y-2 list-disc list-inside text-xs leading-relaxed text-text-secondary">
-            <li>
-              <strong className="text-white">Immediate Signout:</strong> You will be logged out on all devices and your profile will be permanently anonymized.
-            </li>
-            <li>
-              <strong className="text-white">Active Event Tickets:</strong> If you hold upcoming tickets, you must use your previously downloaded PDF passes or confirmation emails to enter at the gate.
-            </li>
-            <li>
-              <strong className="text-white">Saved Preferences & Rewards:</strong> All order history, saved addresses, and notification preferences will be erased.
-            </li>
-            <li>
-              <strong className="text-white">Statutory Financial Retention:</strong> In compliance with US tax laws, past transaction records are retained in an anonymized archive for 7 years.
-            </li>
+          <ul className="list-inside list-disc space-y-2 leading-relaxed">
+            <li>Your account will close and your personal profile details will be removed.</li>
+            <li>Save any tickets you still need before deleting your account.</li>
+            <li>Booking and transaction records are retained.</li>
           </ul>
         </div>
 
@@ -101,7 +92,7 @@ export function DeleteAccountModal({ isOpen, onClose, userEmail }: DeleteAccount
           <label htmlFor="confirm-delete-input" className="block text-xs font-semibold text-text-primary">
             To confirm, type <span className="text-red-400 font-bold select-all">&quot;DELETE&quot;</span> or your email <span className="text-white font-mono font-bold select-all">({userEmail})</span> below:
           </label>
-          <input
+          <Input
             id="confirm-delete-input"
             type="text"
             value={confirmationInput}
@@ -109,7 +100,6 @@ export function DeleteAccountModal({ isOpen, onClose, userEmail }: DeleteAccount
             placeholder='Type "DELETE" or your email'
             disabled={isDeleting}
             autoComplete="off"
-            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all disabled:opacity-50"
           />
         </div>
 
@@ -134,7 +124,8 @@ export function DeleteAccountModal({ isOpen, onClose, userEmail }: DeleteAccount
           <Button
             type="submit"
             disabled={!isMatch || isDeleting}
-            className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 min-h-[44px] shadow-lg shadow-red-600/20"
+            variant="danger"
+            className="min-h-11 w-full sm:w-auto"
           >
             {isDeleting ? 'Deleting Account...' : 'Permanently Delete Account'}
           </Button>

@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, type Ref } from 'react';
 
 import { extractApiError } from '@/lib/api/client';
 import { publicUploadProfilePhoto, publicDeleteProfilePhoto } from '@/lib/api/public.service';
-import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import type { AuthUser } from '@/types/auth';
-import { Button, Modal } from '@mad/ui';
+import { Alert, Badge, Button, Modal } from '@mad/ui';
+import { Camera, Pencil, ShieldCheck } from '@mad/ui/icons';
 import { UPLOAD_CONSTANTS } from '@mad/validations';
 
 import { DeleteAccountModal } from './DeleteAccountModal';
@@ -15,12 +15,13 @@ import { DeleteAccountModal } from './DeleteAccountModal';
 interface ProfileViewCardProps {
   user: AuthUser | null;
   onEditClick: () => void;
+  editButtonRef: Ref<HTMLButtonElement>;
 }
 
-export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
-  const userName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Account User';
-  const userPhone = user?.mobileNumber || user?.phone || 'Not Provided';
-  const userEmail = user?.email || 'N/A';
+export function ProfileViewCard({ user, onEditClick, editButtonRef }: ProfileViewCardProps) {
+  const userName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Your profile';
+  const userPhone = user?.mobileNumber || user?.phone || 'Not added';
+  const userEmail = user?.email || 'Not available';
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -28,7 +29,6 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const { updateUser } = useAuth();
-  const { openAuthModal } = useAuthModal();
 
   const handlePhotoClick = () => {
     fileInputRef.current?.click();
@@ -73,139 +73,79 @@ export function ProfileViewCard({ user, onEditClick }: ProfileViewCardProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
-            <div className="relative group">
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={handlePhotoClick}
-                aria-label="Change profile photo"
-                className="w-16 h-16 rounded-full overflow-hidden border border-white/10 focus:outline-none focus:ring-2 focus:ring-accent-purple relative flex items-center justify-center transition-all duration-300 hover:opacity-90 active:scale-95 disabled:opacity-50"
-              >
+    <div className="space-y-5">
+      <section aria-labelledby="profile-heading" className="overflow-hidden rounded-3xl border border-border-subtle bg-surface-secondary">
+        <div className="border-b border-border-subtle bg-gradient-to-br from-primary/15 to-transparent p-5 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary/15 text-xl font-bold text-link">
                 {user?.picture ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.picture}
-                    alt={userName}
-                    width={64}
-                    height={64}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-brand flex items-center justify-center text-white text-2xl font-black shadow-glow-sm select-none">
-                    {userName.charAt(0).toUpperCase()}
-                  </div>
+                  <img src={user.picture} alt="" width={64} height={64} className="size-full object-cover" />
+                ) : userName.trim().charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 space-y-2">
+                <h2 id="profile-heading" className="break-words text-xl font-bold tracking-tight sm:text-2xl">{userName}</h2>
+                {user?.isEmailVerified && (
+                  <Badge variant="success" size="sm"><ShieldCheck size={14} aria-hidden /> Email verified</Badge>
                 )}
-                {isUploading ? (
-                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  </div>
-                ) : (
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-300">
-                    <span className="text-[10px] text-white font-bold uppercase tracking-wider text-center px-1">Change</span>
-                  </div>
-                )}
-              </button>
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                accept={UPLOAD_CONSTANTS.ALLOWED_MIME_TYPES.join(',')}
-                className="hidden"
-              />
+              </div>
             </div>
-            {user?.picture && !isUploading && (
-              <button
-                type="button"
-                onClick={() => setIsRemovePhotoOpen(true)}
-                className="text-[11px] font-medium text-text-muted hover:text-red-400 transition-colors min-h-11 flex items-center justify-center pt-0.5"
-              >
+            <Button ref={editButtonRef} onClick={onEditClick} variant="secondary" className="min-h-11">
+              <Pencil size={16} aria-hidden /> Edit profile
+            </Button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={handlePhotoClick} disabled={isUploading} className="min-h-11">
+              <Camera size={16} aria-hidden /> {isUploading ? 'Updating photo…' : 'Change photo'}
+            </Button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept={UPLOAD_CONSTANTS.ALLOWED_MIME_TYPES.join(',')}
+              className="hidden"
+            />
+            {user?.picture && (
+              <Button variant="ghost" onClick={() => setIsRemovePhotoOpen(true)} disabled={isUploading} className="min-h-11">
                 Remove photo
-              </button>
+              </Button>
             )}
           </div>
-
-          <div className="pt-1">
-            <h2 className="text-white font-bold text-xl">Account Details</h2>
-            <p className="text-text-secondary text-xs mt-1">Manage your account details and linked contact information</p>
-            {errorMsg && <p className="text-red-400 text-[10px] font-semibold mt-1" role="alert">⚠️ {errorMsg}</p>}
-          </div>
+          {isUploading && <p role="status" className="mt-3 text-sm text-text-secondary">Updating profile photo…</p>}
+          {errorMsg && <Alert variant="danger" className="mt-3">{errorMsg}</Alert>}
         </div>
-        <div className="flex-shrink-0">
-          <Button
-            type="button"
-            onClick={onEditClick}
-            variant="outline"
-            className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl border border-white/10 text-white hover:bg-white/5 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background min-h-[44px] min-w-[120px]"
-          >
-            Edit Profile
+
+        <div className="p-5 sm:p-8">
+          <h3 className="text-base font-semibold">Personal details</h3>
+          <dl className="mt-4 grid gap-y-0 sm:grid-cols-2 sm:gap-x-8">
+            {[
+              { label: 'First name', value: user?.firstName || 'Not added' },
+              { label: 'Last name', value: user?.lastName || 'Not added' },
+              { label: 'Email address', value: userEmail },
+              { label: 'Mobile number', value: userPhone },
+            ].map(({ label, value }) => (
+              <div key={label} className="min-w-0 border-t border-border-subtle py-3">
+                <dt className="text-sm text-text-secondary">{label}</dt>
+                <dd className="mt-1 break-words text-sm font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {user?.email && (
+        <section aria-labelledby="account-settings-heading" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-subtle p-5 sm:px-8">
+          <div>
+            <h3 id="account-settings-heading" className="font-semibold">Account settings</h3>
+            <p className="mt-1 text-sm text-text-secondary">Permanently close your account and remove your profile details.</p>
+          </div>
+          <Button variant="outline" onClick={() => setIsDeleteModalOpen(true)} className="min-h-11 text-error">
+            Delete account
           </Button>
-        </div>
-      </div>
-
-      <div className="border-t border-white/5 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[10px] text-text-muted uppercase tracking-wider block font-semibold">First Name</span>
-          <span className="text-white font-bold block text-sm">{user?.firstName || '—'}</span>
-        </div>
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[10px] text-text-muted uppercase tracking-wider block font-semibold">Last Name</span>
-          <span className="text-white font-bold block text-sm">{user?.lastName || '—'}</span>
-        </div>
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[10px] text-text-muted uppercase tracking-wider block font-semibold">Email Address</span>
-            {!user?.isEmailVerified && (
-              <button
-                type="button"
-                onClick={() =>
-                  openAuthModal({
-                    returnTo: '/dashboard?tab=account',
-                    initialEmail: user?.email,
-                    readonlyEmail: true,
-                    autoRequestOtp: true,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-amber-300 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-full transition-all cursor-pointer shadow-sm active:scale-95 min-h-[28px]"
-              >
-                <span>⚠️</span>
-                <span>Verify with OTP</span>
-              </button>
-            )}
-          </div>
-          <span className="text-white font-bold block text-sm break-all">{userEmail}</span>
-        </div>
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-          <span className="text-[10px] text-text-muted uppercase tracking-wider block font-semibold">Phone Number</span>
-          <span className="text-white font-bold block text-sm">{userPhone}</span>
-        </div>
-      </div>
-
-      {/* Danger Zone */}
-      <div className="border-t border-red-500/20 pt-6 mt-8">
-        <div className="p-5 rounded-2xl bg-red-950/10 border border-red-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-red-400 flex items-center gap-2">
-              <span>⚠️</span>
-              <span>Danger Zone</span>
-            </h3>
-            <p className="text-text-secondary text-xs leading-relaxed max-w-md">
-              Permanently delete your account, authentication credentials, and personal profile data. This action cannot be undone.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="w-full sm:w-auto px-4 py-2 text-xs font-bold rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:border-red-500/50 active:scale-95 transition-all duration-200 min-h-[40px] shrink-0"
-          >
-            Delete Account...
-          </Button>
-        </div>
-      </div>
+        </section>
+      )}
 
       <Modal
         isOpen={isRemovePhotoOpen}

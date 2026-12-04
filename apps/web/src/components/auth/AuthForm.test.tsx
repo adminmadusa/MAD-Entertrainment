@@ -173,7 +173,7 @@ describe('AuthForm Component Smoke Tests', () => {
 
       expect(mockRequestVerificationCode).toHaveBeenCalledWith('user@example.com');
       // Assert transition to verify step
-      expect(await screen.findByRole('heading', { name: /secure login/i })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: /enter your verification code/i })).toBeInTheDocument();
     });
   });
 
