@@ -99,7 +99,7 @@ export function EventHeroBanner({
 
       {/* Header Details Row */}
       <div className="pt-2 pb-5 border-b border-border-subtle/40 space-y-2.5">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
+        <h1 className="break-words text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
           {event.title}
         </h1>
 
