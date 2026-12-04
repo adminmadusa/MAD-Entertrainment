@@ -15,7 +15,7 @@ export const Stepper: React.FC<StepperProps> = ({ steps, currentStep }) => {
 
           return (
             <React.Fragment key={step}>
-              <div className="flex flex-col items-center flex-1 min-w-0 px-1">
+              <div className="flex flex-col items-center flex-1 min-w-0 px-1" aria-current={isCurrent ? 'step' : undefined}>
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors duration-200 shrink-0
                     ${isCompleted ? 'bg-primary text-primary-foreground' : ''}
@@ -32,7 +32,7 @@ export const Stepper: React.FC<StepperProps> = ({ steps, currentStep }) => {
                   )}
                 </div>
                 <span
-                  className={`text-xs font-medium text-center mt-2 leading-tight transition-colors duration-200 max-w-[120px] break-words
+                  className={`sr-only sm:not-sr-only text-xs font-medium text-center mt-2 leading-tight transition-colors duration-200 max-w-[120px] break-words
                     ${isCurrent ? 'text-text font-semibold' : 'text-text-muted'}
                     ${isCompleted ? 'text-primary' : ''}
                   `}
@@ -55,7 +55,7 @@ export const Stepper: React.FC<StepperProps> = ({ steps, currentStep }) => {
           );
         })}
       </div>
+      <p aria-hidden="true" className="mt-2 text-center text-xs font-semibold text-text sm:hidden">{steps[currentStep]}</p>
     </div>
   );
 };
-

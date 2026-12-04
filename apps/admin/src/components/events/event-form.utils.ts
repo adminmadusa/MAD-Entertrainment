@@ -1,6 +1,17 @@
-import { BookingMode, TicketTier, EventStatus, getCountryConfig } from '@mad/shared';
 import type { AdminEvent, CloudinaryImage } from '@/lib/api/admin/event.service';
-import { defaultTier, type TicketTierInput } from './EventTicketingCard';
+import { BookingMode, EventStatus, getCountryConfig } from '@mad/shared';
+import { eventTicketOverrideSchema, eventTicketTierSchema } from '@mad/validations';
+
+import {
+  buildTicketTier,
+  getInitialTicketOverrides,
+  getInitialTiers,
+  getTicketOverrides,
+  hasCustomTicketChanges,
+  hasProfileTicketChanges,
+  type EventTicketOverrideValues,
+  type TicketTierInput,
+} from './event-ticketing-form';
 
 export interface EventFormValidationState {
   title: string;
@@ -12,6 +23,9 @@ export interface EventFormValidationState {
   bookingEndDate?: string;
   ticketingType: 'custom' | 'profile';
   selectedProfileId: string;
+  tiers: TicketTierInput[];
+  overrides: EventTicketOverrideValues;
+  initialValues?: Partial<AdminEvent>;
   bannerImage: CloudinaryImage | null;
 }
 
@@ -47,6 +61,24 @@ export function validateEventFormStep(
     if (state.ticketingType === 'profile' && !state.selectedProfileId) {
       return { valid: false, error: 'Please select a ticket profile.' };
     }
+    if (state.ticketingType === 'profile' && hasProfileTicketChanges(state)) {
+      for (const override of getTicketOverrides(state.overrides)) {
+        const result = eventTicketOverrideSchema.safeParse(override);
+        if (!result.success) {
+          const issue = result.error.issues[0];
+          return { valid: false, error: `Tier ${override.tier}, ${issue.path.join('.')}. ${issue.message}` };
+        }
+      }
+    } else if (state.ticketingType === 'custom' && hasCustomTicketChanges(state.tiers, state.initialValues)) {
+      if (state.tiers.length === 0) return { valid: false, error: 'Add at least one ticket tier.' };
+      for (const [index, tier] of state.tiers.entries()) {
+        const result = eventTicketTierSchema.safeParse(buildTicketTier(tier));
+        if (!result.success) {
+          const issue = result.error.issues[0];
+          return { valid: false, error: `Tier ${index + 1}, ${issue.path.join('.')}. ${issue.message}` };
+        }
+      }
+    }
   } else if (step === 3) {
     if (!state.bannerImage) {
       return { valid: false, error: 'Cover image is required.' };
@@ -67,26 +99,6 @@ export function validateEventFormAll(
 
 export function normalizeInitialEventForm(initialValues: Partial<AdminEvent>) {
   const formatIsoDate = (d?: string | Date) => (d ? new Date(d).toISOString().slice(0, 16) : '');
-
-  const ovs: Record<string, { price?: number; totalCapacity?: number; isActive?: boolean }> = {};
-  if (initialValues.ticketProfileId) {
-    initialValues.ticketOverrides?.forEach((ov) => {
-      ovs[ov.tier] = {
-        price: ov.price,
-        totalCapacity: ov.totalCapacity,
-        isActive: ov.isActive,
-      };
-    });
-  }
-
-  const initialTiers =
-    initialValues.ticketTiers && initialValues.ticketTiers.length > 0
-      ? initialValues.ticketTiers.map((t) => ({
-          name: t.name,
-          price: t.price,
-          capacity: t.totalCapacity || 100,
-        }))
-      : [defaultTier()];
 
   return {
     title: initialValues.title || '',
@@ -115,8 +127,8 @@ export function normalizeInitialEventForm(initialValues: Partial<AdminEvent>) {
     galleryImages: initialValues.galleryImages || [],
     ticketingType: initialValues.ticketProfileId ? ('profile' as const) : ('custom' as const),
     selectedProfileId: initialValues.ticketProfileId || '',
-    overrides: ovs,
-    tiers: initialTiers,
+    overrides: getInitialTicketOverrides(initialValues),
+    tiers: getInitialTiers(initialValues),
   };
 }
 
@@ -145,11 +157,11 @@ export interface BuildEventPayloadParams {
   taxPercentage?: number | '';
   ticketingType: 'custom' | 'profile';
   selectedProfileId: string;
-  overrides: Record<string, { price?: number; totalCapacity?: number; isActive?: boolean }>;
+  overrides: EventTicketOverrideValues;
   tiers: TicketTierInput[];
 }
 
-export function buildEventFormPayload(params: BuildEventPayloadParams): Partial<AdminEvent> {
+export function buildEventFormPayload(params: BuildEventPayloadParams, initialValues?: Partial<AdminEvent>): Partial<AdminEvent> {
   const generatedSlug = params.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[-]+|[-]+$/g, '');
   const isProfileType = params.ticketingType === 'profile';
   const country = getCountryConfig(params.countryCode);
@@ -164,7 +176,7 @@ export function buildEventFormPayload(params: BuildEventPayloadParams): Partial<
     description: params.description.trim(),
     category: params.category,
     status: params.status,
-    bookingMode: BookingMode.GENERAL_ADMISSION,
+    bookingMode: initialValues ? undefined : BookingMode.GENERAL_ADMISSION,
     bannerImage: params.bannerImage!,
     posterImage: params.posterImage ?? undefined,
     galleryImages: params.galleryImages.length > 0 ? params.galleryImages : undefined,
@@ -189,48 +201,22 @@ export function buildEventFormPayload(params: BuildEventPayloadParams): Partial<
   };
 
   if (isProfileType) {
-    payload.ticketProfileId = params.selectedProfileId;
-    payload.ticketOverrides = Object.entries(params.overrides)
-      .map(([tier, vals]) => ({
-        tier,
-        totalCapacity: vals.totalCapacity,
-        isActive: vals.isActive,
-      }))
-      .filter((o) => o.totalCapacity !== undefined || o.isActive !== undefined);
-
-    // Capacity is calculated server-side from resolved profile tiers.
-    // Default floor of 1 satisfies the non-empty totalCapacity schema requirement.
-    payload.totalCapacity = 1;
-  } else {
-    payload.ticketProfileId = null;
-    payload.ticketOverrides = [];
-
-    const ticketTiers = params.tiers.map((t) => ({
-      name: t.name,
-      price: Number(t.price),
-      capacity: Number(t.capacity),
-      groupSize: 1,
-      minPerBooking: 1,
-      discount: 0,
-      taxPercent: 0,
-      isAvailable: true,
-    }));
-
-    payload.ticketTiers = ticketTiers.map((t) => {
-      const isEarlyBird = t.name === 'early-bird' || t.name === 'early_bird';
-      const resolvedTierEnum = isEarlyBird
-        ? TicketTier.EARLY_BIRD
-        : Object.values(TicketTier).includes(t.name as TicketTier)
-        ? (t.name as TicketTier)
-        : TicketTier.CUSTOM;
-      return {
-        ...t,
-        tier: resolvedTierEnum,
-        slug: isEarlyBird ? 'early_bird' : t.name,
-        totalCapacity: t.capacity,
-      };
-    });
-    payload.totalCapacity = ticketTiers.reduce((sum, t) => sum + Number(t.capacity || 0), 0);
+    if (initialValues?.ticketProfileId !== params.selectedProfileId) {
+      payload.ticketProfileId = params.selectedProfileId;
+    }
+    if (hasProfileTicketChanges({ ...params, initialValues })) {
+      payload.ticketOverrides = getTicketOverrides(params.overrides).map((override) => eventTicketOverrideSchema.parse(override));
+    }
+    // The create contract requires a positive value before the server resolves the profile.
+    if (!initialValues) payload.totalCapacity = 1;
+  } else if (hasCustomTicketChanges(params.tiers, initialValues)) {
+    if (!initialValues || initialValues.ticketProfileId) {
+      payload.ticketProfileId = null;
+      payload.ticketOverrides = [];
+    }
+    const ticketTiers = params.tiers.map((tier) => eventTicketTierSchema.parse(buildTicketTier(tier)));
+    payload.ticketTiers = ticketTiers;
+    if (!initialValues) payload.totalCapacity = ticketTiers.reduce((sum, tier) => sum + tier.totalCapacity, 0);
   }
 
   return payload;

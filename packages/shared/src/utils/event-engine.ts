@@ -1,6 +1,10 @@
 import { EventStatus, EventLifecycle, BookingState, BookingReason, PUBLIC_EVENT_STATUSES } from '../constants';
 import { getEventEndDate } from './event-lifecycle';
 
+export function resolveEventTicketName(template: string, eventTitle: string): string {
+  return template.replace(/\{eventName\}/g, () => eventTitle);
+}
+
 export interface EventCapabilitiesInput {
   status: string;
   startDate: Date | string;

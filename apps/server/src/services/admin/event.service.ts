@@ -10,6 +10,7 @@ import { TicketProfile } from '../../models/ticket-profile.schema';
 import { Ticket, ITicket } from '../../models/ticket.schema';
 import { auditLog } from '../../utils/audit';
 import { CacheService } from '../cache.service';
+import { applyEventTicketingUpdate } from './event-ticketing.service';
 import { safeDeleteImages } from './media-cleanup.service';
 import { resolveEventTickets } from './ticket-profile.service';
 
@@ -297,34 +298,7 @@ export const updateEvent = async (id: string, data: Partial<IEvent>): Promise<Ev
     assertEventStatusTransition(existing.status, data.status);
   }
 
-  const profileId = data.ticketProfileId !== undefined ? data.ticketProfileId : existing.ticketProfileId;
-  if (profileId) {
-    const profile = await TicketProfile.findById(String(profileId));
-    if (profile) {
-      const overrides = data.ticketOverrides !== undefined ? data.ticketOverrides : existing.ticketOverrides;
-      const resolvedTiers = resolveEventTickets(
-        data.title || existing.title, profile, overrides || [], existing.ticketTiers || []
-      );
-      data.ticketTiers = resolvedTiers;
-      data.totalCapacity = resolvedTiers.reduce((acc, tier) => acc + (tier.isActive ? tier.totalCapacity : 0), 0);
-    }
-  } else if (data.ticketProfileId === null) {
-    data.ticketOverrides = [];
-  }
-
-  // Capacity Floor Protection check
-  const finalTiers = data.ticketTiers !== undefined ? data.ticketTiers : existing.ticketTiers;
-  if (finalTiers) {
-    for (const tier of finalTiers) {
-      const existingTier = existing.ticketTiers.find((t) => t.tier === tier.tier);
-      const soldCount = existingTier ? existingTier.soldCount : 0;
-      if (tier.totalCapacity < soldCount) {
-        throw AppError.badRequest(
-          `Cannot reduce capacity for tier "${tier.name}" below its sold count. Sold: ${soldCount}, Requested: ${tier.totalCapacity}`
-        );
-      }
-    }
-  }
+  await applyEventTicketingUpdate(existing, data);
 
   if (data.totalCapacity !== undefined) {
     data.isSoldOut = data.totalCapacity > 0 && (existing.soldCount || 0) >= data.totalCapacity;
