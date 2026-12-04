@@ -19,6 +19,7 @@ export type TicketTierConfig = {
   description?: string;
   price: number;
   discount?: number;
+  taxPercent?: number;
   totalCapacity?: number;
   soldCount?: number;
   groupSize?: number;
@@ -72,7 +73,7 @@ export type TicketProfile = {
 };
 
 export type TicketOverride = {
-  tier: TicketTier;
+  tier: string;
   price?: number;
   totalCapacity?: number;
   isActive?: boolean;

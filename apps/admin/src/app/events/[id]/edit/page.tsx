@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import React, { useState, useRef } from 'react';
 
 import { EventForm, type EventFormHandle } from '@/components/events/EventForm';
-import { adminGetEvent, adminUpdateEvent } from '@/lib/api/admin/event.service';
+import { adminGetEvent, adminUpdateEvent, type AdminEventUpdatePayload } from '@/lib/api/admin/event.service';
 import { extractApiError } from '@/lib/api/client';
 import { Button, Stepper } from '@mad/ui';
 
@@ -40,7 +40,7 @@ export default function EditEventPage() {
   const isSubmitting = useRef(false);
 
   const updateMutation = useMutation({
-    mutationFn: (payload: any) => adminUpdateEvent(id, payload),
+    mutationFn: (payload: AdminEventUpdatePayload) => adminUpdateEvent(id, payload),
     onSuccess: () => router.push('/events'),
     onError: (err) => setError(extractApiError(err).message),
     onSettled: () => {
@@ -67,21 +67,10 @@ export default function EditEventPage() {
     if (isSubmitting.current) return;
     setError('');
 
-    if (formRef.current?.validateStep(4) && event) {
+    if (formRef.current?.validateAll() && event) {
       try {
-        const payload = formRef.current.getPayload();
-
-        // Immutable payload transformation for Edit updates
-        const updatePayload = {
-          ...payload,
-          ticketTiers: payload.ticketProfileId ? [] : payload.ticketTiers,
-          ticketProfileId: payload.ticketProfileId ? payload.ticketProfileId : null,
-          ticketOverrides: payload.ticketProfileId ? payload.ticketOverrides : [],
-          eventVersion: event.eventVersion,
-        };
-
         isSubmitting.current = true;
-        updateMutation.mutate(updatePayload);
+        updateMutation.mutate({ ...formRef.current.getPayload(), eventVersion: event.eventVersion });
       } catch (err) {
         isSubmitting.current = false;
         setError(extractApiError(err).message || 'Failed to update event');

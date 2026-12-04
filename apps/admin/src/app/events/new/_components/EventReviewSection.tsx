@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { type TicketTierInput } from '@/components/events/EventTicketingCard';
+import { getTicketTierLabel, type TicketTierInput } from '@/components/events/event-ticketing-form';
 import type { CloudinaryImage } from '@/lib/api/admin/event.service';
 import { EventStatus, getCountryConfig } from '@mad/shared';
 import { Button, Badge } from '@mad/ui';
@@ -153,9 +153,9 @@ export const EventReviewSection: React.FC<EventReviewSectionProps> = ({
               <div className="bg-surface-elevated rounded-lg p-3 space-y-2">
                 {tiers.map((tier, idx) => (
                   <div key={idx} className="flex justify-between items-center pb-2 border-b border-border-subtle last:border-0 last:pb-0">
-                    <span className="text-white font-medium capitalize">{tier.name}</span>
+                    <span className="text-white font-medium capitalize">{getTicketTierLabel(tier)}</span>
                     <div className="text-text-muted text-xs text-right">
-                      <div>Price: {tier.price !== '' ? `${currencySymbol}${tier.price}` : 'Free'}</div>
+                      <div>Price: {tier.price !== '' ? `${currencySymbol}${tier.price}` : '—'}</div>
                       <div>Capacity: {tier.capacity}</div>
                     </div>
                   </div>

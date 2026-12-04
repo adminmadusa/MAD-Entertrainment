@@ -54,7 +54,7 @@ export default function CreateEventPage() {
     if (isSubmitting.current) return;
     setError('');
 
-    if (!formRef.current?.validateStep(4)) return;
+    if (!formRef.current?.validateAll()) return;
 
     try {
       const payload = formRef.current.getPayload();

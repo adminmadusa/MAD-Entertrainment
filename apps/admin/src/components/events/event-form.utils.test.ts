@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EventStatus, BookingMode } from '@mad/shared';
+import { EventStatus, BookingMode, TicketTier } from '@mad/shared';
 import {
   buildEventFormPayload,
   normalizeInitialEventForm,
@@ -92,6 +92,36 @@ describe('event-form.utils', () => {
 
       expect(payload.convenienceFee).toBe(5.5);
     });
+
+    it('omits unchanged ticketing and uses the stored tier identity for changed prices', () => {
+      const event = {
+        ticketTiers: [{ tier: TicketTier.VIP, name: 'VIP Pass', slug: 'vip-pass', price: 25, totalCapacity: 100 }],
+      };
+      const { tiers } = normalizeInitialEventForm(event);
+      const payload = buildEventFormPayload({ ...baseParams, tiers }, event);
+      expect(payload).not.toHaveProperty('ticketTiers');
+      expect(payload).not.toHaveProperty('totalCapacity');
+
+      const changed = buildEventFormPayload({ ...baseParams, tiers: [{ ...tiers[0], price: 0 }] }, event);
+      expect(changed.ticketTiers).toEqual([
+        { tier: TicketTier.VIP, name: 'VIP Pass', slug: 'vip-pass', price: 0, totalCapacity: 100 },
+      ]);
+    });
+
+    it('omits unchanged overrides and distinguishes an explicit zero from clearing the override', () => {
+      const event = {
+        ticketProfileId: '000000000000000000000001',
+        ticketOverrides: [{ tier: TicketTier.VIP, price: 25, isActive: false, minPerBooking: 2, maxPerBooking: 4 }],
+      };
+      const { ticketingType, selectedProfileId, overrides } = normalizeInitialEventForm(event);
+      const params = { ...baseParams, ticketingType, selectedProfileId, overrides };
+      expect(buildEventFormPayload(params, event)).not.toHaveProperty('ticketOverrides');
+
+      const changed = buildEventFormPayload({ ...params, overrides: { vip: { ...overrides.vip, price: 0 } } }, event);
+      expect(changed.ticketOverrides).toEqual([{ ...event.ticketOverrides[0], price: 0 }]);
+      const cleared = buildEventFormPayload({ ...params, overrides: {} }, event);
+      expect(cleared.ticketOverrides).toEqual([]);
+    });
   });
 
   describe('normalizeInitialEventForm', () => {
@@ -126,6 +156,8 @@ describe('event-form.utils', () => {
       bookingEndDate: '2026-09-01T18:00:00Z',
       ticketingType: 'custom' as const,
       selectedProfileId: '',
+      tiers: baseParams.tiers,
+      overrides: {},
       bannerImage: { url: 'https://example.com/banner.jpg', publicId: 'b-1' },
     };
 
@@ -189,6 +221,14 @@ describe('event-form.utils', () => {
           endDate: '2026-09-01T19:00:00Z',
         }).valid
       ).toBe(false);
+    });
+
+    it('rejects a blank custom price and accepts explicit zero and cents', () => {
+      for (const price of ['', 0, 49.5] as const) {
+        const state = { ...validState, tiers: [{ name: 'general', capacity: 100, price }] };
+        expect(validateEventFormStep(2, state).valid).toBe(price !== '');
+        expect(validateEventFormAll(state).valid).toBe(price !== '');
+      }
     });
   });
 });

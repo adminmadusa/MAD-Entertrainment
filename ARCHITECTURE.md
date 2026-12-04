@@ -338,6 +338,8 @@ The [validation middleware](apps/server/src/middleware/validation.middleware.ts)
 
 The [booking and health OpenAPI registrations](apps/server/src/config/booking-health.openapi.ts) reuse the reserve-tickets and booking-reference validators. Booking creation documents `200` for reuse and `201` for a new booking. Booking lookup accepts the public booking reference and returns the booking, active tickets, and ticket readiness.
 
+Admin event create and update share the [ticketing input schemas](packages/validations/src/admin/event-ticketing.validator.ts) with the event wizard. Event updates require `eventVersion`. Omitted ticket fields preserve the stored configuration. A submitted override array replaces the existing overrides, and an empty array clears them. Submitted custom tiers retain server-owned inventory and unspecified settings for matching tiers.
+
 ### Health response
 
 [GET /api/health](apps/server/src/routes/health.routes.ts) reports dependency status and a timestamp. HTTP 200 means `healthy` or email-only `degraded`. A database or Redis failure returns HTTP 503 and `unhealthy`.

@@ -109,9 +109,7 @@ describe('Admin Event Service', () => {
       expect(CacheService.delPattern).not.toHaveBeenCalled();
     });
 
-
   });
-
   describe('deleteEvent', () => {
     it('cannot delete event with existing bookings', async () => {
       vi.mocked(Booking.exists).mockResolvedValue({ _id: 'booking-id' } as any);
@@ -212,6 +210,8 @@ describe('Admin Event Service', () => {
         { _id: 'event-1', eventVersion: 1 },
         {
           $set: {
+            totalCapacity: 80,
+            isSoldOut: false,
             ticketTiers: [
               { tier: 'VIP', name: 'VIP Ticket', totalCapacity: 80, soldCount: 80, isActive: true },
             ],

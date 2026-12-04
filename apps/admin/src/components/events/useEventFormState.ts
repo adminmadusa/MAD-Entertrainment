@@ -3,8 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminGetCategories } from '@/lib/api/admin/category.service';
-import { adminGetTicketProfiles } from '@/lib/api/admin/ticket-profile.service';
-import { adminGetTiers } from '@/lib/api/admin/tier.service';
 import { type CloudinaryImage, type AdminEvent } from '@/lib/api/admin/event.service';
 import {
   EventStatus,
@@ -12,9 +10,8 @@ import {
   deriveEventLifecycleState,
   type EventLifecycleStatus,
 } from '@mad/shared';
-import type { TicketProfile } from '@mad/types';
 
-import { defaultTier, type TicketTierInput } from './EventTicketingCard';
+import { useEventTicketingState } from './useEventTicketingState';
 import {
   validateEventFormStep,
   validateEventFormAll,
@@ -39,12 +36,8 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
   const [bannerImage, setBannerImage] = useState<CloudinaryImage | null>(null);
   const [posterImage, setPosterImage] = useState<CloudinaryImage | null>(null);
   const [galleryImages, setGalleryImages] = useState<CloudinaryImage[]>([]);
-  const [tiers, setTiers] = useState<TicketTierInput[]>([defaultTier()]);
-  const [ticketingType, setTicketingType] = useState<'custom' | 'profile'>('custom');
-  const [selectedProfileId, setSelectedProfileId] = useState('');
-  const [overrides, setOverrides] = useState<
-    Record<string, { price?: number; totalCapacity?: number; isActive?: boolean }>
-  >({});
+  const ticketing = useEventTicketingState(initialValues);
+  const { tiers, ticketingType, selectedProfileId, overrides } = ticketing;
   const [venue, setVenue] = useState<string>('');
   const [organizerName, setOrganizerName] = useState('');
   const [refundPolicy, setRefundPolicy] = useState('');
@@ -56,10 +49,6 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
 
   // Queries
   const { data: dbCategories = [] } = useQuery({ queryKey: ['adminCategories'], queryFn: adminGetCategories });
-  const { data: dbTiers = [] } = useQuery({ queryKey: ['adminTiers'], queryFn: adminGetTiers });
-  const { data: dbProfiles = [] } = useQuery({ queryKey: ['adminTicketProfiles'], queryFn: adminGetTicketProfiles });
-
-  const activeProfile = dbProfiles.find((p: TicketProfile) => p._id === selectedProfileId);
   const displayError = propError || localError;
 
   // Initialize values when initialValues prop is loaded
@@ -88,28 +77,8 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
       setBannerImage(init.bannerImage);
       setPosterImage(init.posterImage);
       setGalleryImages(init.galleryImages);
-      setTicketingType(init.ticketingType);
-      setSelectedProfileId(init.selectedProfileId);
-      setOverrides(init.overrides);
-      setTiers(init.tiers);
     }
   }, [initialValues]);
-
-  const handleOverrideChange = (
-    tier: string,
-    field: 'price' | 'totalCapacity' | 'isActive',
-    value: number | boolean | undefined
-  ) => {
-    setOverrides((prev) => ({
-      ...prev,
-      [tier]: { ...(prev[tier] || {}), [field]: value },
-    }));
-  };
-
-  const addTier = () => setTiers((prev) => [...prev, defaultTier()]);
-  const removeTier = (i: number) => setTiers((prev) => prev.filter((_, idx) => idx !== i));
-  const updateTier = (i: number, field: keyof TicketTierInput, value: unknown) =>
-    setTiers((prev) => prev.map((t, idx) => (idx === i ? { ...t, [field]: value } : t)));
 
   const validationState = {
     title,
@@ -121,6 +90,9 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
     bookingEndDate,
     ticketingType,
     selectedProfileId,
+    tiers,
+    overrides,
+    initialValues,
     bannerImage,
   };
 
@@ -164,7 +136,7 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
       selectedProfileId,
       overrides,
       tiers,
-    });
+    }, initialValues);
 
   const isEventLifecycleStatus = (s: EventStatus): s is EventLifecycleStatus =>
     Object.prototype.hasOwnProperty.call(EVENT_STATUS_TRANSITIONS, s);
@@ -206,16 +178,7 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
     setPosterImage,
     galleryImages,
     setGalleryImages,
-    tiers,
-    addTier,
-    removeTier,
-    updateTier,
-    ticketingType,
-    setTicketingType,
-    selectedProfileId,
-    setSelectedProfileId,
-    overrides,
-    handleOverrideChange,
+    ...ticketing,
     venue,
     setVenue,
     organizerName,
@@ -232,9 +195,6 @@ export function useEventFormState(initialValues?: Partial<AdminEvent>, propError
     setTaxPercentage,
     displayError,
     dbCategories,
-    dbTiers,
-    dbProfiles,
-    activeProfile,
     statusOptions,
     lifecycle,
     validateStep,

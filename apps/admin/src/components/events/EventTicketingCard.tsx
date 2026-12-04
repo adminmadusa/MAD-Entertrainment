@@ -1,27 +1,18 @@
 import React from 'react';
 
 import { type AdminTier } from '@/lib/api/admin/tier.service';
-import { getCountryConfig, TicketTier } from '@mad/shared';
+import { getCountryConfig, resolveEventTicketName, TicketTier } from '@mad/shared';
 import type { TicketProfile } from '@mad/types';
 import { FormField, Input } from '@mad/ui';
+
+import { EventTicketOverrides, type OnTicketOverrideChange } from './EventTicketOverrides';
+import { getTierSelection, type EventTicketOverrideValues, type TicketTierInput } from './event-ticketing-form';
 
 const TICKET_TIER_NAMES = Object.values(TicketTier);
 
 const inputCls =
   'w-full px-4 py-2.5 rounded-xl bg-background border border-border-subtle text-sm text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-accent-purple focus:ring-2 focus:ring-accent-purple/50 transition-colors';
 
-
-export interface TicketTierInput {
-  name: string;
-  price: number | '';
-  capacity: number | '';
-}
-
-export const defaultTier = (): TicketTierInput => ({
-  name: 'general',
-  price: '',
-  capacity: '',
-});
 
 export interface EventTicketingCardProps {
   countryCode?: string;
@@ -30,15 +21,13 @@ export interface EventTicketingCardProps {
   tiers: TicketTierInput[];
   onAddTier: () => void;
   onRemoveTier: (idx: number) => void;
-  onUpdateTier: (idx: number, field: keyof TicketTierInput, value: unknown) => void;
+  onUpdateTier: <Field extends keyof Omit<TicketTierInput, 'existing'>>(
+    idx: number, field: Field, value: TicketTierInput[Field]
+  ) => void;
   selectedProfileId: string;
   setSelectedProfileId: (val: string) => void;
-  overrides: Record<string, { price?: number; totalCapacity?: number; isActive?: boolean }>;
-  onOverrideChange: (
-    tier: string,
-    field: 'price' | 'totalCapacity' | 'isActive',
-    value: number | boolean | undefined
-  ) => void;
+  overrides: EventTicketOverrideValues;
+  onOverrideChange: OnTicketOverrideChange;
   dbTiers: AdminTier[];
   dbProfiles: TicketProfile[];
   activeProfile: TicketProfile | undefined;
@@ -132,6 +121,11 @@ export const EventTicketingCard = React.memo(function EventTicketingCard({
                     onChange={(e) => onUpdateTier(i, 'name', e.target.value)}
                     className={inputCls}
                   >
+                    {tier.existing && !(dbTiers.length > 0
+                      ? dbTiers.some((option) => option.slug === getTierSelection(tier.existing!))
+                      : TICKET_TIER_NAMES.some((option) => option === getTierSelection(tier.existing!))) && (
+                      <option value={getTierSelection(tier.existing)}>{tier.existing.name}</option>
+                    )}
                     {dbTiers.length > 0
                       ? dbTiers.map((t) => (
                           <option key={t._id} value={t.slug} className="bg-background-card capitalize">
@@ -215,46 +209,20 @@ export const EventTicketingCard = React.memo(function EventTicketingCard({
                         >
                           <div className="flex-1">
                             <span className="text-sm font-bold text-white block">
-                              {ticket.name.replace(/\{eventName\}/g, eventTitle || 'Event')}
+                              {resolveEventTicketName(ticket.name, eventTitle || 'Event')}
                             </span>
                             <span className="text-xs text-text-secondary">
                               Tier: <strong className="text-text-secondary">{ticket.tier}</strong> &bull; Price:{' '}
-                              <strong className="text-text-secondary">{currencySymbol}{ticket.price}</strong>
+                              <strong className="text-text-secondary">{currencySymbol}{override.price ?? ticket.price}</strong>
                             </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-4">
-                            <div className="space-y-1">
-                              <label className="text-[10px] text-text-secondary uppercase block">Capacity</label>
-                              <Input
-                                type="number"
-                                min={1}
-                                value={override.totalCapacity !== undefined ? override.totalCapacity : ''}
-                                placeholder={`${ticket.totalCapacity} (default)`}
-                                onChange={(e) =>
-                                  onOverrideChange(
-                                    ticket.tier,
-                                    'totalCapacity',
-                                    e.target.value === '' ? undefined : Number(e.target.value)
-                                  )
-                                }
-                                className="w-28 text-xs py-1.5"
-                              />
-                            </div>
-                            <div className="space-y-1 pt-1">
-                              <label htmlFor={`override-visible-${ticket.tier}`} className="flex items-center gap-2 cursor-pointer select-none min-h-[44px]">
-                                <input
-                                  id={`override-visible-${ticket.tier}`}
-                                  type="checkbox"
-                                  checked={override.isActive !== undefined ? override.isActive : true}
-                                  onChange={(e) =>
-                                    onOverrideChange(ticket.tier, 'isActive', e.target.checked)
-                                  }
-                                  className="w-4 h-4 accent-accent-purple rounded"
-                                />
-                                <span className="text-[11px] text-text-secondary font-medium">Visible</span>
-                              </label>
-                            </div>
-                          </div>
+                          <EventTicketOverrides
+                            ticket={ticket}
+                            override={override}
+                            onChange={onOverrideChange}
+                            currencySymbol={currencySymbol}
+                            inputId={`profile-ticket-${gIdx}-${tIdx}`}
+                          />
                         </div>
                       );
                     })}

@@ -1,25 +1,6 @@
 import { adminApiClient } from '@/lib/api/client';
 import { EventStatus } from '@mad/shared';
-import type { PaginationMeta } from '@mad/types';
-
-
-export interface EventTier {
-  name: string;
-  price: number;
-  capacity: number;
-  totalCapacity?: number;
-  groupSize?: number;
-  minPerBooking?: number;
-  discount?: number;
-  taxPercent?: number;
-  availabilityWindow?: {
-    startDate: string;
-    endDate: string;
-  };
-  description?: string;
-  isAvailable: boolean;
-  isActive?: boolean;
-}
+import type { PaginationMeta, TicketOverride, TicketTierConfig } from '@mad/types';
 
 export interface CloudinaryImage {
   url: string;
@@ -40,7 +21,7 @@ export interface AdminEvent {
   endDate?: string;
   bookingStartDate?: string;
   bookingEndDate?: string;
-  ticketTiers: EventTier[];
+  ticketTiers: TicketTierConfig[];
   totalCapacity: number;
   eventVersion: number;
   requireTerms?: boolean;
@@ -49,12 +30,7 @@ export interface AdminEvent {
   tags?: string[];
   createdAt: string;
   ticketProfileId?: string | null;
-  ticketOverrides?: {
-    tier: string;
-    price?: number;
-    totalCapacity?: number;
-    isActive?: boolean;
-  }[];
+  ticketOverrides?: TicketOverride[];
   organizerName?: string;
   refundPolicy?: string;
   highlights?: string[];

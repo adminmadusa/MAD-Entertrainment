@@ -1,4 +1,4 @@
-import { EventStatus, type EventLifecycleStatus } from '@mad/shared';
+import { EventStatus, resolveEventTicketName, type EventLifecycleStatus } from '@mad/shared';
 import type { BulkOperationResult } from '@mad/types';
 
 import { AppError } from '../../middleware/error.middleware';
@@ -47,7 +47,7 @@ export const resolveEventTickets = (
       const override = overrideMap.get(ticket.tier);
 
       // Auto-map event title in ticket name
-      const resolvedName = ticket.name.replace(/\{eventName\}/g, eventTitle);
+      const resolvedName = resolveEventTicketName(ticket.name, eventTitle);
 
       const price = override?.price !== undefined ? override.price : ticket.price;
       const totalCapacity = override?.totalCapacity !== undefined ? override.totalCapacity : ticket.totalCapacity;
@@ -71,7 +71,7 @@ export const resolveEventTickets = (
         isActive,
         groupId: group.slug,
         groupName: group.name,
-        isFree: ticket.isFree || price === 0,
+        isFree: price === 0 || (override?.price === undefined && ticket.isFree),
         offerRules: ticket.offerRules,
         availabilityWindow: ticket.availabilityWindow,
       });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { EventCategory, EventStatus, BookingMode, TicketTier, type EventLifecycleStatus } from '@mad/shared';
-import { objectIdSchema } from '@mad/validations';
+import { EventCategory, EventStatus, BookingMode, type EventLifecycleStatus } from '@mad/shared';
+import { eventTicketOverrideSchema, eventTicketTierSchema, objectIdSchema } from '@mad/validations';
 
 // ─── Common / Helpers ──────────────────────────────────────────
 
@@ -183,30 +183,7 @@ const eventBodySchema = z.object({
   convenienceFee: z.number().min(0).optional(),
 
   djOperatorIds: z.array(z.string()).optional(),
-  ticketTiers: z
-    .array(
-      z.object({
-        tier: z.nativeEnum(TicketTier),
-        name: z.string(),
-        slug: z.string().optional(),
-        price: z.number().min(0),
-        totalCapacity: z.number().int().min(1),
-        groupSize: z.number().int().min(1).optional(),
-        minPerBooking: z.number().int().min(1).optional(),
-        maxPerBooking: z.number().int().min(1).optional(),
-        description: z.string().optional(),
-        discount: z.number().min(0).optional(),
-        taxPercent: z.number().min(0).max(100).optional(),
-        availabilityWindow: z
-          .object({
-            startDate: z.string().datetime(),
-            endDate: z.string().datetime(),
-          })
-          .optional(),
-        isActive: z.boolean().optional(),
-      })
-    )
-    .optional(),
+  ticketTiers: z.array(eventTicketTierSchema).optional(),
   totalCapacity: z.number().int().min(1),
   seatLayoutId: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -222,14 +199,7 @@ const eventBodySchema = z.object({
   ticketProfileId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid Mongoose ObjectId identifier').nullable().optional(),
   requireTerms: z.boolean().optional(),
   requireAgeConfirmation: z.boolean().optional(),
-  ticketOverrides: z.array(z.object({
-    tier: z.string(),
-    price: z.number().min(0).optional(),
-    totalCapacity: z.number().int().min(1).optional(),
-    isActive: z.boolean().optional(),
-    maxPerBooking: z.number().int().min(1).optional(),
-    minPerBooking: z.number().int().min(1).optional(),
-  })).optional(),
+  ticketOverrides: z.array(eventTicketOverrideSchema).optional(),
 });
 
 export const createEventSchema = z.object({
