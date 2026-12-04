@@ -25,6 +25,7 @@ export interface CancelBookingPostCommitPayload {
   releasedSeatIds: string[];
   shouldSendCancellationEmail: boolean;
   actorId?: string;
+  cancelledTicketIds?: string[];
 }
 
 export class BookingSideEffectsService {
@@ -32,7 +33,10 @@ export class BookingSideEffectsService {
     const actions = [
       // 1. Cache Service Deletion
       async () => {
-        await CacheService.delPattern('events:*');
+        await Promise.all([
+          CacheService.delPattern('events:*'),
+          CacheService.delPattern('bookings:summary:*'),
+        ]);
       },
       // 2. Real-time updates via WebSockets (Seat unlocked)
       async () => {
@@ -75,7 +79,7 @@ export class BookingSideEffectsService {
       async () => {
         auditLog({
           action:
-            payload.bookingStatus === BookingStatus.REFUNDED
+            payload.cancelledTicketIds ? 'BOOKING_TICKETS_CANCELLED' : payload.bookingStatus === BookingStatus.REFUNDED
               ? 'BOOKING_REFUNDED'
               : 'BOOKING_CANCELLED',
           actor: { type: 'admin', id: payload.actorId || 'system' },
@@ -86,9 +90,10 @@ export class BookingSideEffectsService {
             eventId: payload.eventId,
             reason: payload.reason,
             releasedSeatIds: payload.releasedSeatIds,
+            cancelledTicketIds: payload.cancelledTicketIds,
           },
           description:
-            payload.bookingStatus === BookingStatus.REFUNDED
+            payload.cancelledTicketIds ? `Cancelled selected tickets for booking ${payload.bookingRef}` : payload.bookingStatus === BookingStatus.REFUNDED
               ? `Refunded booking ${payload.bookingRef} and released associated capacity/seats`
               : `Cancelled booking ${payload.bookingRef} and released associated capacity/seats`,
         });

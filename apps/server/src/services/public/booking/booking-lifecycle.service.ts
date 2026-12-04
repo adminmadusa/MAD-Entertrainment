@@ -21,7 +21,7 @@ import {
   BookingSideEffectsService,
   CancelBookingPostCommitPayload,
 } from './booking-side-effects.service';
-import { cancelSpecificTicketsHelper } from './booking-ticket-cancellation.helper';
+import { cancelSelectedTickets, cancelSpecificTicketsHelper, getPreviouslyReleasedAdmissions } from './booking-ticket-cancellation.helper';
 
 export type { CancelBookingPostCommitPayload };
 
@@ -66,7 +66,6 @@ export class BookingLifecycleService {
 
       const previousStatus = booking.status;
 
-      // 1. Update Booking Status
       booking.status = targetStatus;
       booking.cancellationReason =
         reason ||
@@ -99,7 +98,6 @@ export class BookingLifecycleService {
         }
       }
 
-      // 1.5 Sync Payment Status if cancelled
       if (booking.paymentId && targetStatus === BookingStatus.CANCELLED) {
         await Payment.findByIdAndUpdate(
           booking.paymentId,
@@ -108,7 +106,6 @@ export class BookingLifecycleService {
         );
       }
 
-      // 2. Transition corresponding reservations
       const targetReservationStatus =
         targetStatus === BookingStatus.REFUNDED
           ? ReservationStatus.REFUNDED
@@ -128,12 +125,13 @@ export class BookingLifecycleService {
         session
       );
 
-      // 3. Update Event Statistics based on status
       const event = await Event.findById(booking.eventId).session(session || null);
       if (event) {
         if (previousStatus === BookingStatus.CONFIRMED) {
+          const { released, releasedByTier } = await getPreviouslyReleasedAdmissions(booking._id, session);
+          const remaining = Math.max(0, booking.totalTickets - released);
           const decUpdate: Record<string, number> = {
-            soldCount: -booking.totalTickets,
+            soldCount: -remaining,
             eventVersion: 1,
           };
 
@@ -142,11 +140,11 @@ export class BookingLifecycleService {
             if (tierIndex !== -1) {
               const groupSize = event.ticketTiers[tierIndex].groupSize || 1;
               decUpdate[`ticketTiers.${tierIndex}.soldCount`] =
-                -bookedTicket.quantity * groupSize;
+                -Math.max(0, bookedTicket.quantity * groupSize - (releasedByTier.get(bookedTicket.tier) ?? 0));
             }
           }
 
-          const nextSoldCount = Math.max(0, (event.soldCount || 0) - booking.totalTickets);
+          const nextSoldCount = Math.max(0, (event.soldCount || 0) - remaining);
           const shouldBeSoldOut =
             event.totalCapacity > 0 && nextSoldCount >= event.totalCapacity;
 
@@ -160,7 +158,6 @@ export class BookingLifecycleService {
         }
       }
 
-      // 4. Release Seat Layout if seat-based event
       const releasedSeatIds: string[] = [];
       if (event && event.bookingMode === 'seat_based') {
         const allSeatIds = booking.tickets
@@ -200,7 +197,6 @@ export class BookingLifecycleService {
         }
       }
 
-      // 5. Void corresponding active tickets
       await Ticket.updateMany(
         { bookingId: booking._id, status: 'active' },
         { $set: { status: 'voided' } },
@@ -359,8 +355,11 @@ export class BookingLifecycleService {
     bookingId: string | Types.ObjectId,
     ticketIds: string[],
     actor: { id: string; role: string },
-    session?: ClientSession
+    session: ClientSession,
+    reason?: string
   ) {
-    return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, session);
+    return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, session, reason);
   }
+
+  static cancelSelectedTickets = cancelSelectedTickets;
 }

@@ -299,7 +299,7 @@ describe('Admin Booking Query Service Tests', () => {
             { 'metadata.bookingId': { $in: [mockBookingId.toString()] } },
             { 'metadata.bookingReference': { $in: ['MAD-2026-TEST1'] } }
           ],
-          action: { $in: ['BOOKING_EMAIL_CORRECTED', 'BOOKING_TICKETS_RESENT'] }
+          action: { $in: ['BOOKING_EMAIL_CORRECTED', 'BOOKING_TICKETS_RESENT', 'BOOKING_TICKETS_CANCELLED'] }
         }),
         expect.objectContaining({
           _id: 1,

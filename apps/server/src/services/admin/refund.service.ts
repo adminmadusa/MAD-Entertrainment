@@ -121,7 +121,7 @@ export const processRefund = async (
 
   try {
     // Phase 1: Claim and Reserve within a transaction session
-    phase1Result = await RefundLifecycleService.claimRefundRecord(id);
+    phase1Result = await RefundLifecycleService.claimRefundRecord(id, action !== 'reject');
   } catch (err: any) {
     RefundAuditService.logProcessPhase1Error(id, err);
     await RefundLifecycleService.revertClaimRefundRecord(id).catch((revertErr) => {

@@ -33,7 +33,7 @@ export function CheckoutConfirmationView({
   onViewTickets,
   onClose: _onClose,
   tickets: _tickets = [],
-  ticketsReady: _ticketsReady,
+  ticketsReady,
 }: CheckoutConfirmationViewProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -231,7 +231,7 @@ export function CheckoutConfirmationView({
         <button
           type="button"
           onClick={handleDownload}
-          disabled={downloading}
+          disabled={downloading || ticketsReady === false}
           className="w-full min-h-[44px] py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-text-secondary hover:text-white font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Download className="w-4 h-4" />

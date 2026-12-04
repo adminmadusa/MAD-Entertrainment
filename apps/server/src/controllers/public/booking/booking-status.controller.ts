@@ -45,7 +45,10 @@ export async function getMyBookings(
     sendSuccess(
       res,
       {
-        bookings: bookingsResult.bookings,
+        bookings: bookingsResult.bookings.map(booking => {
+          const ticketAvailability = bookingsResult.ticketAvailabilityMap?.[String(booking._id)];
+          return ticketAvailability ? { ...booking.toObject(), ticketAvailability } : booking;
+        }),
         tickets: maskedTickets,
         ticketsReadyMap: bookingsResult.ticketsReadyMap,
       },
@@ -110,7 +113,9 @@ export async function getBooking(
     sendSuccess(
       res,
       {
-        booking: result.booking,
+        booking: result.ticketAvailability
+          ? { ...booking.toObject(), ticketAvailability: result.ticketAvailability }
+          : booking,
         tickets: maskedTickets,
         ticketsReady: result.ticketsReady,
       },

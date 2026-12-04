@@ -7,6 +7,7 @@ import { Spinner } from '@mad/ui';
 
 interface BookingCardQuickActionsProps {
   lifecycle: string;
+  ticketsReady: boolean;
   eventInfo?: Partial<Event>;
   downloading: boolean;
   resending: boolean;
@@ -17,6 +18,7 @@ interface BookingCardQuickActionsProps {
 
 export function BookingCardQuickActions({
   lifecycle,
+  ticketsReady,
   eventInfo,
   downloading,
   resending,
@@ -65,7 +67,7 @@ export function BookingCardQuickActions({
             e.stopPropagation();
             onDownload();
           }}
-          disabled={downloading}
+          disabled={downloading || !ticketsReady}
           title="Download PDF"
           className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-[38px] transition-all disabled:opacity-50 font-semibold"
         >
@@ -86,7 +88,7 @@ export function BookingCardQuickActions({
             e.stopPropagation();
             onResend();
           }}
-          disabled={resending || resendCooldown > 0}
+          disabled={!ticketsReady || resending || resendCooldown > 0}
           title="Resend Tickets"
           className="px-3.5 py-2 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-white text-xs min-h-[38px] transition-all disabled:opacity-50 font-semibold"
         >

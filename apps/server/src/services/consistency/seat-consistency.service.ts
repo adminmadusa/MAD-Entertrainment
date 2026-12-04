@@ -8,6 +8,7 @@ import { Event, IEvent } from '../../models/event.schema';
 import { Reservation } from '../../models/reservation.schema';
 import { SeatLayout } from '../../models/seat-layout.schema';
 import { logger } from '../../utils/logger';
+import { getConfirmedBookingInventory } from './confirmed-booking-inventory';
 
 export const INVENTORY_RECONCILIATION_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -136,11 +137,8 @@ export class SeatConsistencyService {
     let mismatches = 0;
 
     for (const event of events) {
-      const [confirmedBookings, activeReservations] = await Promise.all([
-        Booking.aggregate([
-          { $match: { eventId: event._id, status: BookingStatus.CONFIRMED } },
-          { $group: { _id: null, total: { $sum: '$totalTickets' } } },
-        ]),
+      const [inventory, activeReservations] = await Promise.all([
+        getConfirmedBookingInventory(event._id as Types.ObjectId),
         Reservation.aggregate([
           {
             $match: {
@@ -152,7 +150,7 @@ export class SeatConsistencyService {
         ]),
       ]);
 
-      const soldTotal = confirmedBookings[0]?.total ?? 0;
+      const { soldTotal } = inventory;
       const reservedTotal = activeReservations[0]?.total ?? 0;
       const shouldBeSoldOut = event.totalCapacity > 0 && soldTotal >= event.totalCapacity;
       if (
@@ -173,11 +171,8 @@ export class SeatConsistencyService {
     let repairedCount = 0;
 
     for (const event of events) {
-      const [confirmedBookings, activeReservations] = await Promise.all([
-        Booking.aggregate([
-          { $match: { eventId: event._id, status: BookingStatus.CONFIRMED } },
-          { $group: { _id: null, total: { $sum: '$totalTickets' } } },
-        ]),
+      const [inventory, activeReservations] = await Promise.all([
+        getConfirmedBookingInventory(event._id as Types.ObjectId),
         Reservation.aggregate([
           {
             $match: {
@@ -189,7 +184,7 @@ export class SeatConsistencyService {
         ]),
       ]);
 
-      const soldTotal = confirmedBookings[0]?.total ?? 0;
+      const { soldTotal } = inventory;
       const reservedTotal = activeReservations[0]?.total ?? 0;
       const shouldBeSoldOut = event.totalCapacity > 0 && soldTotal >= event.totalCapacity;
 
@@ -222,7 +217,7 @@ export class SeatConsistencyService {
         }
 
         const updatedTiers = event.ticketTiers.map(t => {
-          const actualSold = tierSoldCounts.get(t.tier) ?? 0;
+          const actualSold = Math.max(0, (tierSoldCounts.get(t.tier) ?? 0) - (inventory.voidedByTier.get(t.tier) ?? 0));
           t.soldCount = actualSold;
           return t;
         });

@@ -11,6 +11,7 @@ import { createNotificationSafe } from '../../notification.service';
 import { QueueService } from '../../queue.service';
 import { cancelBooking } from '../booking.service';
 import { createRefund, processRefund } from '../refund.service';
+import { BookingLifecycleService } from '../../public/booking/booking-lifecycle.service';
 
 vi.mock('../../../lib/razorpay/refund.client', () => ({
   createRazorpayRefund: vi.fn(),
@@ -161,10 +162,10 @@ vi.mock('../../../models/ticket.schema', () => {
   };
   const MockTicket = {
     find: vi.fn().mockImplementation(() => localCreateMockQuery([])),
+    countDocuments: vi.fn().mockImplementation((filter) => localCreateMockQuery(filter._id ? 1 : 2)),
   };
   return { Ticket: MockTicket };
 });
-
 
 describe('Admin Refund Service Tests', () => {
   beforeEach(() => {
@@ -380,8 +381,7 @@ describe('Admin Refund Service Tests', () => {
       };
 
       const mockPayment = { _id: 'payment-789', amount: 500, status: PaymentStatus.PAID };
-      const mockBooking = { _id: 'booking-456', status: BookingStatus.CONFIRMED };
-
+      const mockBooking = { _id: 'booking-456', status: BookingStatus.CONFIRMED, bookingVersion: 1, save: vi.fn() };
       vi.mocked(Refund.findOneAndUpdate).mockReturnValue(createMockQuery(mockRefund));
       vi.mocked(Payment.findById).mockReturnValue({ session: vi.fn().mockResolvedValue(mockPayment) } as any);
       const mockBookingFindChain = {
@@ -392,12 +392,12 @@ describe('Admin Refund Service Tests', () => {
       vi.mocked(Booking.findById).mockReturnValue(mockBookingFindChain as any);
       vi.mocked(Refund.find).mockReturnValue(createMockQuery([]));
       vi.mocked(Payment.findByIdAndUpdate).mockResolvedValue({} as any);
-
       const result = await processRefund('refund-ticket-partial', 'approve', 'Ticket partial refund notes', 'gateway-ref-123');
-
       expect(result?.status).toBe('completed');
       expect(mockRefundSave).toHaveBeenCalled();
-      // Whole booking is NOT cancelled, payment is PARTIALLY_REFUNDED
+      expect(BookingLifecycleService.cancelSpecificTickets).toHaveBeenCalledWith(
+        'booking-456', mockRefund.ticketIds, undefined, 'mock-session', 'Ticket partial refund notes',
+      );
       expect(cancelBooking).not.toHaveBeenCalled();
       expect(Payment.findByIdAndUpdate).toHaveBeenCalledWith(
         'payment-789',

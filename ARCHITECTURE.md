@@ -203,6 +203,10 @@ flowchart LR
 - `apps/server/src/routes/public/payment.routes.ts` sends checkout verification and gateway webhooks through payment controllers to `PaymentService`. Signed webhooks and checkout verification have distinct validation steps and converge on shared confirmation logic. Confirmation updates `Booking`, `Payment`, and reservations. `PaymentBookingService` calls [`issueBookingTickets`](apps/server/src/services/public/booking/ticket-issuance.service.ts) within the synchronous transaction before creating the notification. The [booking worker](apps/server/src/workers/booking.worker.ts) calls the same service after confirmation, then enqueues PDF generation. See [ADR-018](docs/decisions/ADR-018-booking-ticket-issuance.md) for the ownership decision.
 - `Payment` and `Ticket` reference the booking. `Reservation` links the event to the booking and payment when assigned. Checkout confirmation and ticket history share `getBookingDownloadUrl` in `apps/web/src/lib/api/booking-download.service.ts`. The Web service and booking router use the [shared booking download contract](packages/shared/src/constants/booking-download.constants.ts). The booking router checks access before issuing a one-time token and serves the PDF when the client redeems it.
 
+### Ticket cancellation
+
+The admin cancellation contract distinguishes whole bookings from selected ticket IDs. Admin actions without a refund and approved refunds use the booking lifecycle service for ticket and inventory changes. Selected cancellation keeps the booking confirmed while active tickets remain. Booking lookup and history share the server's ticket availability summary. Cancelled entries contain display metadata and exclude QR payloads.
+
 ### Admin operations and background delivery
 
 | Workflow | Source entry points |

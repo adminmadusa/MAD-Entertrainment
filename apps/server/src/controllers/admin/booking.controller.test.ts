@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cancelBookingBodySchema } from '@mad/validations';
 import { cancelBooking } from './booking.controller';
 import { Booking } from '../../models/booking.schema';
 import { Payment } from '../../models/payment.schema';
@@ -20,6 +21,7 @@ vi.mock('../../models/payment.schema', () => ({
 
 vi.mock('../../services/admin/booking.service', () => ({
   cancelBooking: vi.fn(),
+  cancelSelectedTickets: vi.fn(),
   getBookings: vi.fn(),
   getBookingById: vi.fn(),
 }));
@@ -126,6 +128,32 @@ describe('Admin Booking Controller — Cancellation & Refund Integration', () =>
       message: 'Cannot request refund for booking without payment',
     });
     expect(refundService.createRefund).not.toHaveBeenCalled();
+  });
+
+  it('validates explicit scope and prevents empty ticket selections', () => {
+    const ticketIds = ['507f1f77bcf86cd799439011'];
+    expect(cancelBookingBodySchema.safeParse({ scope: 'tickets', ticketIds }).success).toBe(true);
+    expect(cancelBookingBodySchema.safeParse({ scope: 'booking', ticketIds }).success).toBe(false);
+    expect(cancelBookingBodySchema.safeParse({ ticketIds: [] }).success).toBe(false);
+  });
+
+  it('cancels only selected tickets when no refund is requested', async () => {
+    const req = {
+      params: { id: 'booking-1' },
+      body: { ticketIds: ['ticket-1'], reason: 'Customer request' },
+      admin: { sub: 'admin-1', role: 'support' },
+    };
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const next = vi.fn();
+    vi.mocked(bookingService.cancelSelectedTickets).mockResolvedValue({ status: 'confirmed' } as any);
+
+    await cancelBooking(req as any, res as any, next);
+
+    expect(bookingService.cancelSelectedTickets).toHaveBeenCalledWith(
+      'booking-1', ['ticket-1'], { id: 'admin-1', role: 'support' }, 'Customer request',
+    );
+    expect(bookingService.cancelBooking).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(200);
   });
 
   it('directly cancels booking without refund when refundAmount is not supplied', async () => {

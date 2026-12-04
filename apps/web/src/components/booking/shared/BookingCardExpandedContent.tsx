@@ -8,6 +8,7 @@ import type { Booking, Ticket, Event } from '@mad/types';
 import { BookingDetailsGrid } from './BookingDetailsGrid';
 import { PaymentRecoveryBanner } from './PaymentRecoveryBanner';
 import { TicketStatusMessage } from './TicketStatusMessage';
+import { BookingTicketChanges } from './BookingTicketChanges';
 import { BookingCardQuickActions } from './BookingCardQuickActions';
 
 const EntryPassGrid = dynamic(
@@ -44,6 +45,9 @@ export function BookingCardExpandedContent({
   onDownload,
   onResend,
 }: BookingCardExpandedContentProps) {
+  const availability = booking.ticketAvailability;
+  const cancellationCount = availability?.cancelledTickets.length ?? 0;
+  const canUseTickets = ticketsReady && tickets.length > 0;
   const renderTicketsOrStatus = () => {
     if (booking.status === BookingStatus.CONFIRMED) {
       const pollsExhausted = pollCount >= 5;
@@ -73,6 +77,8 @@ export function BookingCardExpandedContent({
         );
       }
 
+      if (!canUseTickets) return null;
+
       return (
         <div className="space-y-4 pt-3 border-t border-border-subtle/30">
           <EntryPassGrid tickets={tickets} />
@@ -100,12 +106,13 @@ export function BookingCardExpandedContent({
           : 'space-y-4'
       }
     >
+      {availability && <BookingTicketChanges availability={availability} />}
       {renderTicketsOrStatus()}
 
       {booking.status === BookingStatus.CONFIRMED && booking.tickets && booking.tickets.length > 0 && (
         <div className="pt-4 border-t border-white/5 space-y-2">
           <span className="text-[10px] text-text-muted uppercase tracking-wider block font-bold">
-            Your Tickets
+            {cancellationCount > 0 ? 'Original Ticket Order' : 'Your Tickets'}
           </span>
           <div className="space-y-1">
             {booking.tickets.map((t, index) => (
@@ -121,6 +128,7 @@ export function BookingCardExpandedContent({
       {/* Action Toolbar */}
       <BookingCardQuickActions
         lifecycle={lifecycle}
+        ticketsReady={canUseTickets}
         eventInfo={eventInfo}
         downloading={downloading}
         resending={resending}

@@ -1,5 +1,5 @@
 import { STORAGE_KEYS, STORAGE_VERSION } from '@mad/shared';
-import type { Booking, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse, Ticket } from '@mad/types';
+import type { Booking, BookingDetailsResponse, MyBookingsResponse, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse } from '@mad/types';
 import { isTokenExpired } from '@mad/utils';
 import { CheckoutDetailsInput, ReserveTicketsInput } from '@mad/validations';
 
@@ -226,8 +226,8 @@ export async function publicSaveCheckoutDetails(
 export async function publicGetBookingDetails(
   bookingId: string,
   sessionToken?: string
-): Promise<{ booking: Booking; tickets: Ticket[]; ticketsReady: boolean }> {
-  const { data } = await apiClient.get<{ data: { booking: Booking; tickets: Ticket[]; ticketsReady: boolean } }>(`/bookings/${bookingId}`, {
+): Promise<BookingDetailsResponse> {
+  const { data } = await apiClient.get<{ data: BookingDetailsResponse }>(`/bookings/${bookingId}`, {
     headers: getGuestSessionHeaders(sessionToken),
   });
   return data.data;
@@ -235,9 +235,9 @@ export async function publicGetBookingDetails(
 
 export async function publicGetMyBookings(
   sessionToken?: string
-): Promise<{ bookings: Booking[]; tickets: Ticket[]; ticketsReadyMap: Record<string, boolean> }> {
+): Promise<MyBookingsResponse> {
   const activeSessionToken = sessionToken || getStoredGuestBookingSession()?.token;
-  const { data } = await apiClient.get<{ data: { bookings: Booking[]; tickets: Ticket[]; ticketsReadyMap: Record<string, boolean> } }>('/bookings/me', {
+  const { data } = await apiClient.get<{ data: MyBookingsResponse }>('/bookings/me', {
     headers: getGuestSessionHeaders(activeSessionToken),
   });
   return data.data;

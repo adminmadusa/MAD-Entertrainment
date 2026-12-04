@@ -10,11 +10,9 @@ import { runInTransaction } from '../../../utils/transaction';
 import { BookingLifecycleService } from '../../public/booking/booking-lifecycle.service';
 import { cancelBooking } from '../booking.service';
 import { RefundValidationService } from './refund-validation.service';
+import { validateSelectedRefund } from './refund-ticket-scope';
 
 export class RefundLifecycleService {
-  /**
-   * Creates a new Refund request record inside a transaction.
-   */
   static async createRefundRecord(data: {
     bookingId: string;
     paymentId: string;
@@ -35,7 +33,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Payment record not found');
       }
 
-      // Delegate payment validation constraints (early validation check)
       RefundValidationService.validateRefundCreationConstraints({
         bookingId: data.bookingId,
         paymentId: data.paymentId,
@@ -53,7 +50,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Booking record not found');
       }
 
-      // Check for existing refund request with same idempotency key if provided
       const existingRefund = await Refund.findOne({
         idempotencyKey: String(data.idempotencyKey),
         status: { $in: [RefundStatus.REQUESTED, RefundStatus.PROCESSING, RefundStatus.COMPLETED] },
@@ -62,14 +58,12 @@ export class RefundLifecycleService {
         return existingRefund;
       }
 
-      // Fetch existing refunds to compute cumulative balance
       const existingRefunds = await Refund.find({
         paymentId: payment._id,
         status: { $in: [RefundStatus.PROCESSING, RefundStatus.COMPLETED] },
       }).session(session);
       const existingSum = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
 
-      // Delegate final validation constraints (booking and sum checks)
       RefundValidationService.validateRefundCreationConstraints({
         bookingId: data.bookingId,
         paymentId: data.paymentId,
@@ -78,6 +72,8 @@ export class RefundLifecycleService {
         booking,
         existingSum,
       });
+
+      await validateSelectedRefund(booking, payment, data, existingSum, session);
 
       const refund = new Refund({
         bookingId: data.bookingId,
@@ -95,10 +91,7 @@ export class RefundLifecycleService {
     });
   }
 
-  /**
-   * Phase 1: Atomically locks and reserves the refund and parent payment/booking.
-   */
-  static async claimRefundRecord(id: string): Promise<{
+  static async claimRefundRecord(id: string, checkCancellationScope = true): Promise<{
     refund: IRefund;
     payment: any;
     booking: any;
@@ -129,7 +122,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Booking record not found');
       }
 
-      // Early integrity assertion (Run before database queries to prevent hangs / mock leakage)
       RefundValidationService.assertProductionRefundIntegrity(
         [id, refund.paymentId.toString(), payment.gatewayPaymentId, payment.gatewayOrderId],
         {
@@ -140,7 +132,6 @@ export class RefundLifecycleService {
         }
       );
 
-      // Fetch dynamic ticket/refund count state
       const ticketQuery: any = { bookingId: booking._id, scannedAt: { $ne: null } };
       if (refund.ticketIds && refund.ticketIds.length > 0) {
         ticketQuery._id = { $in: refund.ticketIds };
@@ -154,6 +145,8 @@ export class RefundLifecycleService {
         _id: { $ne: refund._id }
       }).session(session);
       const totalRefundedSoFar = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
+
+      if (checkCancellationScope) await validateSelectedRefund(booking, payment, refund, totalRefundedSoFar, session, true);
 
       return { refund, payment, booking, totalRefundedSoFar, scannedTicketsCount };
     });
@@ -263,11 +256,13 @@ export class RefundLifecycleService {
       } else if (cancelTickets) {
         if (freshBooking.status === BookingStatus.CONFIRMED) {
           if (refund.ticketIds && refund.ticketIds.length > 0) {
+            if (!session) throw new AppError('Selected-ticket refunds require a database transaction', 503);
             const cancelResult = await BookingLifecycleService.cancelSpecificTickets(
               bookingId,
               refund.ticketIds,
               actor,
-              session
+              session,
+              adminNotes || refund.reason
             );
             if (cancelResult && cancelResult.postCommitPayload) {
               cancelPostCommitPayload = cancelResult.postCommitPayload;

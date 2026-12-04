@@ -28,6 +28,7 @@ export async function generateTicketPDF(
     role?: 'purchaser' | 'attendee';
     targetTicketId?: string;
     userId?: string;
+    requireActiveTickets?: boolean;
   } = { role: "purchaser" }
 ): Promise<Buffer> {
   const role = options?.role ?? "purchaser";
@@ -61,10 +62,14 @@ export async function generateTicketPDF(
       }).sort({ createdAt: 1 });
     }
   } catch (err) {
-    if (role === "attendee") {
+    if (role === "attendee" || options?.requireActiveTickets) {
       throw err;
     }
     // Graceful fallback to empty list for purchaser
+  }
+
+  if (tickets.length === 0 && options?.requireActiveTickets) {
+    throw new Error("No active tickets are available for PDF generation");
   }
 
   // Fallback to a single placeholder ticket representing the booking if no records found

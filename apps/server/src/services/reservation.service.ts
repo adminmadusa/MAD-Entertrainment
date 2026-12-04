@@ -235,14 +235,15 @@ export class ReservationService {
   static async transitionForBooking(
     bookingId: Types.ObjectId | string,
     toStatus: ReservationStatus,
-    details: { paymentReference?: string; paymentId?: Types.ObjectId; correlationId?: string; reason?: string; includeTerminal?: boolean } = {},
+    details: { paymentReference?: string; paymentId?: Types.ObjectId; correlationId?: string; reason?: string; includeTerminal?: boolean; seatIds?: string[] } = {},
     session?: ClientSession
   ): Promise<IReservation[]> {
     const statusQuery = details.includeTerminal
       ? { $in: [...ACTIVE_RESERVATION_STATUSES, ReservationStatus.EXPIRED, ReservationStatus.FAILED] }
       : { $in: ACTIVE_RESERVATION_STATUSES };
 
-    const reservations = await Reservation.find({ bookingId, status: statusQuery }).session(session || null);
+    const seatFilter = details.seatIds ? { seatId: { $in: details.seatIds } } : {};
+    const reservations = await Reservation.find({ bookingId, status: statusQuery, ...seatFilter }).session(session || null);
     const transitioned: IReservation[] = [];
 
     for (const reservation of reservations) {

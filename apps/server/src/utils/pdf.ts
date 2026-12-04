@@ -16,6 +16,7 @@ export async function generateTicketPDF(
     role?: 'purchaser' | 'attendee';
     targetTicketId?: string;
     userId?: string;
+    requireActiveTickets?: boolean;
   } = { role: 'purchaser' }
 ): Promise<Buffer> {
   return generateModular(booking, event, options);

@@ -1,16 +1,17 @@
 import { IBooking } from '../../../models/booking.schema';
 import { ITicket } from '../../../models/ticket.schema';
+import type { BookingDetailsResponse, MyBookingsResponse, TicketAvailability } from '@mad/types';
 
-export interface BookingQueryResult {
+export interface BookingQueryResult extends Omit<BookingDetailsResponse, 'booking' | 'tickets'> {
   booking: IBooking;
   tickets: ITicket[];
-  ticketsReady: boolean;
+  ticketAvailability?: TicketAvailability;
 }
 
-export interface MyBookingsResult {
+export interface MyBookingsResult extends Omit<MyBookingsResponse, 'bookings' | 'tickets'> {
   bookings: IBooking[];
   tickets: ITicket[];
-  ticketsReadyMap: Record<string, boolean>;
+  ticketAvailabilityMap?: Record<string, TicketAvailability>;
 }
 
 export interface BookingAccessContext {

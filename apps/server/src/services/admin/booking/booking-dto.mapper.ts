@@ -69,6 +69,7 @@ export const mapBookingToAdminDTO = (booking: any, ticketsList: any[], auditLogs
       description: log.description,
     })),
     individualTickets: ticketsList.map((t: any) => ({
+      _id: t._id?.toString(),
       ticketId: t.ticketId,
       status: t.status || 'active',
       createdAt: t.createdAt.toISOString(),
