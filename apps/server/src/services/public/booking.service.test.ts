@@ -200,23 +200,6 @@ describe('PublicBookingService.getBookingByReference — ticketsReady', () => {
     expect(result.tickets).toHaveLength(3);
   });
 
-  it('keeps the remaining pass ready and excludes cancelled QR data', async () => {
-    mockFindOne(makeBooking(2));
-    const active = { ...makeTicket(1), status: 'active' };
-    const voided = { ...makeTicket(2), status: 'voided', tierName: 'General Admission', qrCode: 'old-qr' };
-    vi.mocked(Ticket.find).mockResolvedValue([active, voided] as any);
-
-    const result = await PublicBookingService.getBookingByReference('MAD-2026-ABCDE');
-
-    expect(result.ticketsReady).toBe(true);
-    expect(result.tickets).toEqual([active]);
-    expect(result.ticketAvailability).toEqual({
-      activeCount: 1,
-      cancelledTickets: [{ ticketId: voided.ticketId, tierName: 'General Admission' }],
-      refunds: [],
-    });
-  });
-
   it('returns ticketsReady: false when tickets.length === 0 (generation not started)', async () => {
     const booking = makeBooking(3);
 

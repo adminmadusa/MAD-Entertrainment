@@ -242,11 +242,8 @@ export class ReservationService {
       ? { $in: [...ACTIVE_RESERVATION_STATUSES, ReservationStatus.EXPIRED, ReservationStatus.FAILED] }
       : { $in: ACTIVE_RESERVATION_STATUSES };
 
-    const reservations = await Reservation.find({
-      bookingId,
-      status: statusQuery,
-      ...(details.seatIds && { seatId: { $in: details.seatIds } }),
-    }).session(session || null);
+    const seatFilter = details.seatIds ? { seatId: { $in: details.seatIds } } : {};
+    const reservations = await Reservation.find({ bookingId, status: statusQuery, ...seatFilter }).session(session || null);
     const transitioned: IReservation[] = [];
 
     for (const reservation of reservations) {

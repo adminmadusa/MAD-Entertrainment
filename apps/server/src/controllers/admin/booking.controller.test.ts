@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cancelBookingBodySchema } from '@mad/validations';
 import { cancelBooking } from './booking.controller';
 import { Booking } from '../../models/booking.schema';
 import { Payment } from '../../models/payment.schema';
@@ -127,6 +128,13 @@ describe('Admin Booking Controller — Cancellation & Refund Integration', () =>
       message: 'Cannot request refund for booking without payment',
     });
     expect(refundService.createRefund).not.toHaveBeenCalled();
+  });
+
+  it('validates explicit scope and prevents empty ticket selections', () => {
+    const ticketIds = ['507f1f77bcf86cd799439011'];
+    expect(cancelBookingBodySchema.safeParse({ scope: 'tickets', ticketIds }).success).toBe(true);
+    expect(cancelBookingBodySchema.safeParse({ scope: 'booking', ticketIds }).success).toBe(false);
+    expect(cancelBookingBodySchema.safeParse({ ticketIds: [] }).success).toBe(false);
   });
 
   it('cancels only selected tickets when no refund is requested', async () => {

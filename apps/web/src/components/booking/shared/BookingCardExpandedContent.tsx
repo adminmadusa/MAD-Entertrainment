@@ -2,24 +2,19 @@
 
 import dynamic from 'next/dynamic';
 import { TicketSummaryItem } from '@/components/booking/shared/TicketSummaryItem';
-import { BookingStatus, formatMoney } from '@mad/shared';
+import { BookingStatus } from '@mad/shared';
 import type { Booking, Ticket, Event } from '@mad/types';
 
 import { BookingDetailsGrid } from './BookingDetailsGrid';
 import { PaymentRecoveryBanner } from './PaymentRecoveryBanner';
 import { TicketStatusMessage } from './TicketStatusMessage';
+import { BookingTicketChanges } from './BookingTicketChanges';
 import { BookingCardQuickActions } from './BookingCardQuickActions';
 
 const EntryPassGrid = dynamic(
   () => import('@/components/booking/shared/EntryPassGrid').then((mod) => mod.EntryPassGrid),
   { ssr: false }
 );
-
-const refundLabels = {
-  requested: 'Refund requested',
-  processing: 'Refund processing',
-  completed: 'Refunded',
-};
 
 interface BookingCardExpandedContentProps {
   booking: Booking;
@@ -111,29 +106,7 @@ export function BookingCardExpandedContent({
           : 'space-y-4'
       }
     >
-      {availability && (cancellationCount > 0 || availability.refunds.length > 0) && (
-        <section aria-label="Ticket changes" className="space-y-2 rounded-xl border border-white/10 p-3 text-sm">
-          {cancellationCount > 0 && (
-            <>
-              <p>{availability.activeCount} active · {cancellationCount} cancelled</p>
-              <ul className="space-y-1 text-text-secondary">
-                {availability.cancelledTickets.map(ticket => (
-                  <li key={ticket.ticketId}>
-                    {ticket.tierName} · {ticket.seatId || ticket.ticketId} · Cancelled
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {availability.refunds.map((refund, index) => (
-            <p key={index}>
-              {refundLabels[refund.status]}
-              {' '}{formatMoney(refund.amount, refund.currency)}
-            </p>
-          ))}
-          {cancellationCount > 0 && availability.refunds.length === 0 && <p>No refund was issued.</p>}
-        </section>
-      )}
+      {availability && <BookingTicketChanges availability={availability} />}
       {renderTicketsOrStatus()}
 
       {booking.status === BookingStatus.CONFIRMED && booking.tickets && booking.tickets.length > 0 && (

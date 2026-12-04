@@ -1,6 +1,5 @@
-import type { BookingDetailsResponse, MyBookingsResponse } from '@mad/types';
 import { STORAGE_KEYS, STORAGE_VERSION } from '@mad/shared';
-import type { Booking, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse } from '@mad/types';
+import type { Booking, BookingDetailsResponse, MyBookingsResponse, DJOperator, Event, PaginatedDataResponse, PopupCampaign, PublicEventGalleryResponse } from '@mad/types';
 import { isTokenExpired } from '@mad/utils';
 import { CheckoutDetailsInput, ReserveTicketsInput } from '@mad/validations';
 

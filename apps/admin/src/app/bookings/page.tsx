@@ -44,7 +44,6 @@ function BookingsContent() {
   const [sortField, setSortField] = useState<'bookingId' | 'totalAmount' | 'createdAt' | null>(null);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  // Modal Control & Alerts
   const [isEditEmailOpen, setIsEditEmailOpen] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
@@ -56,7 +55,6 @@ function BookingsContent() {
     if (querySearch) setSearch(querySearch);
   }, [searchParams]);
 
-  // Combined feedback auto-dismiss timer
   useEffect(() => {
     const sTimer = successToast ? setTimeout(() => setSuccessToast(null), 4000) : null;
     const eTimer = errorToast ? setTimeout(() => setErrorToast(null), 4000) : null;

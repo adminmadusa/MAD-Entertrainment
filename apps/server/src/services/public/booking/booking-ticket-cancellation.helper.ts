@@ -6,6 +6,8 @@ import { Event } from '../../../models/event.schema';
 import { Refund } from '../../../models/refund.schema';
 import { SeatLayout } from '../../../models/seat-layout.schema';
 import { Ticket } from '../../../models/ticket.schema';
+import { runInTransaction } from '../../../utils/transaction';
+import { BookingSideEffectsService } from './booking-side-effects.service';
 import { ReservationService } from '../../reservation.service';
 
 export async function cancelSpecificTicketsHelper(
@@ -156,4 +158,32 @@ export async function cancelSpecificTicketsHelper(
       shouldSendCancellationEmail: false,
     },
   };
+}
+
+export async function getPreviouslyReleasedAdmissions(bookingId: Types.ObjectId, session?: ClientSession) {
+  const previouslyVoided = await Ticket.find({ bookingId, status: 'voided' }).session(session || null);
+  const releasedByTier = new Map<string, number>();
+  let released = 0;
+  for (const ticket of previouslyVoided) {
+    const admissions = ticket.admits || 1;
+    releasedByTier.set(ticket.tier, (releasedByTier.get(ticket.tier) ?? 0) + admissions);
+    released += admissions;
+  }
+  return { released, releasedByTier };
+}
+
+export async function cancelSelectedTickets(
+  bookingId: string,
+  ticketIds: string[],
+  actor: { id: string; role: string },
+  reason?: string
+) {
+  const result = await runInTransaction((session) => {
+    if (!session) throw new AppError('Ticket cancellation requires a database transaction', 503);
+    return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, session, reason, true);
+  });
+  if (result.postCommitPayload) {
+    await BookingSideEffectsService.executeCancelBookingSideEffects(result.postCommitPayload);
+  }
+  return result.booking;
 }

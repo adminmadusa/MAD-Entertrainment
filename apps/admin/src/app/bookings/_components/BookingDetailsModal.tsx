@@ -185,13 +185,7 @@ export default function BookingDetailsModal({
             type="button"
             variant="danger"
             size="sm"
-            onClick={() => {
-              if (selectedTicketIds.length > 0 && !allActiveSelected) {
-                onCancelClick(selectedTicketIds);
-              } else {
-                onCancelClick();
-              }
-            }}
+            onClick={() => onCancelClick(allActiveSelected || !selectedTicketIds.length ? undefined : selectedTicketIds)}
             className={`flex-1 py-2 rounded-xl text-xs font-semibold ${
               selectedTicketIds.length > 0
                 ? 'bg-yellow-500/80 hover:bg-yellow-500 border-yellow-500/50 shadow-[0_0_15px_rgba(234,179,8,0.3)]'

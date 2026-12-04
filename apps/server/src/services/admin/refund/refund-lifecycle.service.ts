@@ -1,4 +1,4 @@
-import { Types, type ClientSession } from 'mongoose';
+import { Types } from 'mongoose';
 import { BookingStatus, PaymentStatus, RefundStatus, isFullRefund } from '@mad/shared';
 
 import { AppError } from '../../../middleware/error.middleware';
@@ -10,28 +10,9 @@ import { runInTransaction } from '../../../utils/transaction';
 import { BookingLifecycleService } from '../../public/booking/booking-lifecycle.service';
 import { cancelBooking } from '../booking.service';
 import { RefundValidationService } from './refund-validation.service';
-
-async function assertSelectedRefundScope(
-  bookingId: Types.ObjectId,
-  ticketIds: string[],
-  fullRefund: boolean,
-  session: ClientSession | undefined,
-) {
-  const ids = [...new Set(ticketIds.map(String))];
-  const active = { bookingId, status: 'active' };
-  const selected = await Ticket.countDocuments({ ...active, _id: { $in: ids } }).session(session || null);
-  if (selected !== ids.length) throw AppError.badRequest('One or more selected tickets are no longer active');
-  const allSelected = selected === await Ticket.countDocuments(active).session(session || null);
-  if (fullRefund && !allSelected) {
-    throw AppError.badRequest('A full refund must include all remaining tickets');
-  }
-  if (allSelected && !fullRefund) throw AppError.badRequest('Use Cancel Entire Booking to cancel all remaining tickets');
-}
+import { validateSelectedRefund } from './refund-ticket-scope';
 
 export class RefundLifecycleService {
-  /**
-   * Creates a new Refund request record inside a transaction.
-   */
   static async createRefundRecord(data: {
     bookingId: string;
     paymentId: string;
@@ -52,7 +33,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Payment record not found');
       }
 
-      // Delegate payment validation constraints (early validation check)
       RefundValidationService.validateRefundCreationConstraints({
         bookingId: data.bookingId,
         paymentId: data.paymentId,
@@ -70,7 +50,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Booking record not found');
       }
 
-      // Check for existing refund request with same idempotency key if provided
       const existingRefund = await Refund.findOne({
         idempotencyKey: String(data.idempotencyKey),
         status: { $in: [RefundStatus.REQUESTED, RefundStatus.PROCESSING, RefundStatus.COMPLETED] },
@@ -79,14 +58,12 @@ export class RefundLifecycleService {
         return existingRefund;
       }
 
-      // Fetch existing refunds to compute cumulative balance
       const existingRefunds = await Refund.find({
         paymentId: payment._id,
         status: { $in: [RefundStatus.PROCESSING, RefundStatus.COMPLETED] },
       }).session(session);
       const existingSum = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
 
-      // Delegate final validation constraints (booking and sum checks)
       RefundValidationService.validateRefundCreationConstraints({
         bookingId: data.bookingId,
         paymentId: data.paymentId,
@@ -96,11 +73,7 @@ export class RefundLifecycleService {
         existingSum,
       });
 
-      if (data.cancelTickets && data.ticketIds?.length) {
-        await assertSelectedRefundScope(
-          booking._id as Types.ObjectId, data.ticketIds, isFullRefund(existingSum, data.amount, payment.amount), session,
-        );
-      }
+      await validateSelectedRefund(booking, payment, data, existingSum, session);
 
       const refund = new Refund({
         bookingId: data.bookingId,
@@ -118,9 +91,6 @@ export class RefundLifecycleService {
     });
   }
 
-  /**
-   * Phase 1: Atomically locks and reserves the refund and parent payment/booking.
-   */
   static async claimRefundRecord(id: string, checkCancellationScope = true): Promise<{
     refund: IRefund;
     payment: any;
@@ -152,7 +122,6 @@ export class RefundLifecycleService {
         throw AppError.notFound('Booking record not found');
       }
 
-      // Early integrity assertion (Run before database queries to prevent hangs / mock leakage)
       RefundValidationService.assertProductionRefundIntegrity(
         [id, refund.paymentId.toString(), payment.gatewayPaymentId, payment.gatewayOrderId],
         {
@@ -163,7 +132,6 @@ export class RefundLifecycleService {
         }
       );
 
-      // Fetch dynamic ticket/refund count state
       const ticketQuery: any = { bookingId: booking._id, scannedAt: { $ne: null } };
       if (refund.ticketIds && refund.ticketIds.length > 0) {
         ticketQuery._id = { $in: refund.ticketIds };
@@ -178,17 +146,7 @@ export class RefundLifecycleService {
       }).session(session);
       const totalRefundedSoFar = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
 
-      if (checkCancellationScope && refund.cancelTickets && refund.ticketIds?.length) {
-        if (!session) throw new AppError('Selected-ticket refunds require a database transaction', 503);
-        await assertSelectedRefundScope(
-          booking._id as Types.ObjectId,
-          refund.ticketIds.map(String),
-          isFullRefund(totalRefundedSoFar, refund.amount, payment.amount),
-          session,
-        );
-        booking.bookingVersion += 1;
-        await booking.save({ session });
-      }
+      if (checkCancellationScope) await validateSelectedRefund(booking, payment, refund, totalRefundedSoFar, session, true);
 
       return { refund, payment, booking, totalRefundedSoFar, scannedTicketsCount };
     });
