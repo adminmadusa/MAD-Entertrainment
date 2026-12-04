@@ -150,6 +150,7 @@ export default function BookingDetailsModal({
       <BookingTicketDetails
         tickets={booking.tickets}
         totalAmount={booking.totalAmount}
+        currency={booking.currency}
       />
 
       {booking.status === BookingStatus.CANCELLED && booking.cancellationReason && (

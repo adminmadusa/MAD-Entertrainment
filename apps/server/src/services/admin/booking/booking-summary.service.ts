@@ -1,6 +1,7 @@
-import mongoose from 'mongoose';
+import mongoose, { type PipelineStage } from 'mongoose';
 
-import { BookingStatus, PaymentStatus } from '@mad/shared';
+import { BookingStatus, PaymentStatus, RefundStatus, fromMinorUnits, toMinorUnits } from '@mad/shared';
+import type { BookingRevenueByCurrency } from '@mad/types';
 
 import { Booking } from '../../../models/booking.schema';
 import { Payment } from '../../../models/payment.schema';
@@ -9,13 +10,54 @@ import { Ticket } from '../../../models/ticket.schema';
 import type { BookingsSummaryResponse } from '../../../types/admin/booking.types';
 import { CacheService } from '../../cache.service';
 
+function currencyOrNull(path: string) {
+  return {
+    $let: {
+      vars: { code: { $toUpper: { $trim: { input: { $ifNull: [path, ''] } } } } },
+      in: { $cond: [{ $regexMatch: { input: '$$code', regex: '^[A-Z]{3}$' } }, '$$code', null] },
+    },
+  };
+}
+
+const bookingLookup: PipelineStage.Lookup = {
+  $lookup: { from: 'bookings', localField: 'bookingId', foreignField: '_id', as: 'booking' },
+};
+
+type CurrencyTotal = { _id: string | null; amount: number };
+
+function summarizeRevenue(payments: CurrencyTotal[], refunds: CurrencyTotal[]) {
+  const currencies = new Map<string, BookingRevenueByCurrency>();
+  const add = ({ _id, amount }: CurrencyTotal, field: 'grossRevenue' | 'refundAmount') => {
+    if (!_id) return;
+    const total = currencies.get(_id) ?? { currency: _id, grossRevenue: 0, refundAmount: 0, netRevenue: 0 };
+    total[field] = fromMinorUnits(toMinorUnits(amount));
+    total.netRevenue = fromMinorUnits(toMinorUnits(total.grossRevenue) - toMinorUnits(total.refundAmount));
+    currencies.set(_id, total);
+  };
+
+  payments.forEach(total => add(total, 'grossRevenue'));
+  refunds.forEach(total => add(total, 'refundAmount'));
+  const revenueByCurrency = [...currencies.values()].sort((a, b) => a.currency.localeCompare(b.currency));
+  const hasUnclassifiedRevenue = [...payments, ...refunds].some(total => !total._id && total.amount !== 0);
+  const singleCurrency = !hasUnclassifiedRevenue && revenueByCurrency.length === 1 ? revenueByCurrency[0] : undefined;
+
+  return {
+    revenueByCurrency,
+    hasUnclassifiedRevenue,
+    grossRevenue: singleCurrency?.grossRevenue ?? 0,
+    refundAmount: singleCurrency?.refundAmount ?? 0,
+    netRevenue: singleCurrency?.netRevenue ?? 0,
+    revenue: singleCurrency?.netRevenue ?? 0,
+  };
+}
+
 /**
  * Fetch booking summary stats, optionally filtered by event ID.
  */
 export const getBookingsSummary = async (
   eventId?: string
 ): Promise<BookingsSummaryResponse & { grossRevenue: number; refundAmount: number; netRevenue: number }> => {
-  const cacheKey = eventId ? `bookings:summary:event:${eventId}` : 'bookings:summary:global';
+  const cacheKey = eventId ? `bookings:summary:v2:event:${eventId}` : 'bookings:summary:v2:global';
   const cached = await CacheService.get(cacheKey);
   if (cached) {
     return cached as any;
@@ -78,78 +120,46 @@ export const getBookingsSummary = async (
     cancelled: 0,
   };
 
-  // Gross Revenue aggregate using Payment record as source of truth
-  const paymentAggPipeline: any[] = [
-    {
-      $match: {
-        status: { $in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED] },
-      },
-    },
-    {
-      $lookup: {
-        from: 'bookings',
-        localField: 'bookingId',
-        foreignField: '_id',
-        as: 'booking',
-      },
-    },
-    { $unwind: '$booking' },
-  ];
-
-  if (eventId) {
-    paymentAggPipeline.push({
-      $match: {
-        'booking.eventId': new mongoose.Types.ObjectId(eventId),
-      },
-    });
-  }
-
-  paymentAggPipeline.push({
-    $group: {
-      _id: null,
-      totalGross: { $sum: '$amount' },
-    },
-  });
-
-  const paymentAgg = await Payment.aggregate(paymentAggPipeline);
-  const grossRevenue = paymentAgg[0]?.totalGross || 0;
-
-  // Refund Amount aggregate using Refund record as source of truth
-  const refundAggPipeline: any[] = [];
-  if (eventId) {
-    refundAggPipeline.push(
-      {
-        $lookup: {
-          from: 'bookings',
-          localField: 'bookingId',
-          foreignField: '_id',
-          as: 'booking',
-        },
-      },
-      { $unwind: '$booking' },
+  const eventFilter: PipelineStage.Match[] = eventId
+    ? [{ $match: { 'booking.eventId': new mongoose.Types.ObjectId(eventId) } }]
+    : [];
+  const [payments, refunds] = await Promise.all([
+    Payment.aggregate<CurrencyTotal>([
       {
         $match: {
-          'booking.eventId': new mongoose.Types.ObjectId(eventId),
-          status: 'completed',
+          $or: [
+            { status: { $in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED] } },
+            { status: PaymentStatus.CANCELLED, paidAt: { $type: 'date' } },
+          ],
         },
-      }
-    );
-  } else {
-    refundAggPipeline.push({
-      $match: { status: 'completed' },
-    });
-  }
-  refundAggPipeline.push({
-    $group: {
-      _id: null,
-      totalRefunded: { $sum: '$amount' },
-    },
-  });
-
-  const refundAgg = await Refund.aggregate(refundAggPipeline);
-  const refundAmount = refundAgg[0]?.totalRefunded || 0;
-
-  const netRevenue = grossRevenue - refundAmount;
+      },
+      bookingLookup,
+      { $unwind: { path: '$booking', preserveNullAndEmptyArrays: true } },
+      ...eventFilter,
+      {
+        $group: {
+          _id: { $ifNull: [currencyOrNull('$currency'), currencyOrNull('$booking.currency')] },
+          amount: { $sum: '$amount' },
+        },
+      },
+    ]),
+    Refund.aggregate<CurrencyTotal>([
+      { $match: { status: RefundStatus.COMPLETED } },
+      bookingLookup,
+      { $unwind: { path: '$booking', preserveNullAndEmptyArrays: true } },
+      ...eventFilter,
+      { $lookup: { from: 'payments', localField: 'paymentId', foreignField: '_id', as: 'payment' } },
+      { $unwind: { path: '$payment', preserveNullAndEmptyArrays: true } },
+      {
+        $group: {
+          // Legacy refunds could inherit the schema's USD default instead of the original payment currency.
+          _id: { $ifNull: [currencyOrNull('$payment.currency'), currencyOrNull('$booking.currency')] },
+          amount: { $sum: '$amount' },
+        },
+      },
+    ]),
+  ]);
+  const revenue = summarizeRevenue(payments, refunds);
 
   const ticketMatchStage: any = { scannedAt: { $ne: null } };
   if (eventId) {
@@ -171,10 +181,7 @@ export const getBookingsSummary = async (
   const result = {
     totalBookings: bookingStats.totalBookings,
     totalTickets: bookingStats.totalTickets,
-    grossRevenue,
-    refundAmount,
-    netRevenue,
-    revenue: netRevenue, // Compatibility mapping
+    ...revenue,
     confirmed: bookingStats.confirmed,
     pending: bookingStats.pending,
     cancelled: bookingStats.cancelled,

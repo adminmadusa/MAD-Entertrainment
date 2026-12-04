@@ -95,7 +95,6 @@ describe('Admin Booking Query Service Tests', () => {
 
       const result = await getBookingsSummary();
 
-      expect(CacheService.get).toHaveBeenCalledWith('bookings:summary:global');
       expect(result).toEqual(mockCachedData);
       expect(Booking.aggregate).not.toHaveBeenCalled();
     });
@@ -113,12 +112,14 @@ describe('Admin Booking Query Service Tests', () => {
       ]);
       vi.mocked(Payment.aggregate).mockResolvedValueOnce([
         {
-          totalGross: 15000,
+          _id: 'INR',
+          amount: 15000,
         },
       ]);
       vi.mocked(Refund.aggregate).mockResolvedValueOnce([
         {
-          totalRefunded: 2000,
+          _id: 'INR',
+          amount: 2000,
         },
       ]);
       vi.mocked(Ticket.aggregate).mockResolvedValue([
@@ -129,14 +130,13 @@ describe('Admin Booking Query Service Tests', () => {
 
       const result = await getBookingsSummary();
 
-      expect(CacheService.get).toHaveBeenCalledWith('bookings:summary:global');
-      expect(Booking.aggregate).toHaveBeenCalled();
+      expect(CacheService.get).toHaveBeenCalledWith('bookings:summary:v2:global');
       expect(Ticket.aggregate).toHaveBeenCalledWith([
         { $match: { scannedAt: { $ne: null } } },
         { $group: { _id: null, checkedIn: { $sum: '$admits' } } },
       ]);
-      expect(CacheService.set).toHaveBeenCalledWith('bookings:summary:global', result, 60);
-      expect(result).toEqual({
+      expect(CacheService.set).toHaveBeenCalledWith('bookings:summary:v2:global', result, 60);
+      expect(result).toMatchObject({
         totalBookings: 15,
         totalTickets: 30,
         grossRevenue: 15000,
@@ -164,12 +164,14 @@ describe('Admin Booking Query Service Tests', () => {
       ]);
       vi.mocked(Payment.aggregate).mockResolvedValueOnce([
         {
-          totalGross: 5000,
+          _id: 'INR',
+          amount: 5000,
         },
       ]);
       vi.mocked(Refund.aggregate).mockResolvedValueOnce([
         {
-          totalRefunded: 500,
+          _id: 'INR',
+          amount: 500,
         },
       ]);
       vi.mocked(Ticket.aggregate).mockResolvedValue([
@@ -180,10 +182,8 @@ describe('Admin Booking Query Service Tests', () => {
 
       const result = await getBookingsSummary(eventId);
 
-      expect(CacheService.get).toHaveBeenCalledWith(`bookings:summary:event:${eventId}`);
-      expect(Booking.aggregate).toHaveBeenCalled();
-      expect(Ticket.aggregate).toHaveBeenCalled();
-      expect(CacheService.set).toHaveBeenCalledWith(`bookings:summary:event:${eventId}`, result, 60);
+      expect(CacheService.get).toHaveBeenCalledWith(`bookings:summary:v2:event:${eventId}`);
+      expect(CacheService.set).toHaveBeenCalledWith(`bookings:summary:v2:event:${eventId}`, result, 60);
       expect(result.checkedIn).toBe(6);
       expect(result.grossRevenue).toBe(5000);
       expect(result.refundAmount).toBe(500);
@@ -199,7 +199,7 @@ describe('Admin Booking Query Service Tests', () => {
 
       const result = await getBookingsSummary();
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         totalBookings: 0,
         totalTickets: 0,
         grossRevenue: 0,

@@ -79,6 +79,7 @@ export class RefundLifecycleService {
         bookingId: data.bookingId,
         paymentId: data.paymentId,
         amount: data.amount,
+        currency: payment.currency || booking.currency,
         reason: data.reason,
         status: RefundStatus.REQUESTED,
         idempotencyKey: data.idempotencyKey,

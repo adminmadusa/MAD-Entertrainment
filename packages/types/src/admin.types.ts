@@ -128,10 +128,23 @@ export interface NormalizedBookingDetail {
   event: EventSummary | null;
 }
 
+export interface BookingRevenueByCurrency {
+  currency: string;
+  grossRevenue: number;
+  refundAmount: number;
+  netRevenue: number;
+}
+
 export interface BookingsSummaryResponse {
   totalBookings: number;
   totalTickets: number;
+  /** Legacy single-currency value. Use revenueByCurrency for display. */
   revenue: number;
+  grossRevenue?: number;
+  refundAmount?: number;
+  netRevenue?: number;
+  revenueByCurrency?: BookingRevenueByCurrency[];
+  hasUnclassifiedRevenue?: boolean;
   confirmed: number;
   pending: number;
   cancelled: number;

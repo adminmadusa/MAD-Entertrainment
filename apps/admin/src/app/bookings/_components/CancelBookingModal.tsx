@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { AdminBooking } from '@/lib/api/admin/booking.service';
+import { formatMoney } from '@mad/shared';
 import { Modal, Button } from '@mad/ui';
 
 export interface CancelBookingModalProps {
@@ -75,7 +76,7 @@ export default function CancelBookingModal({
           </label>
           {requestRefund && (
             <>
-              <p className="text-xs text-text-muted mb-2">Max limit: ₹{booking.totalAmount}</p>
+              <p className="text-xs text-text-muted mb-2">Max limit: {formatMoney(booking.totalAmount, booking.currency)}</p>
               <input
                 aria-label="Refund amount"
                 type="number"

@@ -2,7 +2,7 @@
 
 
 import { AdminBooking } from '@/lib/api/admin/booking.service';
-import { BookingStatus, getBookingStatusLabel } from '@mad/shared';
+import { BookingStatus, formatMoney, getBookingStatusLabel } from '@mad/shared';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, EmptyState, TablePagination, Button } from '@mad/ui';
 import { Search } from '@mad/ui/icons';
 import { formatDateTime } from '@mad/utils';
@@ -97,7 +97,7 @@ export default function BookingsTable({
             {(booking.eventId as { title?: string })?.title ?? '—'}
           </TableCell>
           <TableCell className="py-4 px-4 text-text-primary font-medium">
-            ₹{booking.totalAmount.toLocaleString('en-IN')}
+            {formatMoney(booking.totalAmount, booking.currency)}
           </TableCell>
           <TableCell className="py-4 px-4">
             <span

@@ -207,6 +207,8 @@ flowchart LR
 
 The admin cancellation contract distinguishes whole bookings from selected ticket IDs. Admin actions without a refund and approved refunds use the booking lifecycle service for ticket and inventory changes. Selected cancellation keeps the booking confirmed while active tickets remain. Booking lookup and history share the server's ticket availability summary. Cancelled entries contain display metadata and exclude QR payloads.
 
+The Admin Bookings summary groups captured payments and completed refunds by currency. The summary uses the original payment or booking to resolve historical refund currency. Admin renders each currency total with the shared money formatter.
+
 ### Admin operations and background delivery
 
 | Workflow | Source entry points |

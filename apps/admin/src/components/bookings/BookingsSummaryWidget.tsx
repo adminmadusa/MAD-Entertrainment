@@ -1,22 +1,16 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { formatMoney } from '@mad/shared';
+import type { BookingsSummaryResponse } from '@mad/types';
 
-interface BookingsSummaryProps {
-  totalBookings: number;
-  totalTickets: number;
-  revenue: number;
-  confirmed: number;
-  pending: number;
-  cancelled: number;
-  checkedIn: number;
-  isLoading?: boolean;
-}
+type BookingsSummaryProps = BookingsSummaryResponse & { isLoading?: boolean };
 
 export default function BookingsSummaryWidget({
   totalBookings = 0,
   totalTickets = 0,
-  revenue = 0,
+  revenueByCurrency,
+  hasUnclassifiedRevenue = false,
   confirmed = 0,
   pending = 0,
   cancelled = 0,
@@ -72,11 +66,22 @@ export default function BookingsSummaryWidget({
         className="relative overflow-hidden glass rounded-2xl border border-border-subtle p-6 hover:border-accent-purple/40 hover:shadow-glow-sm transition-all group"
       >
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-accent-purple/10 to-yellow-500/5 rounded-bl-full pointer-events-none" />
-        <p className="text-text-muted text-xs uppercase tracking-wider font-semibold">Total Revenue</p>
-        <p className="text-2xl font-black mt-2 text-white group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-yellow-300 transition-all duration-300">
-          ₹{revenue.toLocaleString('en-IN')}
-        </p>
-        <p className="text-[10px] text-text-muted mt-3">From confirmed bookings</p>
+        <p className="text-text-muted text-xs uppercase tracking-wider font-semibold">Net Revenue</p>
+        {revenueByCurrency?.length === 0 && !hasUnclassifiedRevenue && (
+          <p className="mt-2 text-sm text-text-secondary">No revenue</p>
+        )}
+        {revenueByCurrency === undefined && <p className="mt-2 text-sm text-text-secondary">Revenue unavailable</p>}
+        <ul className="mt-2 space-y-2">
+          {revenueByCurrency?.map(({ currency, netRevenue }) => (
+            <li key={currency} className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <span className="text-xl font-black text-white">{formatMoney(netRevenue, currency)}</span>
+              <span className="text-xs text-text-secondary">{currency}</span>
+            </li>
+          ))}
+        </ul>
+        {hasUnclassifiedRevenue && (
+          <p className="mt-2 text-xs text-yellow-400">Some amounts have no currency and are excluded.</p>
+        )}
       </motion.div>
 
       {/* CARD 2: BOOKINGS OVERVIEW (WITH STATUS BREAKDOWNS) */}

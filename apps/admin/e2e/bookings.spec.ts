@@ -61,7 +61,11 @@ test.beforeEach(async ({ page }) => {
         data: {
           totalBookings: 1,
           totalTickets: 2,
-          revenue: 3000,
+          revenue: 0,
+          revenueByCurrency: [
+            { currency: 'INR', grossRevenue: 3000, refundAmount: 0, netRevenue: 3000 },
+            { currency: 'USD', grossRevenue: 400, refundAmount: 0, netRevenue: 400 },
+          ],
           confirmed: 1,
           pending: 0,
           cancelled: 0,
@@ -82,8 +86,8 @@ test.beforeEach(async ({ page }) => {
             _id: 'booking-123',
             bookingId: 'MAD-2026-TEST',
             status: 'confirmed',
-            totalAmount: 3000,
-            currency: 'INR',
+            totalAmount: 400,
+            currency: 'USD',
             mode: 'online',
             createdAt: '2026-06-07T12:00:00Z',
             eventId: {
@@ -100,13 +104,16 @@ test.beforeEach(async ({ page }) => {
               keepUpdated: true,
               sendBestEvents: false,
             },
-            tickets: [{ tierName: 'VIP Pass', quantity: 2, price: 1500 }],
+            tickets: [{ tierName: 'VIP Pass', quantity: 2, price: 200 }],
             totalTickets: 2,
             ticketsScanned: 1,
             ticketsRemaining: 1,
             attendanceStatus: 'PARTIALLY_ATTENDED',
             auditHistory: [],
-            individualTickets: [],
+            individualTickets: [
+              { _id: '507f1f77bcf86cd799439011', ticketId: 'TKT-MAD-2026-TEST-001', status: 'active', createdAt: '2026-06-07T12:00:00Z' },
+              { _id: '507f1f77bcf86cd799439012', ticketId: 'TKT-MAD-2026-TEST-002', status: 'active', createdAt: '2026-06-07T12:00:00Z' },
+            ],
           },
         ],
         pagination: { page: 1, limit: 15, total: 1, totalPages: 1 },
@@ -124,8 +131,9 @@ test('bookings page renders correct components, widgets, and rows', async ({ pag
   await expect(page.locator('input[placeholder="Search by reference or email..."]')).toBeVisible();
 
   // Verify summary widgets render using first() to avoid potential duplicate text matches
-  await expect(page.locator('p:text("Total Revenue")').first()).toBeVisible();
-  await expect(page.locator('p:text("₹3,000")').first()).toBeVisible();
+  await expect(page.locator('p:text("Net Revenue")').first()).toBeVisible();
+  await expect(page.getByText('₹3,000', { exact: true })).toBeVisible();
+  await expect(page.getByText('USD', { exact: true })).toBeVisible();
   await expect(page.locator('p:text("Total Bookings")').first()).toBeVisible();
   await expect(page.locator('p:text("Total Tickets")').first()).toBeVisible();
   await expect(page.locator('p:text("Checked In")').first()).toBeVisible();
@@ -137,7 +145,7 @@ test('bookings page renders correct components, widgets, and rows', async ({ pag
   await expect(bookingRow.locator('text=John Doe')).toBeVisible();
   await expect(bookingRow.locator('text=john.doe@example.com')).toBeVisible();
   await expect(bookingRow.locator('text=Summer Solstice 2026')).toBeVisible();
-  await expect(bookingRow.locator('text=₹3,000')).toBeVisible();
+  await expect(bookingRow.getByText('$400', { exact: true })).toBeVisible();
   await expect(bookingRow.locator('text=Confirmed')).toBeVisible();
 });
 
@@ -150,7 +158,7 @@ test('booking detail modal and email correction modal interactions', async ({ pa
   await bookingRow.click();
 
   // Verify booking detail modal opens and shows fields
-  const detailModal = page.locator('div.fixed.inset-0.bg-black\\/60');
+  const detailModal = page.getByRole('dialog', { name: 'Booking ID' });
   await expect(detailModal).toBeVisible();
   await expect(detailModal.locator('h3:text("MAD-2026-TEST")')).toBeVisible();
   await expect(detailModal.locator('text=Customer Info')).toBeVisible();
@@ -167,7 +175,7 @@ test('booking detail modal and email correction modal interactions', async ({ pa
   await editEmailBtn.click();
 
   // Verify email correction modal opens
-  const correctionModal = page.locator('div.fixed.inset-0.bg-black\\/60').nth(1); // Second overlay/modal layer
+  const correctionModal = page.getByRole('dialog', { name: 'Correct Booking Email' });
   await expect(correctionModal).toBeVisible();
   await expect(correctionModal.locator('h3:text("Correct Booking Email")')).toBeVisible();
   await expect(correctionModal.locator('input[type="email"]')).toBeVisible();
@@ -181,3 +189,32 @@ test('booking detail modal and email correction modal interactions', async ({ pa
   await detailModal.locator('button:has-text("Close")').click();
   await expect(detailModal).not.toBeVisible();
 });
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  test(`cancel request keeps its selected ticket and currency at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.route('**/api/admin/bookings/booking-123/cancel', route => route.fulfill({
+      status: 200,
+      json: { success: true },
+    }));
+    await page.goto('/bookings');
+    await page.getByRole('row').filter({ hasText: 'MAD-2026-TEST' }).click();
+    await page.getByRole('checkbox', { name: 'Select ticket TKT-MAD-2026-TEST-001' }).check();
+    await page.getByRole('button', { name: 'Cancel 1 Selected Tickets' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Cancel Selected Tickets' });
+    await dialog.getByRole('checkbox', { name: 'Request Refund' }).check();
+    await expect(dialog.getByText('Max limit: $400')).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'Request Refund' }).uncheck();
+
+    const request = page.waitForRequest(candidate =>
+      candidate.method() === 'PATCH' && candidate.url().endsWith('/booking-123/cancel')
+    );
+    await dialog.getByRole('button', { name: 'Cancel without refund' }).click();
+    expect((await request).postDataJSON()).toEqual({
+      scope: 'tickets',
+      ticketIds: ['507f1f77bcf86cd799439011'],
+      reason: '',
+    });
+  });
+}
