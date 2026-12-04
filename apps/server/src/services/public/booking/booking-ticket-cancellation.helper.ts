@@ -59,7 +59,7 @@ export async function cancelSpecificTicketsHelper(
     }
   }
 
-  if (actor.role !== AdminRole.SUPER_ADMIN && ticketsToCancel.some(ticket => ticket.scannedAt != null)) {
+  if (actor?.role !== AdminRole.SUPER_ADMIN && ticketsToCancel.some(ticket => ticket.scannedAt != null)) {
     throw AppError.badRequest(
       'Cancellation blocked: Selected tickets are checked-in. Only super_admin can cancel checked-in tickets.'
     );
@@ -154,7 +154,7 @@ export async function cancelSpecificTicketsHelper(
       reason: reason || 'Selected tickets cancelled',
       releasedSeatIds: seatIds,
       cancelledTicketIds: ticketsToCancel.map(ticket => ticket.ticketId),
-      actorId: actor.id,
+      actorId: actor?.id,
       shouldSendCancellationEmail: false,
     },
   };
