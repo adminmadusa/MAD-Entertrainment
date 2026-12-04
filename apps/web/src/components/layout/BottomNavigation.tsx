@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import React, { Suspense } from 'react';
 
-import { useBottomInset } from '@/components/layout/use-bottom-inset';
+import { useFixedSurfaceInset } from '@/components/layout/use-fixed-surface-inset';
 import { useAuthModal } from '@/providers/AuthModalProvider';
 import { useAuth } from '@/providers/AuthProvider';
 import { CalendarIcon } from '@mad/ui';
@@ -22,13 +22,6 @@ export function shouldShowBottomNav(pathname: string | null): boolean {
   return !!path && (PRIMARY_ROUTES.includes(path) || path.startsWith('/dashboard/'));
 }
 
-export function BottomNavigationSpacer() {
-  const pathname = usePathname();
-  if (!shouldShowBottomNav(pathname)) return null;
-
-  return <div className="h-[calc(var(--web-navigation-height,calc(4rem+env(safe-area-inset-bottom)))+var(--web-consent-height,0px))] md:hidden" aria-hidden="true" />;
-}
-
 // ─── Main Component ───────────────────────────────────────────
 
 function BottomNavigationContent() {
@@ -38,7 +31,7 @@ function BottomNavigationContent() {
   const searchParams = useSearchParams();
 
   const showBottomNav = shouldShowBottomNav(pathname);
-  const navRef = useBottomInset<HTMLElement>('navigation', showBottomNav);
+  const navRef = useFixedSurfaceInset<HTMLElement>('navigation', showBottomNav);
   if (!showBottomNav) return null;
 
   const isHomeActive = pathname === '/';

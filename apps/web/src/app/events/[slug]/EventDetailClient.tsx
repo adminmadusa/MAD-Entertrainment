@@ -100,7 +100,7 @@ export default function EventDetailClient({ slug, initialEvent }: EventDetailCli
   const ticketsLeft = Math.max(0, totalCapacity - soldCount);
   return (
     <div className="bg-background text-white relative lg:pb-12">
-      <div className="container-mad max-w-6xl px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 md:pt-28">
+      <div className="container-mad max-w-6xl px-4 sm:px-6 lg:px-8 pt-[max(5rem,var(--web-navigation-header-height,0px))] sm:pt-24 md:pt-28">
         <EventHeroBanner
           event={event}
           heroImageRef={heroImageRef}

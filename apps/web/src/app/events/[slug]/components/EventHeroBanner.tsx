@@ -30,7 +30,8 @@ export function EventHeroBanner({
   return (
     <div className="space-y-6">
       {/* Cinematic Banner Card */}
-      <div className="relative w-full aspect-[16/9] sm:aspect-[2.2/1] max-h-[420px] rounded-2xl md:rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-surface-elevated">
+      <div className="relative grid w-full min-w-0 grid-cols-1 rounded-2xl md:rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-surface-elevated">
+        <div aria-hidden="true" className="col-start-1 row-start-1 aspect-[16/9] max-h-[420px] sm:aspect-[2.2/1]" />
         {event.bannerImage?.url ? (
           <div ref={heroImageRef} className="absolute inset-0" style={{ transformOrigin: 'center' }}>
             <ImageWrapper
@@ -43,19 +44,19 @@ export function EventHeroBanner({
             />
           </div>
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-accent-purple/20 via-background to-accent-pink/10 flex items-center justify-center">
-            <span className="text-4xl font-extrabold text-white/20">{event.title}</span>
+          <div className="absolute inset-0 bg-gradient-to-br from-accent-purple/20 via-background to-accent-pink/10 flex items-center justify-center">
+            <span className="min-w-0 break-words text-4xl font-extrabold text-white/20">{event.title}</span>
           </div>
         )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
         {/* Top Action Bar */}
-        <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-20 pointer-events-none">
-          <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="relative z-20 col-start-1 row-start-1 m-4 flex flex-wrap items-start justify-between gap-2 self-start pointer-events-none">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 pointer-events-auto">
             {event.category && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 bg-black/60 backdrop-blur-md border border-white/15 text-white rounded-full">
-                <span>🎭</span> {event.category.replace('_', ' ')}
+                <span>🎭</span> <span className="min-w-0 break-words">{event.category.replace('_', ' ')}</span>
               </span>
             )}
             {event.lifecycle === 'LIVE' && (
@@ -74,7 +75,7 @@ export function EventHeroBanner({
           <button
             type="button"
             onClick={handleShare}
-            className="pointer-events-auto flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/15 text-xs font-medium text-white transition-all active:scale-95 shadow-lg cursor-pointer"
+            className="pointer-events-auto flex min-h-touch min-w-touch max-w-full items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/15 text-xs font-medium text-white transition-all active:scale-95 shadow-lg cursor-pointer"
             aria-label={copied ? 'Event link copied to clipboard' : 'Share event'}
           >
             {copied ? (
@@ -98,7 +99,7 @@ export function EventHeroBanner({
 
       {/* Header Details Row */}
       <div className="pt-2 pb-5 border-b border-border-subtle/40 space-y-2.5">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
+        <h1 className="break-words text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
           {event.title}
         </h1>
 

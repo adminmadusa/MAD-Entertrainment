@@ -29,7 +29,7 @@ export function CheckoutMobileFooter({
 
   return (
     <MobileActionBar inSheet={isModal}>
-      <div>
+      <div className="min-w-0 max-w-full break-words">
         <div className="text-xs font-semibold text-text-muted">Total amount</div>
         <div className="text-base font-black text-white sm:text-lg">
           {formatMoney(totalAmount, currency)}
@@ -40,7 +40,7 @@ export function CheckoutMobileFooter({
           type="submit"
           form="checkout-form"
           disabled={isExpired || isDisabled}
-          className="min-h-11 shrink-0"
+          className="min-h-touch min-w-touch max-w-full break-words"
         >
           {buttonText}
         </Button>

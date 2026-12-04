@@ -33,6 +33,7 @@ Release procedures are defined in [Governance](GOVERNANCE.md#release-governance)
 - The Web client and Express router share the booking download contract.
 
 #### Fixed
+- Mobile booking controls reflow with enlarged text, checkout fields clear fixed bars when focused, and the page footer remains reachable above sticky actions.
 - Customer sign-in returns to the requested profile or ticket. Profile saves preserve email verification, and photo replacements preserve the old image until the new one is saved.
 - The customer dashboard surfaces the next event, makes ticket actions available on mobile and desktop, and improves keyboard navigation, touch targets, and profile editing.
 - Customer booking routes enforce account suspension consistently, and admin customer detail and the customer dashboard use the same historical booking lookup.

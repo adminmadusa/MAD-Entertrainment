@@ -23,7 +23,7 @@ export const BrandLogo = forwardRef<HTMLDivElement, BrandLogoProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex items-center gap-2.5 select-none', className)}
+        className={cn('flex min-w-0 items-center gap-2.5 select-none', className)}
         {...props}
       >
         <div
@@ -42,7 +42,7 @@ export const BrandLogo = forwardRef<HTMLDivElement, BrandLogoProps>(
         </div>
 
         {variant === 'with-text' && (
-          <div className="flex flex-col leading-none">
+          <div className="flex min-w-0 flex-col break-words leading-none">
             <span className={cn('font-black text-white tracking-tight', config.text)}>
               {text}{' '}
               {subtext && <span className="text-gradient font-bold">{subtext}</span>}

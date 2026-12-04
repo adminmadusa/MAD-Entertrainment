@@ -71,7 +71,7 @@ export function SupportHubClient() {
                 setSearchQuery(''); // Clear search when changing category
               }}
               className={[
-                'px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 flex items-center gap-2 border',
+                'min-h-touch min-w-touch px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 flex items-center gap-2 border',
                 activeCategory === cat.id
                   ? 'bg-accent-purple border-accent-purple text-white shadow-glow-sm'
                   : 'bg-white/5 border-border-subtle text-text-secondary hover:text-white hover:border-white/20'

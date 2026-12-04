@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useImperativeHandle, type Ref } from 'react';
 
-import { useCheckoutViewportController } from '@/hooks/use-checkout-viewport-controller';
+import { revealFocusedCheckoutField, useCheckoutViewportController } from '@/hooks/use-checkout-viewport-controller';
 import { useCountdown } from '@/hooks/use-countdown.hook';
 import { publicGetBookingDetails, getStoredGuestBookingSession } from '@/lib/api/public.service';
 import { BookingStatus, QUERY_KEYS } from '@mad/shared';
@@ -163,8 +163,8 @@ export function CheckoutContent({
     <div
       className={
         isModal
-          ? 'flex flex-col h-full overflow-hidden text-white bg-background relative'
-          : 'pt-16 min-h-screen bg-background text-white relative overflow-x-hidden flex flex-col items-center justify-center'
+          ? 'flex min-h-0 flex-1 flex-col overflow-hidden text-white bg-background relative'
+          : 'pt-[var(--web-checkout-header-height,4rem)] min-h-screen bg-background text-white relative overflow-x-hidden flex flex-col items-center justify-center'
       }
     >
       {!isModal && (
@@ -180,9 +180,10 @@ export function CheckoutContent({
       />
 
       <div
+        onFocus={revealFocusedCheckoutField}
         className={
           isModal
-            ? 'flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-3'
+            ? 'min-h-0 flex-1 overflow-y-auto scroll-py-3 custom-scrollbar p-3 sm:p-4 space-y-3'
             : 'container-mad max-w-4xl space-y-4 relative z-10 px-4 pt-4 pb-6 w-full'
         }
       >

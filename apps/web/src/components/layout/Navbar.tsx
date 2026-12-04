@@ -10,6 +10,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { BrandLogo } from '@mad/ui';
 
 import { NavLink } from './NavLink';
+import { useFixedSurfaceInset } from './use-fixed-surface-inset';
 import { UserDropdown } from './UserDropdown';
 
 const MobileNavigation = dynamic(
@@ -21,8 +22,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const isCheckoutOrBook = pathname?.startsWith('/checkout/');
-  // Darker nav contrast scoped to event detail pages only — keeps home page
-  // and all other routes using the standard transparent-on-load behaviour.
+  const headerRef = useFixedSurfaceInset<HTMLElement>('navigation-header', !isCheckoutOrBook);
   const isEventDetail = pathname?.startsWith('/events/') && pathname !== '/events';
 
   const [scrolled, setScrolled] = useState(false);
@@ -42,9 +42,6 @@ export function Navbar() {
       return isAuthenticated
         ? { label: 'My Tickets', href: '/dashboard?tab=tickets' }
         : { label: 'Find Tickets', href: '/tickets' };
-    }
-    if (pathname.startsWith('/events/')) {
-      return { label: 'Browse Events', href: '/events' };
     }
     return { label: 'Browse Events', href: '/events' };
   }, [pathname, isAuthenticated]);
@@ -112,6 +109,7 @@ export function Navbar() {
 
   return (
     <header
+      ref={headerRef}
       className={[
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b',
         scrolled
@@ -123,10 +121,10 @@ export function Navbar() {
         {/* Logo */}
         <Link
           href="/"
-          className="flex items-center group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex min-w-0 items-center group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           aria-label="MAD Entertainments Home"
         >
-          <div className="transition-transform duration-200 group-hover:scale-105">
+          <div className="min-w-0 transition-transform duration-200 group-hover:scale-105">
             <BrandLogo size="sm" imageSrc="/brand/logo-64.png" />
           </div>
         </Link>
@@ -152,7 +150,7 @@ export function Navbar() {
         {/* Mobile Hamburger */}
         <button
           id="mobile-menu-trigger"
-          className="md:hidden w-11 h-11 p-3 flex items-center justify-center rounded-xl hover:bg-white/10 transition-colors text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple"
+          className="md:hidden w-touch h-touch shrink-0 p-2 flex items-center justify-center rounded-xl hover:bg-white/10 transition-colors text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileOpen}
