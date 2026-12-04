@@ -34,6 +34,9 @@
   --color-text-muted: #8993A6;
   --color-link: #A78BFA;
 
+  /* Interaction */
+  --size-touch-target: 44px;
+
   /* Fonts */
   --font-outfit: 'Outfit', system-ui, sans-serif;
 

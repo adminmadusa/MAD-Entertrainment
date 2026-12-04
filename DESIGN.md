@@ -481,6 +481,8 @@ Requirements:
 
 ---
 
+The customer web shell uses the measured navigation, action bar, and cookie banner insets to reserve space after the page footer and to position focused fields during document scrolling. The checkout sheet keeps its form in its own scroll region between the header and action bar.
+
 ## 20. Overlay & Modal Interaction Standard
 
 Applies to any dismissible overlay surface — modal, dialog, drawer, bottom sheet, or popover.

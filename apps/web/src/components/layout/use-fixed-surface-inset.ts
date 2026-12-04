@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 
-type Surface = 'action' | 'consent' | 'navigation';
+type Surface = 'action' | 'consent' | 'navigation' | 'navigation-header' | 'checkout-header';
 
-export function useBottomInset<T extends HTMLElement = HTMLDivElement>(surface: Surface, active = true) {
+export function useFixedSurfaceInset<T extends HTMLElement = HTMLDivElement>(surface: Surface, active = true) {
   const ref = useRef<T>(null);
 
   useEffect(() => {

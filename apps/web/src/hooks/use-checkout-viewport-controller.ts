@@ -1,4 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type FocusEvent } from 'react';
+
+export function revealFocusedCheckoutField({ target }: FocusEvent<HTMLDivElement>) {
+  if (!(target instanceof HTMLInputElement)) return;
+
+  requestAnimationFrame(() => {
+    if (document.activeElement === target) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  });
+}
 
 export interface ViewportState {
   width: number;

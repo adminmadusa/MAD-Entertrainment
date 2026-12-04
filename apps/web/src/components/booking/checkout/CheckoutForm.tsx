@@ -118,7 +118,7 @@ export function CheckoutForm({ event, isExpired, isDisabled, onSubmit, onErrorSe
 
 
   return (
-    <form id="checkout-form" onSubmit={handlePlaceOrderSubmit} className="space-y-3">
+    <form id="checkout-form" onSubmit={handlePlaceOrderSubmit} className="space-y-3 [&_input]:scroll-mb-6">
       <div className="bg-white/5 rounded-2xl border border-white/10 p-4 sm:p-5 space-y-4">
         <div className="flex justify-between items-center border-b border-white/10 pb-2.5">
           <h2 className="text-white font-bold text-sm sm:text-base">Billing information</h2>

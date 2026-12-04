@@ -62,7 +62,7 @@ export function Footer() {
           <div className="lg:col-span-1">
             <Link
               href="/"
-              className="flex items-center mb-4 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background w-fit"
+              className="flex items-center mb-4 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background w-fit max-w-full"
             >
               <BrandLogo size="md" imageSrc="/brand/logo-64.png" />
             </Link>
@@ -82,7 +82,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className="p-2.5 glass rounded-xl border border-border-subtle hover:border-accent-purple hover:text-link-light transition-all duration-200 text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="flex min-h-touch min-w-touch items-center justify-center p-2.5 glass rounded-xl border border-border-subtle hover:border-accent-purple hover:text-link-light transition-all duration-200 text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-purple focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {social.icon}
                 </a>

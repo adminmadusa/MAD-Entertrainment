@@ -62,7 +62,7 @@ export function EventPolicyAndVenue({ event }: EventPolicyAndVenueProps) {
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(event.venue)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs md:text-sm font-semibold text-white transition-all active:scale-95"
+            className="flex min-h-touch min-w-touch items-center justify-center gap-2 w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs md:text-sm font-semibold text-white transition-all active:scale-95"
           >
             ↗ Get directions
           </a>

@@ -180,7 +180,7 @@ function TicketRetrievalContent() {
             </p>
             <Button
               type="button"
-              variant="primary"
+              className="min-h-touch min-w-touch"
               onClick={() => {
                 setErrorMsg('');
                 setActiveModal('find');

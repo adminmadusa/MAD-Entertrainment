@@ -11,6 +11,14 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  --web-fixed-bar-inset: calc(var(--web-action-height, 0px) + var(--web-navigation-height, 0px));
+  --web-consent-offset: max(env(safe-area-inset-bottom, 0px), var(--web-fixed-bar-inset));
+  --web-bottom-inset: calc(var(--web-consent-offset) + var(--web-consent-height, 0px));
+  scroll-padding-block-start: max(var(--web-checkout-header-height, 0px), var(--web-navigation-header-height, 0px));
+  scroll-padding-block-end: var(--web-bottom-inset);
+}
+
 /* ─── Component Utilities ────────────────────────────────────── */
 @layer components {
   /* Glassmorphism Card */

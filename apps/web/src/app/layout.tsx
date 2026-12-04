@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Outfit } from 'next/font/google';
 
 import { ChunkRecoveryClear } from '@/components/common/ChunkRecoveryClear';
-import { BottomNavigation, BottomNavigationSpacer } from '@/components/layout/BottomNavigation';
+import { BottomNavigation } from '@/components/layout/BottomNavigation';
+import { BottomSurfaceSpacer } from '@/components/layout/BottomSurfaceSpacer';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { Providers } from '@/providers';
@@ -127,7 +128,6 @@ export default function RootLayout({ children }: RootLayoutProps) {
     url: 'https://www.madentertainments.net',
     logo: 'https://www.madentertainments.net/og-image.png',
   };
-
   return (
     <html lang="en" className={`${outfit.variable} dark`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="bg-background text-text-primary antialiased relative min-h-screen" suppressHydrationWarning>
@@ -170,10 +170,10 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <Navbar />
           <main id="main-content" className="min-h-screen relative pt-[env(safe-area-inset-top)]">
             {children}
-            <BottomNavigationSpacer />
           </main>
           <BottomNavigation />
           <Footer />
+          <BottomSurfaceSpacer />
         </Providers>
       </body>
     </html>

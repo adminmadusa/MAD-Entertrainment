@@ -79,7 +79,7 @@ export function EventStickyCTA({
 
       {/* ── MOBILE STICKY FOOTER ─────────────────────────────── */}
       <MobileActionBar>
-        <div>
+        <div className="min-w-0 max-w-full break-words">
           {showDateTime && (
             <div className="text-[10px] text-accent-purple-light font-medium truncate max-w-[150px] sm:max-w-xs">
               {showDateTime}
@@ -92,7 +92,7 @@ export function EventStickyCTA({
             {cta.action === 'NONE' ? 'Sales Closed' : priceLabel}
           </div>
         </div>
-        <Button onClick={onGetTickets} disabled={cta.disabled} className="min-h-11 shrink-0">
+        <Button onClick={onGetTickets} disabled={cta.disabled} className="min-h-touch min-w-touch max-w-full break-words">
           {cta.text}
         </Button>
       </MobileActionBar>

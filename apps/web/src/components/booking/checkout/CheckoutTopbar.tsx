@@ -1,5 +1,7 @@
 'use client';
 
+import { useFixedSurfaceInset } from '@/components/layout/use-fixed-surface-inset';
+
 interface CheckoutTopbarProps {
   isModal?: boolean;
   timeLeft: string;
@@ -15,8 +17,11 @@ export function CheckoutTopbar({
   onBackClick,
   onCloseClick,
 }: CheckoutTopbarProps) {
+  const ref = useFixedSurfaceInset('checkout-header', !isModal);
+
   return (
     <div
+      ref={ref}
       className={
         isModal
           ? 'shrink-0 bg-background border-b border-white/10 py-1.5 px-3 sm:py-2 sm:px-4 z-30 shadow-sm'
@@ -27,13 +32,13 @@ export function CheckoutTopbar({
         <button
           type="button"
           onClick={onBackClick}
-          className="w-11 h-11 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-base transition-colors shrink-0"
+          className="min-w-touch min-h-touch rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-base transition-colors shrink-0"
           aria-label="Go back"
         >
           ←
         </button>
 
-        <div className="flex items-center justify-center gap-2 min-w-0 flex-1 px-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 min-w-0 flex-1 px-2">
           <h1 id="checkout-modal-title" className="text-sm font-bold text-white tracking-wide">
             Checkout
           </h1>
@@ -50,7 +55,7 @@ export function CheckoutTopbar({
         <button
           type="button"
           onClick={onCloseClick}
-          className="w-11 h-11 rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-xs transition-colors shrink-0"
+          className="min-w-touch min-h-touch rounded-full hover:bg-white/10 border border-white/10 flex items-center justify-center text-white text-xs transition-colors shrink-0"
           aria-label="Close checkout"
         >
           ✕

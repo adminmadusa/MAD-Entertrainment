@@ -10,6 +10,9 @@ import type { Config } from 'tailwindcss';
 const preset: Partial<Config> = {
   theme: {
     extend: {
+      spacing: {
+        touch: 'var(--size-touch-target)',
+      },
       colors: {
         background: 'var(--color-bg)',
         'background-secondary': 'var(--color-bg-secondary)',
