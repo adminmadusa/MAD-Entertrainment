@@ -62,7 +62,10 @@
       "engine.io": "^6.6.10",
       "source-map-js": "^1.2.2",
       "proxy-addr": "^2.0.8",
-      "follow-redirects": "^1.16.2"
+      "follow-redirects": "^1.16.2",
+      "socket.io>engine.io": "6.6.12",
+      "engine.io>ws": "8.23.0",
+      "socket.io-adapter>ws": "8.23.0"
     }
   }
 }
