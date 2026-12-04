@@ -5,6 +5,7 @@ import { AdminRole, BookingStatus, TicketTier } from '@mad/shared';
 import { Booking } from '../../../models/booking.schema';
 import { Event } from '../../../models/event.schema';
 import { Ticket } from '../../../models/ticket.schema';
+import { SeatConsistencyService } from '../../consistency/seat-consistency.service';
 import { BookingLifecycleService } from './booking-lifecycle.service';
 import { BookingQueryService } from './booking-query.service';
 import { BookingSideEffectsService } from './booking-side-effects.service';
@@ -37,6 +38,9 @@ it.skipIf(!replicaSet)('preserves the remaining pass and releases each admission
     _id: eventId,
     bookingMode: 'general_admission',
     soldCount: 3,
+    reservedCount: 0,
+    eventVersion: 1,
+    status: 'published',
     totalCapacity: 3,
     isSoldOut: true,
     ticketTiers: [{ tier: TicketTier.GENERAL, groupSize: 3, soldCount: 3, totalCapacity: 3 }],
@@ -82,6 +86,13 @@ it.skipIf(!replicaSet)('preserves the remaining pass and releases each admission
   const eventAfterPartial = await Event.findById(eventId).orFail();
   expect(eventAfterPartial.soldCount).toBe(1);
   expect(eventAfterPartial.ticketTiers[0].soldCount).toBe(1);
+  expect(await SeatConsistencyService.countEventInventoryMismatches()).toBe(0);
+
+  await Event.updateOne({ _id: eventId }, { $set: { soldCount: 3, 'ticketTiers.0.soldCount': 3, isSoldOut: true } });
+  expect(await SeatConsistencyService.repairEventInventoryMismatches()).toBe(1);
+  const reconciledEvent = await Event.findById(eventId).orFail();
+  expect(reconciledEvent.soldCount).toBe(1);
+  expect(reconciledEvent.ticketTiers[0].soldCount).toBe(1);
 
   await BookingLifecycleService.cancelBooking(bookingId, undefined, undefined, BookingStatus.CANCELLED, actor);
   expect(await Ticket.countDocuments({ bookingId, status: 'active' })).toBe(0);
