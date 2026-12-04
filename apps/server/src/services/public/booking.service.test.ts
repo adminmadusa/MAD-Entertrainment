@@ -238,6 +238,7 @@ describe('PublicBookingService.getMyBookings — ticketsReadyMap', () => {
     vi.mocked(UserModel.findById).mockResolvedValue({
       _id: new Types.ObjectId(userId),
       email: 'user@example.com',
+      isActive: true,
     } as any);
   });
 
@@ -293,6 +294,7 @@ describe('PublicBookingService.getMyBookings — ownership and reconciliation ma
   const mockUser = {
     _id: new Types.ObjectId(),
     email: 'testuser@example.com',
+    isActive: true,
   };
 
   beforeEach(() => {

@@ -8,12 +8,15 @@ vi.hoisted(() => {
   process.env.JWT_SESSION_SECRET = 'this_is_a_very_long_jwt_session_secret_with_more_than_32_characters';
 });
 
+import { UserModel } from '../../models/user.schema';
 import { AppError } from '../../middleware/error.middleware';
 import { AuthService } from '../../services/public/auth.service';
 import { BookingRecoveryService } from '../../services/public/booking-recovery.service';
 import { PublicBookingService } from '../../services/public/booking.service';
 import { auditLog } from '../../utils/audit';
 import { createBooking, recoverBooking, verifyRecoveredBookingOTP, getBooking, downloadBookingPDF, resendBookingTickets } from './booking.controller';
+
+vi.mock('../../models/user.schema', () => ({ UserModel: { findById: vi.fn().mockResolvedValue({ isActive: true }) } }));
 
 vi.mock('../../services/public/booking.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/public/booking.service')>();
@@ -302,7 +305,7 @@ describe('Booking Controller — verifyRecoveredBookingOTP', () => {
 
     vi.mocked(AuthService.verifyMagicLinkOrOTP).mockResolvedValue({
       user: {
-        _id: mockUserId,
+        _id: mockUserId.toString(),
         email: 'kalyan@gmail.com',
         name: 'Kalyan',
         firstName: 'Kalyan',
@@ -336,8 +339,15 @@ describe('Booking Controller — verifyRecoveredBookingOTP', () => {
       success: true,
       data: {
         user: {
-          id: mockUserId,
+          id: mockUserId.toString(),
           email: 'kalyan@gmail.com',
+          userId: mockUserId.toString(),
+          firstName: 'Kalyan',
+          lastName: 'Dev',
+          phone: '',
+          mobileNumber: '',
+          isGuest: false,
+          isEmailVerified: false,
           name: 'Kalyan',
           picture: undefined,
         },
@@ -465,6 +475,16 @@ describe('Booking Controller — Guest Ownership & Booking Enumeration Hardening
         message: 'Email verification required',
       })
     );
+  });
+
+  it('rejects a suspended customer before loading a booking', async () => {
+    vi.mocked(UserModel.findById).mockResolvedValueOnce({ isActive: false });
+    const next = vi.fn();
+
+    await getBooking({ user: { sub: 'user-123' }, params: { bookingId: 'MAD-2026-ABCDE' } } as any, {} as any, next);
+
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 401 }));
+    expect(PublicBookingService.getBookingByReference).not.toHaveBeenCalled();
   });
 
   // ─── Authenticated Requests ─────────────────────────────────────

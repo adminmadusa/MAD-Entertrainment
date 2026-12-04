@@ -9,6 +9,7 @@ import { PublicBookingService } from '../../../services/public/booking.service';
 import { QueueService } from '../../../services/queue.service';
 import { generateTicketPDF } from '../../../utils/pdf';
 import { sendSuccess } from '../../../utils/response';
+import { getActiveCustomer } from '../../../utils/user';
 
 // ─────────────────────────────────────────────
 // Download Booking PDF
@@ -24,15 +25,20 @@ export async function downloadBookingPDF(
     const token = req.query?.token as string;
     const reqUserId = req.user?.sub;
     const reqSessionId = req.session?.sessionId || undefined;
+    if (reqUserId) await getActiveCustomer(reqUserId);
 
     let booking: any;
     let hasActiveTickets = false;
 
     if (token) {
       const cacheKey = `otd:${token}`;
-      const tokenData = await CacheService.get<{ bookingId: string }>(cacheKey);
+      const tokenData = await CacheService.get<{ bookingId: string; userId?: string }>(cacheKey);
       if (!tokenData) {
         throw AppError.unauthorized('Invalid or expired download token');
+      }
+
+      if (tokenData.userId && tokenData.userId !== reqUserId) {
+        await getActiveCustomer(tokenData.userId);
       }
 
       // Immediately invalidate the token (single-use)
@@ -103,6 +109,7 @@ export async function generateDownloadToken(
     const { bookingId } = req.params;
     const reqUserId = req.user?.sub;
     const reqSessionId = req.session?.sessionId || undefined;
+    if (reqUserId) await getActiveCustomer(reqUserId);
 
     const result = await PublicBookingService.getBookingByReference(bookingId);
     if (!result) {
@@ -120,7 +127,7 @@ export async function generateDownloadToken(
 
     const token = crypto.randomUUID();
     const cacheKey = `otd:${token}`;
-    await CacheService.set(cacheKey, { bookingId: booking._id.toString() }, 60);
+    await CacheService.set(cacheKey, { bookingId: booking._id.toString(), userId: reqUserId }, 60);
 
     sendSuccess(
       res,
@@ -145,6 +152,7 @@ export async function resendBookingTickets(
     const { bookingId } = req.params;
     const reqUserId = req.user?.sub;
     const reqSessionId = req.session?.sessionId || undefined;
+    if (reqUserId) await getActiveCustomer(reqUserId);
 
     const result = await PublicBookingService.getBookingByReference(bookingId);
     if (!result) {

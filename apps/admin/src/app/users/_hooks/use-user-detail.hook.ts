@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { UserDetailResponse } from '@mad/types';
 
-import { adminGetRegisteredDetail, adminGetGuestDetail, adminToggleUserActive, UserDetailResponse } from '@/lib/api/admin/user.service';
+import { adminGetRegisteredDetail, adminGetGuestDetail, adminToggleUserActive } from '@/lib/api/admin/user.service';
 
 interface UseUserDetailOptions {
   id?: string;
@@ -20,7 +21,10 @@ export function useUserDetail({ id, email, onToggleSuccess, onToggleError }: Use
   });
 
   const toggleMutation = useMutation({
-    mutationFn: () => (isGuest ? Promise.resolve({ isActive: false }) : adminToggleUserActive(id!)),
+    mutationFn: () => {
+      if (!id) throw new Error('A registered customer is required');
+      return adminToggleUserActive(id);
+    },
     onSuccess: (res) => {
       if (!isGuest) {
         qc.invalidateQueries({ queryKey: ['admin-user-detail', id] });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { UserDetailResponse } from '@/lib/api/admin/user.service';
+import type { UserDetailResponse } from '@mad/types';
 import { BookingStatus, BOOKING_STATUS_META } from '@mad/shared';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, EmptyState, Button } from '@mad/ui';
 import { CalendarDays } from '@mad/ui/icons';

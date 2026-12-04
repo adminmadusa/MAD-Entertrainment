@@ -7,7 +7,7 @@ import { Booking, type IBooking } from '../../../models/booking.schema';
 import { Refund } from '../../../models/refund.schema';
 import { Ticket, type ITicket } from '../../../models/ticket.schema';
 import type { TicketAvailability } from '@mad/types';
-import { UserModel } from '../../../models/user.schema';
+import { getActiveCustomer, registeredCustomerBookingFilter } from '../../../utils/user';
 import type { BookingQueryResult, MyBookingsResult, BookingAccessContext } from './booking.types';
 
 const visibleRefundStatuses = ['requested', 'processing', 'completed'] as const;
@@ -86,17 +86,9 @@ export class BookingQueryService {
     let bookings: IBooking[] = [];
 
     if (userId) {
-      const user = await UserModel.findById(userId);
-      if (!user) {
-        throw AppError.notFound('User not found');
-      }
+      const user = await getActiveCustomer(userId);
 
-      bookings = await Booking.find({
-        $or: [
-          { userId: user._id },
-          { guestEmail: user.email.trim().toLowerCase(), status: BookingStatus.CONFIRMED },
-        ],
-      })
+      bookings = await Booking.find(registeredCustomerBookingFilter(user))
         .populate('eventId')
         .sort({ createdAt: -1 });
     } else if (sessionId) {

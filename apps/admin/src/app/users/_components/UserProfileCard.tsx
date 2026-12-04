@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { UserDetailResponse } from '@/lib/api/admin/user.service';
+import type { UserDetailResponse } from '@mad/types';
 import { Button } from '@mad/ui';
 import { formatDateTime } from '@mad/utils';
 
