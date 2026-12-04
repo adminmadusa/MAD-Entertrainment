@@ -32,6 +32,7 @@ export function useBookings() {
     enabled: isAuthenticated,
     retry: false,
     refetchInterval: refetchIntervalTime,
+    refetchOnWindowFocus: 'always',
   });
 
   const bookings = useMemo(() => bookingsData?.bookings || [], [bookingsData?.bookings]);

@@ -109,7 +109,7 @@ describe('PDF Worker (processPDFGenerate)', () => {
 
     await processPDFGenerate(mockBookingId, mockEventId, 'guest@example.com', 'Jane Guest');
 
-    expect(generateTicketPDF).toHaveBeenCalledWith(mockBooking, mockEvent);
+    expect(generateTicketPDF).toHaveBeenCalledWith(mockBooking, mockEvent, { role: 'purchaser', requireActiveTickets: true });
     expect(Notification.create).toHaveBeenCalled();
     expect(QueueService.enqueue).toHaveBeenCalledWith(
       'notification-queue',

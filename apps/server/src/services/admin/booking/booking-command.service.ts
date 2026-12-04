@@ -35,6 +35,13 @@ export const cancelBooking = async (
 /**
  * Wrapper delegating to BookingLifecycleService for backwards compatibility.
  */
+export const cancelSelectedTickets = (
+  id: string,
+  ticketIds: string[],
+  actor: { id: string; role: string },
+  reason?: string,
+) => BookingLifecycleService.cancelSelectedTickets(id, ticketIds, actor, reason);
+
 export const expireBooking = async (
   id: string,
   reason?: string,

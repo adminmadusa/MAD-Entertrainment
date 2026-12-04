@@ -67,6 +67,7 @@ export interface AdminBooking {
     description: string;
   }[];
   individualTickets?: {
+    _id?: string;
     ticketId: string;
     status: string;
     createdAt: string;

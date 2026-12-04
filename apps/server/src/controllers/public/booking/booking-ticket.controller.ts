@@ -26,6 +26,7 @@ export async function downloadBookingPDF(
     const reqSessionId = req.session?.sessionId || undefined;
 
     let booking: any;
+    let hasActiveTickets = false;
 
     if (token) {
       const cacheKey = `otd:${token}`;
@@ -43,6 +44,7 @@ export async function downloadBookingPDF(
       }
 
       booking = result.booking;
+      hasActiveTickets = result.ticketAvailability === undefined || result.ticketAvailability.activeCount > 0;
 
       // Safety check: ensure requested bookingId matches token payload
       const actualBookingId = booking.bookingId;
@@ -62,6 +64,7 @@ export async function downloadBookingPDF(
       }
 
       booking = result.booking;
+      hasActiveTickets = result.ticketAvailability === undefined || result.ticketAvailability.activeCount > 0;
 
       // Assert access
       PublicBookingService.assertBookingAccess(
@@ -71,9 +74,12 @@ export async function downloadBookingPDF(
       );
     }
 
+    if (!hasActiveTickets) throw AppError.conflict('No active tickets are available to download');
+
     const pdfBuffer = await generateTicketPDF(booking, booking.eventId, {
       role: 'purchaser',
       userId: reqUserId,
+      requireActiveTickets: true,
     });
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -158,6 +164,10 @@ export async function resendBookingTickets(
       { userId: reqUserId, sessionId: reqSessionId },
       'Fulfillment'
     );
+
+    if (result.ticketAvailability?.activeCount === 0) {
+      throw AppError.conflict('No active tickets are available to resend');
+    }
 
     const eventIdStr = (booking.eventId as any)._id?.toString() || booking.eventId.toString();
     const resendId = crypto.randomUUID();

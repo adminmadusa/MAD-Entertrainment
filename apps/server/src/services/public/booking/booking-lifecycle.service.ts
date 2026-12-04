@@ -132,8 +132,15 @@ export class BookingLifecycleService {
       const event = await Event.findById(booking.eventId).session(session || null);
       if (event) {
         if (previousStatus === BookingStatus.CONFIRMED) {
+          const previouslyVoided = await Ticket.find({ bookingId: booking._id, status: 'voided' }).session(session || null);
+          const releasedByTier = new Map<string, number>();
+          for (const ticket of previouslyVoided) {
+            releasedByTier.set(ticket.tier, (releasedByTier.get(ticket.tier) ?? 0) + (ticket.admits || 1));
+          }
+          const released = [...releasedByTier.values()].reduce((sum, count) => sum + count, 0);
+          const remaining = Math.max(0, booking.totalTickets - released);
           const decUpdate: Record<string, number> = {
-            soldCount: -booking.totalTickets,
+            soldCount: -remaining,
             eventVersion: 1,
           };
 
@@ -142,11 +149,11 @@ export class BookingLifecycleService {
             if (tierIndex !== -1) {
               const groupSize = event.ticketTiers[tierIndex].groupSize || 1;
               decUpdate[`ticketTiers.${tierIndex}.soldCount`] =
-                -bookedTicket.quantity * groupSize;
+                -Math.max(0, bookedTicket.quantity * groupSize - (releasedByTier.get(bookedTicket.tier) ?? 0));
             }
           }
 
-          const nextSoldCount = Math.max(0, (event.soldCount || 0) - booking.totalTickets);
+          const nextSoldCount = Math.max(0, (event.soldCount || 0) - remaining);
           const shouldBeSoldOut =
             event.totalCapacity > 0 && nextSoldCount >= event.totalCapacity;
 
@@ -359,8 +366,25 @@ export class BookingLifecycleService {
     bookingId: string | Types.ObjectId,
     ticketIds: string[],
     actor: { id: string; role: string },
-    session?: ClientSession
+    session: ClientSession,
+    reason?: string
   ) {
-    return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, session);
+    return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, session, reason);
+  }
+
+  static async cancelSelectedTickets(
+    bookingId: string,
+    ticketIds: string[],
+    actor: { id: string; role: string },
+    reason?: string
+  ) {
+    const result = await runInTransaction((transaction) => {
+      if (!transaction) throw new AppError('Ticket cancellation requires a database transaction', 503);
+      return cancelSpecificTicketsHelper(bookingId, ticketIds, actor, transaction, reason, true);
+    });
+    if (result.postCommitPayload) {
+      await BookingSideEffectsService.executeCancelBookingSideEffects(result.postCommitPayload);
+    }
+    return result.booking;
   }
 }

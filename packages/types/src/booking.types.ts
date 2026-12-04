@@ -1,5 +1,23 @@
 import type { BookingStatus, TicketTier } from '@mad/shared';
 
+export interface TicketAvailability {
+  activeCount: number;
+  cancelledTickets: { ticketId: string; tierName: string; seatId?: string }[];
+  refunds: { status: 'requested' | 'processing' | 'completed'; amount: number; currency: string }[];
+}
+
+export interface BookingDetailsResponse {
+  booking: Booking;
+  tickets: Ticket[];
+  ticketsReady: boolean;
+}
+
+export interface MyBookingsResponse {
+  bookings: Booking[];
+  tickets: Ticket[];
+  ticketsReadyMap: Record<string, boolean>;
+}
+
 export type Booking = {
   _id?: string;
   bookingId: string;
@@ -28,6 +46,7 @@ export type Booking = {
     }[];
   }[];
   totalTickets: number;
+  ticketAvailability?: TicketAvailability;
   subtotal: number;
   convenienceFee: number;
   gst: number;

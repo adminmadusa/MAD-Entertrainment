@@ -97,6 +97,7 @@ function BookingsContent() {
     mutationFn: ({ id, reason, ticketIds, refundAmount }: { id: string; reason: string; ticketIds?: string[]; refundAmount?: number }) => adminCancelBooking(id, reason, ticketIds, refundAmount),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-bookings'] });
+      qc.invalidateQueries({ queryKey: ['admin-bookings-summary'] });
       setCancelTarget(null);
       setCancelTicketIds(undefined);
     },
@@ -194,9 +195,10 @@ function BookingsContent() {
             booking={cancelTarget}
             ticketIds={cancelTicketIds}
             isOpen={!!cancelTarget}
-            onClose={() => { setCancelTarget(null); setCancelTicketIds(undefined); }}
+            onClose={() => { cancelMutation.reset(); setCancelTarget(null); setCancelTicketIds(undefined); }}
             onSubmit={(reason, ticketIds, refundAmount) => cancelMutation.mutate({ id: cancelTarget._id, reason, ticketIds, refundAmount })}
             isPending={cancelMutation.isPending}
+            error={cancelMutation.error ? (cancelMutation.error as any).response?.data?.message || cancelMutation.error.message : undefined}
           />
         )}
       </AnimatePresence>

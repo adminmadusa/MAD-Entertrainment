@@ -26,7 +26,7 @@ export function BookingAuditHistory({ auditHistory }: BookingAuditHistoryProps) 
           <div key={idx} className="bg-white/5 rounded-xl p-2.5 text-[11px] space-y-1 border border-white/5">
             <div className="flex justify-between items-center">
               <span className="text-accent-purple font-semibold">
-                {log.action === 'BOOKING_EMAIL_CORRECTED' ? 'Email Corrected' : 'Tickets Resent'}
+                {({ BOOKING_EMAIL_CORRECTED: 'Email Corrected', BOOKING_TICKETS_RESENT: 'Tickets Resent', BOOKING_TICKETS_CANCELLED: 'Tickets Cancelled' } as Record<string, string>)[log.action] || log.action}
               </span>
               <span className="text-text-muted">{formatDateTime(log.timestamp)}</span>
             </div>

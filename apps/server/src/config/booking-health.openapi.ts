@@ -2,12 +2,13 @@ import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
 
 import { BookingStatus, PaymentStatus, TicketTier } from '@mad/shared';
-import { objectIdSchema, reserveTicketsSchema } from '@mad/validations';
+import { objectIdSchema, reserveTicketsSchema, ticketAvailabilitySchema } from '@mad/validations';
 
 import { bookingReferenceParamSchema } from '../validations/payment.validation';
 
 // The controllers return serialized model records. Keep room for existing fields and optional populated data.
 const bookingSchema = z.looseObject({
+  ticketAvailability: ticketAvailabilitySchema.optional(),
   _id: objectIdSchema,
   bookingId: bookingReferenceParamSchema.shape.bookingId,
   eventId: objectIdSchema,

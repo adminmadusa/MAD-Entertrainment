@@ -92,7 +92,9 @@ export const cancelBooking = async (req: Request, res: Response, next: NextFunct
       });
     }
 
-    const booking = await bookingService.cancelBooking(req.params.id, reason, undefined, undefined, actor);
+    const booking = ticketIds
+      ? await bookingService.cancelSelectedTickets(req.params.id, ticketIds, actor, reason)
+      : await bookingService.cancelBooking(req.params.id, reason, undefined, undefined, actor);
     res.status(200).json({
       success: true,
       data: booking,

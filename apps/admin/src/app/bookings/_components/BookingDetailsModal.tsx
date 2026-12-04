@@ -58,6 +58,9 @@ export default function BookingDetailsModal({
   const email = customer?.email ?? '—';
   const phone = customer?.phone || '—';
 
+  const activeTicketCount = booking.individualTickets?.filter(ticket => ticket.status === 'active').length ?? 0;
+  const allActiveSelected = activeTicketCount > 0 && selectedTicketIds.length === activeTicketCount;
+
   const handleTicketToggle = (ticketId: string) => {
     setSelectedTicketIds((prev) =>
       prev.includes(ticketId) ? prev.filter((id) => id !== ticketId) : [...prev, ticketId]
@@ -67,7 +70,7 @@ export default function BookingDetailsModal({
   const handleSelectAllActive = () => {
     const activeTicketIds = (booking.individualTickets || [])
       .filter((t) => t.status === 'active')
-      .map((t) => t.ticketId);
+      .flatMap((ticket) => ticket._id ? [ticket._id] : []);
     if (selectedTicketIds.length === activeTicketIds.length) {
       setSelectedTicketIds([]);
     } else {
@@ -183,7 +186,7 @@ export default function BookingDetailsModal({
             variant="danger"
             size="sm"
             onClick={() => {
-              if (selectedTicketIds.length > 0) {
+              if (selectedTicketIds.length > 0 && !allActiveSelected) {
                 onCancelClick(selectedTicketIds);
               } else {
                 onCancelClick();
@@ -195,7 +198,7 @@ export default function BookingDetailsModal({
                 : 'shadow-[0_0_15px_rgba(239,68,68,0.3)]'
             }`}
           >
-            {selectedTicketIds.length > 0 ? `Cancel ${selectedTicketIds.length} Selected Tickets` : 'Cancel Entire Booking'}
+            {selectedTicketIds.length > 0 && !allActiveSelected ? `Cancel ${selectedTicketIds.length} Selected Tickets` : 'Cancel Entire Booking'}
           </Button>
         )}
       </div>

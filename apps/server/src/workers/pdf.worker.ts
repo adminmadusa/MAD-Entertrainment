@@ -49,7 +49,7 @@ export async function processPDFGenerate(
   }
 
   // 1. Generate PDF buffer in memory
-  const pdfBuffer = await generateTicketPDF(booking, event);
+  const pdfBuffer = await generateTicketPDF(booking, event, { role: 'purchaser', requireActiveTickets: true });
 
   const payment = await Payment.findOne({ bookingId: booking._id })
     .sort({ createdAt: -1 })

@@ -4,9 +4,56 @@ import { BookingStatus } from '@mad/shared';
 
 import { AppError } from '../../../middleware/error.middleware';
 import { Booking, type IBooking } from '../../../models/booking.schema';
-import { Ticket } from '../../../models/ticket.schema';
+import { Refund } from '../../../models/refund.schema';
+import { Ticket, type ITicket } from '../../../models/ticket.schema';
+import type { TicketAvailability } from '@mad/types';
 import { UserModel } from '../../../models/user.schema';
 import type { BookingQueryResult, MyBookingsResult, BookingAccessContext } from './booking.types';
+
+const visibleRefundStatuses = ['requested', 'processing', 'completed'] as const;
+
+async function getTicketAvailability(bookings: IBooking[], tickets: ITicket[]) {
+  const refunds = bookings.some(booking => booking.paymentId)
+    ? await Refund.find({
+        bookingId: { $in: bookings.filter(booking => booking.paymentId).map(booking => booking._id) },
+        status: { $in: visibleRefundStatuses },
+        cancelTickets: true,
+      }).select('bookingId status amount currency').lean()
+    : [];
+
+  const ticketsByBooking = new Map<string, ITicket[]>();
+  for (const ticket of tickets) {
+    const id = String(ticket.bookingId);
+    const existing = ticketsByBooking.get(id) ?? [];
+    existing.push(ticket);
+    ticketsByBooking.set(id, existing);
+  }
+
+  const ticketAvailabilityMap: Record<string, TicketAvailability> = {};
+  const ticketsReadyMap: Record<string, boolean> = {};
+  for (const booking of bookings) {
+    const id = String(booking._id);
+    const issued = ticketsByBooking.get(id) ?? [];
+    const active = issued.filter(ticket => ticket.status !== 'voided');
+    const cancelledTickets = issued.filter(ticket => ticket.status === 'voided').map(ticket => ({
+      ticketId: ticket.ticketId,
+      tierName: ticket.tierName,
+      seatId: ticket.seatId,
+    }));
+    ticketAvailabilityMap[id] = {
+      activeCount: active.length,
+      cancelledTickets,
+      refunds: refunds.flatMap(refund =>
+        String(refund.bookingId) === id && refund.status !== 'failed'
+          ? [{ status: refund.status, amount: refund.amount, currency: booking.currency || refund.currency }]
+          : []
+      ),
+    };
+    const issuedAdmissions = issued.reduce((count, ticket) => count + (ticket.admits || 1), 0);
+    ticketsReadyMap[id] = issuedAdmissions > 0 && issuedAdmissions >= booking.totalTickets;
+  }
+  return { ticketAvailabilityMap, ticketsReadyMap };
+}
 
 export class BookingQueryService {
   static async getBookingByReference(bookingId: string): Promise<BookingQueryResult> {
@@ -19,11 +66,15 @@ export class BookingQueryService {
       throw AppError.notFound('Booking not found');
     }
 
-    const tickets = await Ticket.find({ bookingId: booking._id, status: 'active' });
-
-    const ticketsReady = tickets.length > 0 && tickets.length === booking.totalTickets;
-
-    return { booking, tickets, ticketsReady };
+    const issued = await Ticket.find({ bookingId: booking._id, status: { $in: ['active', 'voided'] } });
+    const { ticketAvailabilityMap, ticketsReadyMap } = await getTicketAvailability([booking], issued);
+    const id = String(booking._id);
+    return {
+      booking,
+      tickets: issued.filter(ticket => ticket.status !== 'voided'),
+      ticketsReady: ticketsReadyMap[id] ?? false,
+      ticketAvailability: ticketAvailabilityMap[id],
+    };
   }
 
   static async getMyBookings(
@@ -60,17 +111,9 @@ export class BookingQueryService {
     }
 
     const bookingIds = bookings.map((b) => b._id);
-    const tickets = await Ticket.find({ bookingId: { $in: bookingIds }, status: 'active' });
-
-    // Compute per-booking readiness for the caller
-    const ticketsReadyMap: Record<string, boolean> = {};
-    for (const booking of bookings) {
-      const bookingTickets = tickets.filter(
-        (t) => t.bookingId?.toString() === booking._id.toString()
-      );
-      ticketsReadyMap[booking._id.toString()] =
-        bookingTickets.length > 0 && bookingTickets.length === booking.totalTickets;
-    }
+    const issued = await Ticket.find({ bookingId: { $in: bookingIds }, status: { $in: ['active', 'voided'] } });
+    const tickets = issued.filter(ticket => ticket.status !== 'voided');
+    const { ticketAvailabilityMap, ticketsReadyMap } = await getTicketAvailability(bookings, issued);
 
     Object.defineProperty(ticketsReadyMap, 'get', {
       value: function (key: string) {
@@ -81,6 +124,6 @@ export class BookingQueryService {
       configurable: true,
     });
 
-    return { bookings, tickets, ticketsReadyMap };
+    return { bookings, tickets, ticketsReadyMap, ticketAvailabilityMap };
   }
 }

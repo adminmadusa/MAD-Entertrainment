@@ -44,12 +44,20 @@ export const bookingsSummarySchema = z.object({
   }),
 });
 
+export const cancelBookingBodySchema = z.object({
+  scope: z.enum(['booking', 'tickets']).optional(),
+  reason: z.string().max(500, 'Reason must be under 500 characters').optional(),
+  refundAmount: z.number().positive('Refund amount must be greater than zero').optional(),
+  ticketIds: z.array(objectIdSchema).min(1).optional(),
+}).refine(
+  ({ scope, ticketIds }) => scope === undefined || (scope === 'tickets') === Boolean(ticketIds),
+  { path: ['ticketIds'], message: 'Ticket IDs must match the cancellation scope' }
+);
+
+export type CancelBookingInput = z.infer<typeof cancelBookingBodySchema>;
+
 export const cancelBookingSchema = z.object({
-  body: z.object({
-    reason: z.string().max(500, 'Reason must be under 500 characters').optional(),
-    refundAmount: z.number().positive('Refund amount must be greater than zero').optional(),
-    ticketIds: z.array(objectIdSchema).optional(),
-  }),
+  body: cancelBookingBodySchema,
   params: adminIdParamSchema.shape.params,
 });
 

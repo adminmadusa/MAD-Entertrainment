@@ -1,18 +1,13 @@
 'use client';
 
+import type { AdminBooking } from '@mad/types';
+
 import React from 'react';
 
 import { Button } from '@mad/ui';
 import { formatDateTime } from '@mad/utils';
 
-export interface IndividualTicket {
-  ticketId: string;
-  status: string;
-  createdAt: string | Date;
-  replacedAt?: string | Date;
-  replacedByTicketId?: string;
-  replacementReason?: string;
-}
+export type IndividualTicket = NonNullable<AdminBooking['individualTickets']>[number];
 
 export interface BookingIndividualTicketsProps {
   tickets: IndividualTicket[];
@@ -54,11 +49,12 @@ export function BookingIndividualTickets({
           <div key={idx} className="bg-white/5 rounded-xl p-2.5 text-[11px] space-y-1 border border-white/5">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
-                {t.status === 'active' && canMutateBookings && (
+                {t.status === 'active' && canMutateBookings && t._id && (
                   <input
                     type="checkbox"
-                    checked={selectedTicketIds.includes(t.ticketId)}
-                    onChange={() => onTicketToggle(t.ticketId)}
+                    checked={selectedTicketIds.includes(t._id)}
+                    aria-label={`Select ticket ${t.ticketId}`}
+                    onChange={() => t._id && onTicketToggle(t._id)}
                     className="w-3.5 h-3.5 rounded border-border-subtle bg-background/50 accent-accent-purple"
                   />
                 )}

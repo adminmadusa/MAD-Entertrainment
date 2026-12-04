@@ -66,6 +66,20 @@ export const reserveTicketsSchema = z.object({
     .optional(),
 }).strict();
 
+export const ticketAvailabilitySchema = z.object({
+  activeCount: z.number().int().nonnegative(),
+  cancelledTickets: z.array(z.object({
+    ticketId: z.string(),
+    tierName: z.string(),
+    seatId: z.string().optional(),
+  })),
+  refunds: z.array(z.object({
+    status: z.enum(['requested', 'processing', 'completed']),
+    amount: z.number(),
+    currency: z.string(),
+  })),
+});
+
 export const checkoutDetailsSchema = z.object({
   firstName: z.string().min(1, 'First name is required').max(100, 'First name is too long'),
   lastName: z.string().min(1, 'Last name is required').max(100, 'Last name is too long'),

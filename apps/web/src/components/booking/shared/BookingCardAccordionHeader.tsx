@@ -96,10 +96,12 @@ export function BookingCardAccordionHeader({
       {/* Action & Ticket count container */}
       <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
         <span className="text-text-secondary text-xs font-semibold whitespace-nowrap bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">
-          {formatTicketCount(booking.totalTickets)}
+          {booking.ticketAvailability?.cancelledTickets.length
+            ? `${booking.ticketAvailability.activeCount} active · ${booking.ticketAvailability.cancelledTickets.length} cancelled`
+            : formatTicketCount(booking.totalTickets)}
         </span>
 
-        {!isLapsed ? (
+        {!isLapsed && (
           <button
             type="button"
             onClick={(e) => {
@@ -122,7 +124,8 @@ export function BookingCardAccordionHeader({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
           </button>
-        ) : (
+        )}
+        {isLapsed && booking.ticketAvailability?.activeCount !== 0 && (
           <button
             type="button"
             onClick={(e) => {

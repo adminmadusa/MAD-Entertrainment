@@ -7,6 +7,8 @@ import { getAuditLogsForBooking, mapBookingToAdminDTO } from './booking-dto.mapp
 
 export { getBookingsSummary } from './booking-summary.service';
 
+const BOOKING_HISTORY_ACTIONS = ['BOOKING_EMAIL_CORRECTED', 'BOOKING_TICKETS_RESENT', 'BOOKING_TICKETS_CANCELLED'];
+
 /**
  * Fetch paginated list of bookings with optional status and fuzzy reference/email filtering.
  */
@@ -122,7 +124,7 @@ export const getBookings = async (
         { 'metadata.bookingId': { $in: bookingIds.map((id) => id.toString()) } },
         { 'metadata.bookingReference': { $in: bookingReferences } },
       ],
-      action: { $in: ['BOOKING_EMAIL_CORRECTED', 'BOOKING_TICKETS_RESENT'] },
+      action: { $in: BOOKING_HISTORY_ACTIONS },
     },
     logProjection
   )
@@ -224,7 +226,7 @@ export const getBookingById = async (id: string) => {
         { 'metadata.bookingId': booking._id.toString() },
         { 'metadata.bookingReference': booking.bookingId },
       ],
-      action: { $in: ['BOOKING_EMAIL_CORRECTED', 'BOOKING_TICKETS_RESENT'] },
+      action: { $in: BOOKING_HISTORY_ACTIONS },
     },
     logProjection
   )

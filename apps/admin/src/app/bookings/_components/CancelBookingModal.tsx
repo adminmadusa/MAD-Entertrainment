@@ -12,6 +12,7 @@ export interface CancelBookingModalProps {
   onClose: () => void;
   onSubmit: (reason: string, ticketIds?: string[], refundAmount?: number) => void;
   isPending: boolean;
+  error?: string;
 }
 
 export default function CancelBookingModal({
@@ -21,24 +22,24 @@ export default function CancelBookingModal({
   onClose,
   onSubmit,
   isPending,
+  error,
 }: CancelBookingModalProps) {
   const [cancelReason, setCancelReason] = useState('');
   const [refundAmount, setRefundAmount] = useState<string>('');
-  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [requestRefund, setRequestRefund] = useState(false);
   const isPaid = booking.totalAmount > 0;
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
-    setHasSubmitted(true);
     onSubmit(
       cancelReason,
       ticketIds,
-      isPaid && refundAmount ? parseFloat(refundAmount) : undefined
+      requestRefund ? Number(refundAmount) : undefined
     );
   };
 
-  const isSubmitDisabled = isPending || hasSubmitted || (isPaid && (!refundAmount || isNaN(parseFloat(refundAmount)) || parseFloat(refundAmount) < 0));
+  const isSubmitDisabled = isPending || (requestRefund && !(Number(refundAmount) > 0 && Number(refundAmount) <= booking.totalAmount));
 
   return (
     <Modal
@@ -69,19 +70,25 @@ export default function CancelBookingModal({
         <div className="space-y-1.5 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5">
           <label className="text-sm text-yellow-400 font-medium flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            Request Refund Amount
+            <input type="checkbox" checked={requestRefund} onChange={(e) => setRequestRefund(e.target.checked)} />
+            Request Refund
           </label>
-          <p className="text-xs text-text-muted mb-2">Max limit: ₹{booking.totalAmount}</p>
-          <input
-            type="number"
-            min="0"
-            max={booking.totalAmount}
-            step="0.01"
-            value={refundAmount}
-            onChange={(e) => setRefundAmount(e.target.value)}
-            placeholder="e.g. 500"
-            className="w-full px-4 py-2.5 rounded-xl bg-background border border-yellow-500/30 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-yellow-400 font-mono"
-          />
+          {requestRefund && (
+            <>
+              <p className="text-xs text-text-muted mb-2">Max limit: ₹{booking.totalAmount}</p>
+              <input
+                aria-label="Refund amount"
+                type="number"
+                min="0.01"
+                max={booking.totalAmount}
+                step="0.01"
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                placeholder="e.g. 500"
+                className="w-full px-4 py-2.5 rounded-xl bg-background border border-yellow-500/30 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-yellow-400 font-mono"
+              />
+            </>
+          )}
         </div>
       )}
 
@@ -94,6 +101,8 @@ export default function CancelBookingModal({
           className="w-full px-4 py-2.5 rounded-xl bg-background border border-border-subtle text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-purple"
         />
       </div>
+
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
       <div className="flex gap-3">
         <Button
@@ -109,10 +118,10 @@ export default function CancelBookingModal({
           variant="danger"
           onClick={handleSubmit}
           disabled={isSubmitDisabled}
-          isLoading={isPending || hasSubmitted}
+          isLoading={isPending}
           className="flex-1 py-2.5 rounded-xl text-sm font-medium"
         >
-          {isPaid ? 'Cancel & Refund' : 'Confirm Cancel'}
+          {requestRefund ? 'Request Refund' : 'Cancel without refund'}
         </Button>
       </div>
     </Modal>

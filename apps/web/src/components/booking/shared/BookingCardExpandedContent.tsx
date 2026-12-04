@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { TicketSummaryItem } from '@/components/booking/shared/TicketSummaryItem';
-import { BookingStatus } from '@mad/shared';
+import { BookingStatus, formatMoney } from '@mad/shared';
 import type { Booking, Ticket, Event } from '@mad/types';
 
 import { BookingDetailsGrid } from './BookingDetailsGrid';
@@ -14,6 +14,12 @@ const EntryPassGrid = dynamic(
   () => import('@/components/booking/shared/EntryPassGrid').then((mod) => mod.EntryPassGrid),
   { ssr: false }
 );
+
+const refundLabels = {
+  requested: 'Refund requested',
+  processing: 'Refund processing',
+  completed: 'Refunded',
+};
 
 interface BookingCardExpandedContentProps {
   booking: Booking;
@@ -44,6 +50,9 @@ export function BookingCardExpandedContent({
   onDownload,
   onResend,
 }: BookingCardExpandedContentProps) {
+  const availability = booking.ticketAvailability;
+  const cancellationCount = availability?.cancelledTickets.length ?? 0;
+  const canUseTickets = ticketsReady && tickets.length > 0;
   const renderTicketsOrStatus = () => {
     if (booking.status === BookingStatus.CONFIRMED) {
       const pollsExhausted = pollCount >= 5;
@@ -73,6 +82,8 @@ export function BookingCardExpandedContent({
         );
       }
 
+      if (!canUseTickets) return null;
+
       return (
         <div className="space-y-4 pt-3 border-t border-border-subtle/30">
           <EntryPassGrid tickets={tickets} />
@@ -100,12 +111,35 @@ export function BookingCardExpandedContent({
           : 'space-y-4'
       }
     >
+      {availability && (cancellationCount > 0 || availability.refunds.length > 0) && (
+        <section aria-label="Ticket changes" className="space-y-2 rounded-xl border border-white/10 p-3 text-sm">
+          {cancellationCount > 0 && (
+            <>
+              <p>{availability.activeCount} active · {cancellationCount} cancelled</p>
+              <ul className="space-y-1 text-text-secondary">
+                {availability.cancelledTickets.map(ticket => (
+                  <li key={ticket.ticketId}>
+                    {ticket.tierName} · {ticket.seatId || ticket.ticketId} · Cancelled
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {availability.refunds.map((refund, index) => (
+            <p key={index}>
+              {refundLabels[refund.status]}
+              {' '}{formatMoney(refund.amount, refund.currency)}
+            </p>
+          ))}
+          {cancellationCount > 0 && availability.refunds.length === 0 && <p>No refund was issued.</p>}
+        </section>
+      )}
       {renderTicketsOrStatus()}
 
       {booking.status === BookingStatus.CONFIRMED && booking.tickets && booking.tickets.length > 0 && (
         <div className="pt-4 border-t border-white/5 space-y-2">
           <span className="text-[10px] text-text-muted uppercase tracking-wider block font-bold">
-            Your Tickets
+            {cancellationCount > 0 ? 'Original Ticket Order' : 'Your Tickets'}
           </span>
           <div className="space-y-1">
             {booking.tickets.map((t, index) => (
@@ -121,6 +155,7 @@ export function BookingCardExpandedContent({
       {/* Action Toolbar */}
       <BookingCardQuickActions
         lifecycle={lifecycle}
+        ticketsReady={canUseTickets}
         eventInfo={eventInfo}
         downloading={downloading}
         resending={resending}

@@ -33,6 +33,7 @@ Release procedures are defined in [Governance](GOVERNANCE.md#release-governance)
 - The Web client and Express router share the booking download contract.
 
 #### Fixed
+- Admins can cancel selected tickets without a refund. Customers can still access the remaining passes from a partially cancelled booking.
 - Signed-in checkout uses the existing user session and requires a guest token only for guest checkout.
 - The homepage uses the same mobile navigation spacing during server rendering and hydration.
 - The first booking click is retained while the booking UI loads, and the mobile booking button stays reachable while cookie consent is visible.

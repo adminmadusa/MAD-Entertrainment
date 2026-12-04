@@ -1,3 +1,4 @@
+import type { CancelBookingInput } from '@mad/validations';
 import { adminApiClient } from '@/lib/api/client';
 import { createLogger } from '@/lib/logger';
 import type {
@@ -130,7 +131,8 @@ export async function adminGetBooking(id: string): Promise<NormalizedBookingDeta
 }
 
 export async function adminCancelBooking(id: string, reason?: string, ticketIds?: string[], refundAmount?: number): Promise<void> {
-  await adminApiClient.patch(`/admin/bookings/${id}/cancel`, { reason, ticketIds, refundAmount });
+  const body: CancelBookingInput = { scope: ticketIds ? 'tickets' : 'booking', reason, ticketIds, refundAmount };
+  await adminApiClient.patch(`/admin/bookings/${id}/cancel`, body);
 }
 
 export async function adminCorrectBookingEmail(id: string, newEmail: string, reason: string): Promise<AdminBooking> {

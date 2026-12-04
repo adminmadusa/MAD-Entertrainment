@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import { BookingStatus, PaymentStatus, RefundStatus, isFullRefund } from '@mad/shared';
 
 import { AppError } from '../../../middleware/error.middleware';
@@ -10,6 +10,23 @@ import { runInTransaction } from '../../../utils/transaction';
 import { BookingLifecycleService } from '../../public/booking/booking-lifecycle.service';
 import { cancelBooking } from '../booking.service';
 import { RefundValidationService } from './refund-validation.service';
+
+async function assertSelectedRefundScope(
+  bookingId: Types.ObjectId,
+  ticketIds: string[],
+  fullRefund: boolean,
+  session: ClientSession | undefined,
+) {
+  const ids = [...new Set(ticketIds.map(String))];
+  const active = { bookingId, status: 'active' };
+  const selected = await Ticket.countDocuments({ ...active, _id: { $in: ids } }).session(session || null);
+  if (selected !== ids.length) throw AppError.badRequest('One or more selected tickets are no longer active');
+  const allSelected = selected === await Ticket.countDocuments(active).session(session || null);
+  if (fullRefund && !allSelected) {
+    throw AppError.badRequest('A full refund must include all remaining tickets');
+  }
+  if (allSelected && !fullRefund) throw AppError.badRequest('Use Cancel Entire Booking to cancel all remaining tickets');
+}
 
 export class RefundLifecycleService {
   /**
@@ -79,6 +96,12 @@ export class RefundLifecycleService {
         existingSum,
       });
 
+      if (data.cancelTickets && data.ticketIds?.length) {
+        await assertSelectedRefundScope(
+          booking._id as Types.ObjectId, data.ticketIds, isFullRefund(existingSum, data.amount, payment.amount), session,
+        );
+      }
+
       const refund = new Refund({
         bookingId: data.bookingId,
         paymentId: data.paymentId,
@@ -98,7 +121,7 @@ export class RefundLifecycleService {
   /**
    * Phase 1: Atomically locks and reserves the refund and parent payment/booking.
    */
-  static async claimRefundRecord(id: string): Promise<{
+  static async claimRefundRecord(id: string, checkCancellationScope = true): Promise<{
     refund: IRefund;
     payment: any;
     booking: any;
@@ -154,6 +177,18 @@ export class RefundLifecycleService {
         _id: { $ne: refund._id }
       }).session(session);
       const totalRefundedSoFar = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
+
+      if (checkCancellationScope && refund.cancelTickets && refund.ticketIds?.length) {
+        if (!session) throw new AppError('Selected-ticket refunds require a database transaction', 503);
+        await assertSelectedRefundScope(
+          booking._id as Types.ObjectId,
+          refund.ticketIds.map(String),
+          isFullRefund(totalRefundedSoFar, refund.amount, payment.amount),
+          session,
+        );
+        booking.bookingVersion += 1;
+        await booking.save({ session });
+      }
 
       return { refund, payment, booking, totalRefundedSoFar, scannedTicketsCount };
     });
@@ -263,11 +298,13 @@ export class RefundLifecycleService {
       } else if (cancelTickets) {
         if (freshBooking.status === BookingStatus.CONFIRMED) {
           if (refund.ticketIds && refund.ticketIds.length > 0) {
+            if (!session) throw new AppError('Selected-ticket refunds require a database transaction', 503);
             const cancelResult = await BookingLifecycleService.cancelSpecificTickets(
               bookingId,
               refund.ticketIds,
               actor,
-              session
+              session,
+              adminNotes || refund.reason
             );
             if (cancelResult && cancelResult.postCommitPayload) {
               cancelPostCommitPayload = cancelResult.postCommitPayload;
