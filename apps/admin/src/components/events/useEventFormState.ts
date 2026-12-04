@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+
 import { adminGetCategories } from '@/lib/api/admin/category.service';
 import { type CloudinaryImage, type AdminEvent } from '@/lib/api/admin/event.service';
 import {

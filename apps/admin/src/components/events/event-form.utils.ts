@@ -1,6 +1,7 @@
+import type { AdminEvent, CloudinaryImage } from '@/lib/api/admin/event.service';
 import { BookingMode, EventStatus, getCountryConfig } from '@mad/shared';
 import { eventTicketOverrideSchema, eventTicketTierSchema } from '@mad/validations';
-import type { AdminEvent, CloudinaryImage } from '@/lib/api/admin/event.service';
+
 import {
   buildTicketTier,
   getInitialTicketOverrides,

@@ -1,5 +1,6 @@
-import { TicketTier } from '@mad/shared';
 import { z } from 'zod';
+
+import { TicketTier } from '@mad/shared';
 
 export const eventTicketTierSchema = z.object({
   tier: z.nativeEnum(TicketTier),

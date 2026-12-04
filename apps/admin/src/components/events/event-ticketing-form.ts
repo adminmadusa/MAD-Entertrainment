@@ -1,7 +1,6 @@
+import type { AdminEvent } from '@/lib/api/admin/event.service';
 import { TicketTier } from '@mad/shared';
 import type { TicketOverride, TicketTierConfig } from '@mad/types';
-
-import type { AdminEvent } from '@/lib/api/admin/event.service';
 
 export type EventTicketOverrideValues = Record<string, Omit<TicketOverride, 'tier'>>;
 

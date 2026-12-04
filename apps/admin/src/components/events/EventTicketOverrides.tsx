@@ -1,5 +1,5 @@
-import { FormField, Input } from '@mad/ui';
 import type { TicketConfig, TicketOverride } from '@mad/types';
+import { FormField, Input } from '@mad/ui';
 
 type OverrideValues = Omit<TicketOverride, 'tier'>;
 export type OnTicketOverrideChange = <Field extends keyof OverrideValues>(

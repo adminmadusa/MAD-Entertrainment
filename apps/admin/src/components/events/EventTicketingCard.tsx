@@ -5,8 +5,8 @@ import { getCountryConfig, resolveEventTicketName, TicketTier } from '@mad/share
 import type { TicketProfile } from '@mad/types';
 import { FormField, Input } from '@mad/ui';
 
-import { EventTicketOverrides, type OnTicketOverrideChange } from './EventTicketOverrides';
 import { getTierSelection, type EventTicketOverrideValues, type TicketTierInput } from './event-ticketing-form';
+import { EventTicketOverrides, type OnTicketOverrideChange } from './EventTicketOverrides';
 
 const TICKET_TIER_NAMES = Object.values(TicketTier);
 
@@ -236,4 +236,3 @@ export const EventTicketingCard = React.memo(function EventTicketingCard({
     </div>
   );
 });
-
